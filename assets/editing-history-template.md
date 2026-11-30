@@ -4,6 +4,8 @@
 - Started at: `<YYYY-MM-DDTHH:MM:SS+HH:MM>`
 - Completed at: `<YYYY-MM-DDTHH:MM:SS+HH:MM>`
 - Editing objective: `<concise objective>`
+- Writing style: `<none | security venue style | ABC structure | both>`; user-supplied structure file: `<path or not applicable>`
+- Read-only evidence sources: `<code repository or result files, or none>`
 - History record: `editing_history/<timestamp>--<scope>.md`
 
 ## Confirmed scope
@@ -29,6 +31,12 @@ Write `None` if no exception was used. Otherwise, record each exception:
 - Location: `<repository-relative path and standalone Limitations section locator>`
 - User acknowledgement: `<exact acknowledgement and conversation locator or timestamp, if available>`
 - Scope expansion: `<revised confirmed scope and user confirmation, or not applicable>`
+
+## Unfilled structure elements
+
+Write `None` if no writing style was confirmed or every required element had supporting material. Otherwise, list each element left unfilled:
+
+- `<section recipe element, e.g. Introduction paragraph 6 baseline values>`: `<the material it needs>`
 
 ## Exact changes
 
@@ -59,6 +67,7 @@ After:
 - [ ] Exact before-and-after passages agree with the baseline-to-final diff.
 - [ ] No session-owned change falls outside the confirmed scope.
 - [ ] The edited prose follows the skill's mandatory editing discipline, and any acknowledged wording exceptions are recorded above.
+- [ ] Any confirmed writing style is named, and every unfilled structure element is listed above.
 - [ ] All paths are repository-relative.
 - [ ] Both timestamps include timezones.
 - [ ] No hashes or Git custody claims are included.

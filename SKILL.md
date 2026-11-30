@@ -1,6 +1,6 @@
 ---
 name: edit-paper-with-history
-description: Edit or revise academic-paper prose while preserving a scope-confirmed, timestamped, human-readable editing history. Use for manuscript editing, rewriting, shortening, polishing, restructuring, or terminology changes in LaTeX, Markdown, or other text paper sources when Codex must first confirm exact target sections or ranges, summarize the original text and its core idea, and record every completed addition, deletion, and replacement as exact before-and-after passages.
+description: Edit or revise academic-paper prose while preserving a scope-confirmed, timestamped, human-readable editing history. Use for manuscript editing, rewriting, shortening, polishing, restructuring, or terminology changes in LaTeX, Markdown, or other text paper sources when exact target sections or ranges must first be confirmed, the original text and its core idea summarized, and every completed addition, deletion, and replacement recorded as exact before-and-after passages. Optionally applies a top-tier security-venue writing style or an ABC paper-structure template (fixed section and paragraph moves, each paragraph written as claim, explanation, evidence) when the user requests it.
 ---
 
 # Edit Paper With History
@@ -14,6 +14,8 @@ Inspect the requested source files, then present a scope declaration containing:
 - repository-relative target paths;
 - one or more exact locators per file: section or subsection title, heading-to-heading interval, line interval, or quoted start and end anchors;
 - the editing objective;
+- optionally, a [writing style](#writing-style-options-opt-in) and the section type being edited (for example, "security venue style, introduction" or "ABC structure, methodology"); name a style only when the user asks for it, together with any user-supplied structure file;
+- any read-only evidence source the edit draws on, such as a code repository or result files the user names;
 - explicit exclusions, including adjacent sections that must remain unchanged.
 
 Use section titles or quoted boundary anchors whenever line numbers may drift. Do not edit yet. Wait for explicit user confirmation of the declaration even when the initial request appears precise.
@@ -30,6 +32,7 @@ After confirmation and immediately before editing:
 2. Capture the current contents of every target file or confirmed passage in a uniquely named temporary directory outside the repository.
 3. Read the captured passage and write a concise original-text summary and core idea or argument.
 4. Note important qualifications, evidence boundaries, terminology, citations, or notation that the edit must preserve.
+5. When a writing style is confirmed, note which section recipe in its reference the passage falls under.
 
 Use this capture—not Git `HEAD`, a commit, or a hash—as the session baseline. Never attribute pre-existing worktree changes to the current edit.
 
@@ -43,11 +46,22 @@ For a multi-file session, edit only the confirmed scope in each listed file. A c
 
 ### Mandatory editing discipline
 
-- Exclude self-weakening language from edited main-text prose, including the abstract: "unfortunately," "merely," "still lags behind," "limited improvement," "rather than," and equivalent dismissive framing. The listed expressions are excluded even when intended as neutral comparisons.
+- Exclude self-weakening language about the paper's own work from edited main-text prose, including the abstract: "unfortunately," "merely," "still lags behind," "limited improvement," "rather than," and equivalent dismissive framing. The listed expressions are excluded even when intended as neutral comparisons. This ban concerns the paper's own results and contributions; describe prior work or an assumption that fails factually, naming the specific work or assumption, without dismissive wording.
 - If such wording is necessary, present its exact text, justification, and location in a standalone Limitations section; obtain explicit user acknowledgement before applying the edit, pausing if the need arises during editing. General scope confirmation alone does not approve an exception. Confirm any required scope expansion under step 1. An exception permits the wording only in that Limitations section.
 - Use transition words that express the actual relationship between statements, such as "Furthermore" for addition and "Consequently" for an evidence-supported consequence.
 - State every evidence-supported advantage relevant to the passage explicitly, including its benefit and applicable conditions.
 - Explain unfavorable results through supported differences in setting, goals, and reasonable trade-offs, using factual, neutral wording. Preserve numerical comparisons, uncertainty, and substantive qualifications where needed to interpret claims. If an explanation is unestablished, state that uncertainty; do not invent causes, conceal outcomes, or imply unsupported benefits.
+
+### Writing style options (opt-in)
+
+Apply a style only when the confirmed scope declaration names it. Two alternatives are available:
+
+- **Security venue style** — [references/security-venue-style.md](references/security-venue-style.md): section recipes, paragraph technique, and a wording bank distilled from top-tier security venues. Use it to bring prose toward ACM CCS, NDSS, IEEE S&P, or USENIX Security conventions.
+- **ABC structure** — [references/abc-paper-structure.md](references/abc-paper-structure.md): a fixed order of moves for every section, every paragraph written as claim, explanation, and evidence, and numbered limitations, challenges, and research questions linked one-to-one across sections. Use it to restructure or rewrite sections to that template. When the user supplies their own structure file, read it, follow it wherever it differs from the bundled reference, and keep the reference's sources-of-content rules.
+
+When the user requests both, the ABC structure governs section and paragraph order, and the security venue style contributes only its paragraph technique and wording bank.
+
+Read the named reference before editing and edit the confirmed passage to its section recipe. A style reference never overrides the confirmation gate, the scope boundary, or the mandatory editing discipline above, and it never authorizes changing claims, numbers, citations, or notation. Draw required content only from the manuscript and the declared evidence sources, read those sources without modifying them, and list any required element that lacks supporting material as unfilled instead of inventing it.
 
 Apply this discipline only within the confirmed editing scope. Preserve exact original wording in baseline captures and history records, including expressions excluded from final manuscript prose.
 
@@ -94,7 +108,7 @@ For each entry, provide:
 - original and final line locators when available;
 - exact `Before` passage;
 - exact `After` passage;
-- a concise factual reason.
+- a concise factual reason; for a style-guided edit, name the recipe element or principle applied (for example, "states the failing assumption of prior work" or "ABC: adds the evidence for the claim").
 
 Use `(empty)` for the missing side of a pure addition or deletion. Do not use vague statements such as "polished wording" in place of exact passages. Do not claim unchanged words or lines were changed.
 
@@ -117,7 +131,8 @@ Before finishing, verify:
 - the exact before-and-after entries reproduce the complete session diff within the confirmed scope;
 - no session-owned change falls outside the confirmed scope;
 - the edited prose follows the [mandatory editing discipline](#mandatory-editing-discipline), and the history records any acknowledged exceptions using the template fields;
+- when a writing style was confirmed, the record names it and lists every required element left unfilled for lack of supporting material;
 - every `%%` used as a prose separator in a marked edit terminates its physical source line, so no intended prose or revision command is accidentally commented out;
 - no hash, Git custody claim, commit, or push was added unless separately requested.
 
-Report the edited paths and the new history-record path to the user.
+Report the edited paths, the new history-record path, and any unfilled structure elements to the user.
