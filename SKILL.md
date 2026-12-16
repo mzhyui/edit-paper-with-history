@@ -1,6 +1,6 @@
 ---
 name: edit-paper-with-history
-description: Edit or revise academic-paper prose while preserving a scope-confirmed, timestamped, human-readable editing history. Use for manuscript editing, rewriting, shortening, polishing, restructuring, or terminology changes in LaTeX, Markdown, or other text paper sources when exact target sections or ranges must first be confirmed, the original text and its core idea summarized, and every completed addition, deletion, and replacement recorded as exact before-and-after passages. Optionally applies a top-tier security-venue writing style or an ABC paper-structure template (fixed section and paragraph moves, each paragraph written as claim, explanation, evidence) when the user requests it.
+description: Edit or revise academic-paper prose while preserving a scope-confirmed, timestamped, human-readable editing history. Use for manuscript editing, rewriting, shortening, polishing, restructuring, or terminology changes in LaTeX, Markdown, or other text paper sources when exact target sections or ranges must first be confirmed, the original text and its core idea summarized, and every completed addition, deletion, and replacement recorded as exact before-and-after passages. Optionally applies a top-tier security-venue writing style or an ABC paper-structure template when the user requests it. (v2026.12.16.1)
 ---
 
 # Edit Paper With History
@@ -57,9 +57,11 @@ For a multi-file session, edit only the confirmed scope in each listed file. A c
 Apply a style only when the confirmed scope declaration names it. Two alternatives are available:
 
 - **Security venue style** — [references/security-venue-style.md](references/security-venue-style.md): section recipes, paragraph technique, and a wording bank distilled from top-tier security venues. Use it to bring prose toward ACM CCS, NDSS, IEEE S&P, or USENIX Security conventions.
-- **ABC structure** — [references/abc-paper-structure.md](references/abc-paper-structure.md): a fixed order of moves for every section, every paragraph written as claim, explanation, and evidence, and numbered limitations, challenges, and research questions linked one-to-one across sections. Use it to restructure or rewrite sections to that template. When the user supplies their own structure file, read it, follow it wherever it differs from the bundled reference, and keep the reference's sources-of-content rules.
+- **ABC structure** — [references/abc-paper-structure.md](references/abc-paper-structure.md) gives section-specific guidance for claims, explanations, and evidence. When the user supplies their own structure file, read it, follow it wherever it differs from the bundled reference, and keep the reference's sources-of-content rules.
 
-When the user requests both, the ABC structure governs section and paragraph order, and the security venue style contributes only its paragraph technique and wording bank.
+For either style, distinguish the overview from the main method by the passage's purpose. Reserve the basic idea and challenge–solution pairs for the overview. Organize the main method by the technical steps or components. A method-only edit does not require adding an overview.
+
+When the user requests both styles, follow the ABC section recipes and use the security venue guidance for technical exposition and wording.
 
 Read the named reference before editing and edit the confirmed passage to its section recipe. A style reference never overrides the confirmation gate, the scope boundary, or the mandatory editing discipline above, and it never authorizes changing claims, numbers, citations, or notation. Draw required content only from the manuscript and the declared evidence sources, read those sources without modifying them, and list any required element that lacks supporting material as unfilled instead of inventing it.
 

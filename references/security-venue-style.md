@@ -32,7 +32,9 @@ State the attacker's or defender's goal, knowledge, and capabilities as separate
 
 ### Method
 
-Open with the challenge or the insight, then show why a naive design fails, then give the overview and the components in pipeline order. Place each formal statement next to a plain-language sentence beginning "Intuitively" or its equivalent.
+**Overview.** When an overview is in scope, introduce the central insight and connect each design challenge to the choice that addresses it. A concrete example can show where a simpler approach fails. Trace how the components work together. Keep this framing within the overview, whether it stands alone or opens the method section.
+
+**Main method.** Start with the setup or the first operation, depending on what readers already know. Name subsections for mechanisms or stages in dependency order. Explain the purpose of each operation where it appears, define its inputs and output, and show how the next step uses the result. Pair formal statements with plain-language interpretations. Avoid a separate challenge list, numbered solutions, or challenge labels in the technical body.
 
 ### Evaluation
 
