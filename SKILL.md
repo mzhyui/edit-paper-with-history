@@ -1,6 +1,6 @@
 ---
 name: edit-paper-with-history
-description: Edit or revise academic-paper prose while preserving a scope-confirmed, timestamped, human-readable editing history. Use for manuscript editing, rewriting, shortening, polishing, restructuring, or terminology changes in LaTeX, Markdown, or other text paper sources when exact target sections or ranges must first be confirmed, the original text and its core idea summarized, and every completed addition, deletion, and replacement recorded as exact before-and-after passages. Optionally applies a top-tier security-venue writing style or an ABC paper-structure template when the user requests it. (v2026.12.16.1)
+description: Edit or revise academic-paper prose while preserving a scope-confirmed, timestamped, human-readable editing history. Use for manuscript editing, rewriting, shortening, polishing, restructuring, or terminology changes in LaTeX, Markdown, or other text paper sources when exact target sections or ranges must first be confirmed, the original text and its core idea summarized, and every completed addition, deletion, and replacement recorded as exact before-and-after passages. Optionally applies a top-tier security-venue writing style or an ABC paper-structure template when the user requests it. (v2026.12.18.1)
 ---
 
 # Edit Paper With History
