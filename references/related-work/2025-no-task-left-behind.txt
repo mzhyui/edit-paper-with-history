@@ -1,0 +1,72 @@
+Source: 2025-no-task-left-behind.pdf
+Paper: No Task Left Behind: Isotropic Model Merging with Common and Task-Specific Subspaces
+Venue: ICML 2025
+Category: related-work
+Sections: 2. Related Work
+================================================================================
+
+2. Related Work
+Model merging. Pre-trained models serve as a founda-
+tion for expert models specialized in specific downstream
+tasks (Radford et al., 2021). Recently, model merging has
+emerged as a promising technique to combine multiple ex-
+pert models into a single multi-task model. One of the
+pioneering works in the field, Task Arithmetic (TA) (Ilharco
+et al., 2023), proposed to compute a task vector as a dif-
+ference between the expert and the pre-trained model and
+to then aggregate task vectors via scaled addition to create
+an expert in multiple tasks. The significant performance
+gap between individual experts and the combined model
+sparked an abundance of works with the aim of reducing in-
+terference when merging models. TIES (Yadav et al., 2023)
+proposed a novel way to reduce sign conflicts between the
+parameters of expert models, Model Breadcrumbs (Davari
+& Belilovsky, 2024) removed outliers from the task vec-
+tors, and Consensus Merging (Wang et al., 2024b) removed
+catastrophic and selfish weights. These methods focused
+on per-parameter techniques to mitigate the interference,
+treating each parameter independently.
+The aforementioned static merging methods output a single
+set of multi-task weights which can be used as a drop-in
+replacement for the pre-trained model. However, a number
+of recent methods, dubbed dynamic merging, alter the infer-
+ence procedure to improve the results. Twin-Merging (Lu
+et al., 2024) composes task-specific components at test-time
+and alters the inference algorithm requiring two forward
+passes. EMR-Merging (Huang et al., 2024) uses additional
+per-task parameter masks and rescalers to perform inference.
+In this paper, we consider static merging exclusively.
+Singular Value Decomposition of model weights. While
+SVD of weight matrices has been primarily used for model
+compression (Denton et al., 2014; Kim et al., 2016), recently
+its effectiveness was also identified for fine-tuning of large
+models. LoRA (Hu et al., 2021) uses SVD to identify the
+similarities of weight updates between low-rank and full-
+rank fine-tuning. MiLORA (Wang et al., 2024a) identifies
+1
+The code is available at https://github.com/
+danielm1405/iso-merging.
+that the bottom singular components correspond to noisy or
+long-tail information, while the top singular vectors contain
+important knowledge. Therefore, they propose a fine-tuning
+approach that updates only the minor singular components
+of the weight matrix while keeping the top singular compo-
+nents frozen. SVFT (Lingam et al., 2024) computes outer
+products of its singular vectors and, during fine-tuning up-
+dates, only sparse coefficients of these combinations.
+SVD for model merging. The structure imposed by SVD
+was used for model merging in KnOTS (Stoica et al., 2025),
+which proposes to concatenate the task-specific low-rank
+adaptation matrices (LoRA) and average the right-singular
+vectors before SVD reconstruction to obtain the merged
+weights. The most similar work to us is the parallel work
+Task Singular Vectors (TSV) (Gargiulo et al., 2025), which
+measures task interference based on the interaction of sin-
+gular vectors from different tasks and uses it to increase
+merging effectiveness. We share the motivation to improve
+model merging through SVD decomposition. However,
+while they focus on the orthogonalization of task-specific
+subspaces to reduce interference, we show that making sin-
+gular values uniform in a common subspace is a surprisingly
+powerful method. Further, we show how to combine shared
+and task-specific subspaces for improved performance.

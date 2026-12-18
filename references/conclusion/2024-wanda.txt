@@ -1,0 +1,18 @@
+Source: 2024-wanda.pdf
+Paper: A Simple and Effective Pruning Approach for Large Language Models
+Venue: ICLR 2024
+Category: conclusion
+Sections: 7 Conclusion
+================================================================================
+
+7 CONCLUSION
+In this work, we propose a simple and effective method for pruning Large Language Models (LLMs).
+Inspired by the recent discovery of emergent large magnitude features in LLMs, our approach,
+termed Wanda (Pruning by Weights and activations), removes weights with the smallest magnitudes
+multiplied by the corresponding input activation norms, on a per-output basis. Without the need
+for any retraining or weight update procedures, Wanda is able to identify effective sparse networks
+within pretrained LLMs. We hope our work contributes to a better understanding of sparsity in LLMs.
+Last, considering the fast speed of pruning with Wanda, it would be interesting to investigate whether
+Wanda can be useful in the setting of sparse training (Evci et al., 2020; Peste et al., 2021; Kuznedelev
+et al., 2023; Benbaki et al., 2023; Frantar et al., 2023b), where pruning has to be conducted repeatedly
+and thus the pruning efficiency is critical.

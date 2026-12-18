@@ -1,0 +1,69 @@
+Source: 2026-watch-the-weights.pdf
+Paper: Watch the Weights: Unsupervised Monitoring and Control of Fine-Tuned LLMs
+Venue: ICLR 2026
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Trust and transparency are major concerns for modern AI systems. While models can make simple mistakes,
+a more egregious issue is the potential for them to be manipulated to include backdoors that trigger specific
+harmful behaviors on targeted inputs, or to have malicious information intentionally inserted during
+training.
+The proliferation of open-weight large language models (LLMs) such as Llama, Qwen, and Deepseek has
+democratized access to cutting-edge AI. As of July 2025, more than 3000 fine-tunes of Llama-2 7B and
+more than 1000 fine-tunes of Qwen 2.5 7B are available for download in Huggingface. While availability of
+model weights provides greater transparency, a key challenge remains: most prevailing interpretability
+techniques operate on activations computed from a fixed dataset, such as the one used to train a sparse
+autoencoder, and are therefore limited to detecting behaviors that manifest within that dataset. This is
+problematic as, in the current ecosystem, while model weights are often released, the full training datasets
+frequently remain proprietary. This lack of training data poses a significant challenge to understanding
+the inner workings of these models and ensuring their safety, especially when trying to detect unknown
+backdoors and anomalous inputs that cannot be effectively captured via proxy training datasets, no matter
+how large and diverse they are.
+This begs the central question:
+Can we understand open-weight models without access to their training distribution?
+In this paper, we focus on the fine-tuning setup, in which we are given a model fine-tuned from another
+open-weight base model, and we aim to discover behaviors introduced during model fine-tuning without
+access to any of the fine-tuning data.
+We propose a simple, scalable, and data-free approach WeightWatch to pinpoint and monitor behaviors
+introduced during fine-tuning. The key insight is that model weights themselves possess rich structure and
+encode salient behaviors that were introduced during training, which can be uncovered without access to
+any training data. Specifically, the top singular vectors of the weight difference between a fine-tuned model
+and its base model strongly correlate with newly acquired behaviors. These vectors offer a powerful handle
+for interpreting, monitoring, and even controlling model behavior, by quantifying or modifying the extent
+to which fine-tuned behaviors are expressed at inference time.
+Our method demonstrates exceptional performance across diverse fine-tuning scenarios:
+• Backdoor detection and mitigation (Section 5.1). Malicious parties may release models with backdoors
+that, when activated by specific “triggers", allow the model’s safety mechanisms to be bypassed. We
+evaluate WeightWatch on backdoored models that incorporate different successful injection mechanisms.
+Across 9 different setups, WeightWatch flags 93% to 100% of completions with trigger on first sight,
+while maintaining a false positive rate below 1% on benign data.
+• Unlearning verification and recovery (Sections 5.2 and 5.3). WeightWatch is highly successful at
+detecting specific backdoor strings, but how does it fare on more general fine-tuning behaviors? To explore
+this question, we turn to the unlearning literature, where models are fine-tuned to “forget” specific topics
+or capabilities. We evaluate whether WeightWatch can detect when a model encounters content it was
+supposedly trained to forget. Across 3 unlearned models from different unlearning methods, we achieve
+detection rates ranging from 36.21% to 95.42% while maintaining low false positive rates. Beyond detection,
+we demonstrate that WeightWatch can sometimes recover “unlearned” capabilities through steering.
+Notably, we partially restore dangerous knowledge in Zephyr-RMU, matching previous supervised results
+(Arditi & Chughtai, 2024). When repurposed as a jailbreaking method, WeightWatch achieves a state-
+of-the-art 82.08% success rate on the circuit breaker model.
+• In-the-wild analysis of instruction-tuned models (Section 6). Finally, we apply WeightWatch to
+a suite of popular open-weight instruction-tuned models (OLMo 7B, Qwen 2.5 7B, and Llama 3.1 8B)
+to uncover model-specific idiosyncrasies introduced during fine-tuning. To the best of our knowledge,
+we identify previously undocumented fine-tuning priorities including mathematical problem solving,
+Chinese ideological content, emoji usage, and, perhaps unexpectedly, the generation of Midjourney
+prompts. We empirically confirm behavioral changes such as spontaneous step-by-step reasoning and
+emoji usage, and validate our findings by tracking relevant data in OLMo’s publicly available fine-tuning
+data. These results demonstrate WeightWatch’s practical value as a model auditing tool.
+
+---
+
+Figure 1: Comparison of activation-based and weight-based interpretability paradigms. In the illustrations,
+circles stand for activations of regular data and triangles stand for activations of anomalous data. Left:
+Activation-based methods fail to work given limited anomaly data, limiting their use against novel, out-of-
+distribution threats. Middle: The weight-based approach directly analyzes the model parameters, enabling
+interpretation without access to training or calibration data. Right: On language models that underwent
+backdoor and unlearning fine-tuning, our method is able to detect a median of 100% backdoor utilizations
+and 91.0% unlearned content queries, with low false positive rates.

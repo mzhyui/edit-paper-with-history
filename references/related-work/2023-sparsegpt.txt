@@ -1,0 +1,56 @@
+Source: 2023-sparsegpt.pdf
+Paper: SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot
+Venue: ICML 2023
+Category: related-work
+Sections: 5. Related Work
+================================================================================
+
+5. Related Work
+Pruning Methods. To our knowledge, we are the first
+to investigate pruning of massive GPT-scale models, e.g.
+with more than 10 billion parameters. One justification for
+this surprising gap is the fact that most existing pruning
+methods, e.g. (Han et al., 2016; Gale et al., 2019; Kurtic &
+Alistarh, 2022), require extensive retraining following the
+pruning step in order to recover accuracy, while GPT-scale
+models usually require massive amounts of computation and
+parameter tuning both for training or finetuning (Zhang et al.,
+2022). SparseGPT is a post-training method for GPT-
+scale models, as it does not perform any finetuning. So far,
+post-training pruning methods have only been investigated
+at the scale of classic CNN or BERT-type models (Hubara
+et al., 2021a; Frantar et al., 2022b; Kwon et al., 2022), which
+have 100-1000x fewer weights than our models of interest.
+We discussed the challenges of scaling these methods, and
+their relationship to SparseGPT, in Section 2.
+Post-Training Quantization. By contrast, there has been
+significant work on post-training methods for quantizing
+open GPT-scale models (Zhang et al., 2022; Scao et al.,
+2022). Specifically, the ZeroQuant (Yao et al., 2022),
+LLM.int8() (Dettmers et al., 2022) and nuQmm (Park et al.,
+2022a) methods investigated the feasibility of round-to-
+nearest quantization for billion-parameter models, showing
+that 8-bit quantization for weights is feasible via this ap-
+proach, but that activation quantization can be difficult due
+to the existence of outlier features. Frantar et al. (2022a)
+leverage approximate second-order information for accu-
+rate quantization of weights down to 2–4 bits, for the very
+largest models, and show generative batch-size 1 inference
+speedups of 2-5x when coupled with efficient GPU ker-
+nels. Follow-up work (Xiao et al., 2022) investigated joint
+activation and weight quantization to 8 bits, proposing a
+smoothing-based scheme which reduces the difficulty of ac-
+tivation quantization and is complemented by efficient GPU
+kernels. Park et al. (2022b) tackle the hardness of quan-
+tizing activation outliers via quadapters, learnable parame-
+ters whose goal is to scale activations channel-wise, while
+keeping the other model parameters unchanged. Dettmers
+& Zettlemoyer (2022) investigate scaling relationships be-
+tween model size, quantization bits, and different notions
+of accuracy for massive LLMs, observing high correlations
+between perplexity scores and aggregated zero-shot accu-
+racy across tasks. As we have shown in Section 3.5, the
+SparseGPT algorithm can be applied in conjunction with
+GPTQ, the current state-of-the-art algorithm for weight
+quantization, and should be compatible with activation quan-
+tization approaches (Xiao et al., 2022; Park et al., 2022b).

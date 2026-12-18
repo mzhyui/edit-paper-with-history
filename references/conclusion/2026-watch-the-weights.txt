@@ -1,0 +1,15 @@
+Source: 2026-watch-the-weights.pdf
+Paper: Watch the Weights: Unsupervised Monitoring and Control of Fine-Tuned LLMs
+Venue: ICLR 2026
+Category: conclusion
+Sections: 7 Conclusion
+================================================================================
+
+7 Conclusion
+In this work, we introduced WeightWatch, a novel weight-based interpretability method that enables
+unsupervised monitoring and control of fine-tuned LLMs without access to their training data. Our approach
+analyzes weight differences directly to reveal hidden capabilities and potential risks that would otherwise
+remain opaque even for open-weight models. Looking ahead, we see this work as a stepping stone toward
+the broader goal of a comprehensive, weight-based mechanistic understanding of model behavior. We hope
+WeightWatch contributes to a safer and more transparent AI ecosystem, in which model behavior can be
+effectively monitored, understood, and aligned.

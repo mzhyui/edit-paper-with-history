@@ -1,0 +1,159 @@
+Source: 2024-pissa.pdf
+Paper: PiSSA: Principal Singular Values and Singular Vectors Adaptation of Large Language Models
+Venue: NeurIPS 2024
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Fine-tuning large language models (LLMs) is a highly effective technique for boosting their capabili-
+ties in various tasks [1, 2, 3, 4], ensuring models to follow instructions [5, 6, 7], and instilling models
+with desirable behaviors while eliminating undesirable ones [8, 9]. However, the fine-tuning process
+for very large models is accompanied by prohibitive costs. For example, regular 16-bit fine-tuning
+of a LLaMA 65B parameter model requires over 780 GB of GPU memory [10], and the VRAM
+consumption for training GPT-3 175B reaches 1.2TB [11]. Consequently, various parameter-efficient
+fine-tuning (PEFT) [12, 13] methods have been proposed to reduce the number of parameters and
+memory usage required for fine-tuning. Due to the ability to maintain the performance of full fine-
+tuning without adding additional inference latency, Low-Rank Adaptation (LoRA) [11] has emerged
+as a popular PEFT method.
+LoRA [11] hypothesizes that the modifications to parameter matrices during fine-tuning exhibit
+low-rank properties. As depicted in Figure 1b, for a pre-trained weight matrix W ∈ Rm×n
+, LoRA
+substitutes the updates with a low-rank decomposition ∆W = AB, where A ∈ Rm×r
+and B ∈ Rr×n
+,
+and the rank r ≪ min(m, n). For Y = XW, the modified forward pass is as follows:
+Y = X(W + ∆W) = X(W + AB), (1)
+A random Gaussian initialization is used for A and zero for B, making AB = 0 at the beginning
+of training, thereby the injection of adapters does not affect the model’s output initially. LoRA
+avoids the need to compute gradients or maintain the optimizer states for the original matrix W,
+instead optimizing the injected, significantly smaller low-rank matrices A, B. Thus, it could reduce
+the number of trainable parameters by 10,000× and the GPU memory requirement by 3× [11].
+LoRA is capable of achieving comparable performance to full parameter fine-tuning. By integrating
+the quantization of pre-trained matrices W, LoRA also enables reducing the average memory
+requirements by 16× [10]. Meanwhile, the adapters can still utilize higher precision weights, thus,
+the quantization usually does not significantly degrade the performance of LoRA.
+According to Equation 1, the gradients of A and B are ∂L
+∂A = X⊤ ∂L
+∂Y
+⟦glyph⟧
+B⊤
+and ∂L
+∂B = A⊤
+X⊤ ∂L
+∂Y
+⟦glyph⟧
+.
+Compared to full fine-tuning, using LoRA initially does not change the output Y for the same input
+X, so the magnitude and direction of gradient are primarily determined by the values of A and B.
+Since A and B are initialized with Gaussian noise and zeros in LoRA, the gradients could be small
+and uninformative for a long time, leading to slow convergence in the fine-tuning process. We also
+observe this phenomenon empirically, as LoRA often wastes much time around the initial point.
+Our Principal Singular values and Singular vectors Adapter (PiSSA) diverges from LoRA and its
+successors by focusing not on approximating ∆W, but W. We apply singular value decomposition
+(SVD) to matrix W. Based on the magnitude of the singular values, we partition W into two parts:
+the principal low-rank matrix Wpri
+, comprising a few largest singular values, and the residual matrix
+Wres
+, which possesses the remaining smaller singular values (with a larger quantity, representing
+a possible long-tail distribution). The principal matrix Wpri
+can be represented by the product of
+A ∈ Rm×r
+and B ∈ Rr×n
+, where r ≪ min(m, n). As depicted in Figure 1c, A and B are initialized
+based on the principal singular values and singular vectors and are trainable. Conversely, Wres
+is
+initialized with the product of the residual singular values and singular vectors and remains frozen
+during fine-tuning. Since the principal singular vectors represent the directions in which the matrix W
+has the most significant stretching or impact, by directly tuning these principal components, PiSSA is
+able to fit the training data faster and better (as demonstrated in Figure 2a). Moreover, the loss
+and gradient norm curves of PiSSA often demonstrate a similar trend to those of full parameter fine-
+tuning in our experiments (Figure 4), indicating that fine-tuning the principal components matches
+the behavior of fine-tuning the full matrix to some degree.
+Because the principal components Wpri
+are preserved in the adapter at full precision, an additional
+benefit of PiSSA is that when applying quantization to the frozen part Wres
+, we can significantly
+reduce the quantization error compared to QLoRA (which quantizes the entire W), as illustrated
+in Figure 2b. Therefore, PiSSA is even more compatible with quantization than LoRA, making it a
+superior plug-and-play substitution for LoRA.
+Our paper makes several significant contributions:
+• We analyze the initial gradient magnitude and direction in LoRA, demonstrating that A
+initially has a zero gradient and B has a random gradient, which slows down convergence
+and may lead to convergence at suboptimal local minima.
+• We propose PiSSA initialization, a novel method that approximates the optimization di-
+rection of full-parameter fine-tuning by adapting a model’s principal components. To our
+knowledge, PiSSA is the first to apply SVD to the original model, using principal singu-
+lar values and vectors to initialize the adapter for fine-tuning, while keeping the residual
+components frozen. Experiments show that PiSSA converges faster and outperforms LoRA.
+• We combine PiSSA with NF4 quantization to propose QPiSSA, which reduces quantization
+error by about 20% compared to QLoRA, while maintaining the fast convergence and high
+performance of PiSSA.
+
+---
+
+Figure 1: The comparison among Full Fine-tuning, training with LoRA, and PiSSA. In this visualiza-
+tion, blue modules represent parts of the model whose parameters are frozen during training, while
+orange modules indicate components that require updates. QLoRA quantizes the pretrained matrix in
+LoRA to 4-bit, whereas QPiSSA quantizes the residual matrix in PiSSA.
+
+Table 1: Comparison of similarities and differences between PiSSA and LoRA. In this table, bold
+highlights the model’s primary component, while underline denotes the residual component.
+LoRA PiSSA
+Forward Y = X(W + ∆W) = X(W + AB) Y = X(Wres
++ Wpri
+) = X(Wres
++ AB)
+A ∼ N(0, σ2
+) ∈ Rm×r
+A = U[:,:r] S
+1/2
+[:r,:r] ∈ Rm×r
+Initialization
+B = 0 ∈ Rr×n
+B = S
+1/2
+[:r,:r] V ⊤
+[:,:r] ∈ Rr×n
+Wres
+= U[:,r:] S[r:,r:] V ⊤
+[:,r:] ∈ Rm×n
+Gradient
+∂L
+∂A
+= X⊤ ∂L
+∂Y
+⟦glyph⟧
+B⊤
+→ 0 ∂L
+∂A
+= X⊤ ∂L
+∂Y
+⟦glyph⟧
+B⊤
+→ Principal
+∂L
+∂B
+= A⊤
+X⊤ ∂L
+∂Y
+⟦glyph⟧
+→ Random Direction ∂L
+∂B
+= A⊤
+X⊤ ∂L
+∂Y
+⟦glyph⟧
+→ Principal
+Comparison
+Fine-tunes noise while freezing W. Fine-tunes principal parts freezing Wres
+.
+Slow convergence and underperformance. Fast convergence and better performance.
+QLoRA cannot reduce quantization error. QPiSSA can reduce quantization error.
+
+Figure 2: We illustrate the two key advantages of PiSSA: converging faster and better, and reducing
+quantization error. In the left figure, we use a toy example to show PiSSA’s faster convergence, where
+we first train a two-layer MLP classifying odd numbers of MNIST, and then fine-tune the model
+on even numbers. PiSSA finds the right direction more quickly and achieves a lower loss with the
+same number of steps. In the right figure, PiSSA reduces quantization error more effectively than
+LoftQ [14], with an optional 5-iteration SVD for further error reduction, as detailed in Appendix E.

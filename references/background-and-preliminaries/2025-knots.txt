@@ -1,0 +1,203 @@
+Source: 2025-knots.pdf
+Paper: Model Merging with SVD to Tie the Knots
+Venue: ICLR 2025
+Category: background-and-preliminaries
+Sections: 3 Background and Motivation
+================================================================================
+
+3 BACKGROUND AND MOTIVATION
+Problem setting. We study gradient-free multitask model-merging (Ilharco et al., 2023; Stoica
+et al., 2024; Yadav et al., 2023; Jin et al., 2023). Suppose that we have a set of n models with the
+same architecture, that have each been finetuned with Low-Rank Adaptation (LoRA) (Hu et al.,
+2022) on a distinct task (e.g., different image classification problems) from the same pretrained
+model. Let {f(1)
+, f(2)
+, . . . , f(n)
+} denote the finetuned models and f(pt)
+be the pretrained model.
+Model-merging methods fuse the parameters of these finetuned models into a single unified model
+capable of solving all tasks. We study gradient-free approaches as they are both data-efficient and
+training-free, making them lightweight tools for merging models on-the-fly (Wortsman et al., 2022a).
+We study models finetuned with LoRA due to its wide usage and because recent work observes
+notable challenges when applying existing gradient-free methods on such models (Tang et al., 2024).
+Model definitions. Let a pre-trained model f(pt)
+have l layers, each containing weights and an
+optional bias. Assume all biases are concatenated in respective weights, and let weight of the
+jth
+layer be represented as W
+(pt)
+j . Let θ(pt)
+be the collection of all model weights, such that
+θ(pt)
+= {W
+(pt)
+1 , . . . , W
+(pt)
+j , . . . , W
+(pt)
+l }. Finetuned models are obtained by applying task-updates to
+each weight in θ(pt)
+. We denote these updates by τ(i)
+= {∆W
+(i)
+1 , . . . , ∆W
+(i)
+j , . . . , ∆W
+(i)
+l }, where
+∆W
+(i)
+j is the update corresponding to the jth
+layer in the ith
+model. As LoRA constrains each update
+to be low-rank, we let all updates have a rank of r << min (I, O), where I and O represent the input
+and output dimension. Every ∆W
+(i)
+j ∈ RO×I
+transforms input features x(i)
+∈ RI
+to output features
+y(i)
+∈ RO
+as follows: y(i)
+= ∆W
+(i)
+j x(i)
+. Due to the low-rank constraint, ∆W
+(i)
+j can only act on
+a subspace of size r << min (I, O) over y(i)
+(Hu et al., 2022). Finally, the parameters of f(i)
+are
+given by θ(pt)
++ τ(i)
+= {W
+(pt)
+1 + ∆W
+(i)
+1 , . . . , W
+(pt)
+j + ∆W
+(i)
+j , . . . , W
+(pt)
+l + ∆W
+(i)
+l }.
+Merging models. Existing methods merge models by first defining a function (e.g., identity in
+(Ilharco et al., 2023)) that transforms the task-updates {τ(1)
+, . . . τ(n)
+}. Second, each update is
+uniformly scaled via a unique “scaling coefficient”, denoted by α(i)
+≥ 0. Third, these updates are
+summed to create a single set of merged updates, which are then added to the pretrained model
+weights to obtain the final merged model. Optimal values for α(i) ≥ 0 are selected according to the
+performance of the merged model on any available data Ilharco et al. (2023); Yadav et al. (2023);
+Yu et al. (2024). Although LoRA updates factorize into smaller matrices A and B, we utilize the
+full-matrix representation ∆W
+(i)
+j = BA in all merge operations. We explain this decision in App. A.
+3.1 LORA MODELS ARE DIFFICULT TO MERGE
+Existing full-rank finetuned (FFT) model merging approaches perform well without additional data,
+even on different tasks (Ilharco et al., 2023; Yadav et al., 2023). However, Tang et al. (2024) observe
+that the same merging methods encounter significant challenges when merging LoRA finetuned
+models, even when these are finetuned on the same tasks. Previous works (Ilharco et al., 2023).
+Ilharco et al. (2023); Yadav et al. (2023); Tang et al. (2024) use “task-vector orthogonality” as a proxy
+for understanding when merging is difficult. This consists of flattening the updates {τ(1)
+, . . . τ(n)
+}
+into a vector, and computing the pairwise cosine similarity between them. The intuition is that
+when the cosine similarity between vectors is near zero (i.e., they are orthogonal), their weights are
+disentangled and lie in distinct subspaces—enabling them to be merged without interference.
+Task-vector orthogonality may not reliably measure merge potential. To see why, consider
+a simple toy example. Let f(1)
+(x) = W
+(1)
+2 ReLU(W
+(1)
+1 x) and f(2)
+= W
+(2)
+2 ReLU(W
+(2)
+1 x) be
+two classification models that transform inputs x ∈ R to some y(1)
+, y(2)
+∈ R respectively, where
+W
+(1)
+1 , W
+(1)
+2 , W
+(2)
+1 , W
+(2)
+2 ∈ R. Let W
+(1)
+2 = 1, W
+(1)
+1 = 1, W
+(2)
+2 = 1, and W
+(2)
+1 = −1, and assume
+that each weight was initialized with 0. Here, f(1)
+classifies all x ∈ R+
+as positive (i.e., y(1)
+> 0)
+and all x ∈ R−
+as negative (i.e., y(2)
+≤ 0), while f(2)
+does the opposite. Calculating the task-vectors
+of f(1)
+and f(2)
+give [1, 1] and [−1, 1] respectively—making them orthogonal. However, it is trivial
+to see that merging their model weights catastrophically affects the performance of at least one
+model. Any scaled sum over their weights with an α(i)
+will preserve one model’s predictions while
+flipping the other’s. Despite having orthogonal task-vectors, merging the weights of these models is
+catastrophic. Thus, additional measures may be helpful to understand when models can be merged.
+Merging is easier when model layers share similar activations. Entezari et al. (2022); Ainsworth
+et al. (2023); Jordan et al. (2023); Stoica et al. (2024) extensively show that models whose layers
+extract similar intermediate activations for the same inputs, are easier to merge—even when trained
+on distinct tasks (Stoica et al., 2024). This often occurs when the weights across models extract the
+same kinds of meanings in a similar order from the inputs (Entezari et al., 2022; Stoica et al., 2024),
+and are thus aligned. We posit that understanding model alignment from this perspective can serve as
+a helpful tool for understanding the challenges behind merging. One way to measure the possibility
+of this is using the centered kernel alignment (CKA) measure Kornblith et al. (2019). CKA measures
+the similarity between the intermediate activations of two models, at each layer. CKA values close to
+one indicate that model parameters can be transformed to process information similarly—and thus
+transform inputs in a functionally aligned manner. When CKA is low, the reverse is true.
+FFT models have very aligned CKA representations. Fig. 2a shows the average pairwise CKAs
+between the task-updates of the FFT models presented in Ilharco et al. (2023). We observe very
+high CKA, indicating that the updates between models process information in a way that ensures the
+intermediate feature activations between their layers are well aligned. This suggests that their updates
+extract similar information from inputs at each layer, and that merging them is less likely to cause
+significant disruption—as seen by (Ilharco et al., 2023).
+LoRA models have considerably less aligned CKA representations. Conducting the same CKA
+analysis on LoRA variants of the same models from (Ilharco et al., 2023) shows that the models
+exhibit dramatically lower average CKA between task-updates (Fig. 2b). This suggests that they are
+functionally misaligned: from the same inputs each LoRA extracts unrelated features. Entezari et al.
+(2022); Jordan et al. (2023); Stoica et al. (2024) observe that merging models in these circumstances
+can yield poor performance. We speculate that this phenomenon may be due to the low-rank constraint
+imposed on LoRA models. Specifically, each task-update can only act on a subspace of the input and
+output activation space. Since each LoRA model is finetuned on a different dataset, it must carefully
+pick the subspace it uses to extract information. Thus, it is unlikely that the task-updates across
+different models extract the same kind of information, leading to low activation alignment between
+updates and poor merges.
+Our hypothesis. Coupling the CKAs of FFT model task-updates with those of LoRA models, we
+hypothesize that aligning LoRA task-updates is a crucial first step to improving their mergeability,
+and the performance of existing merging methods. We seek to design such an alignment method
+without assuming access to data or gradients.
+
+---
+
+Figure 2: Finetuning strategy impacts representation alignments between models trained on
+different tasks. The figure shows the average pairwise centered kernel alignment (CKA—Kornblith
+et al. (2019)) between the outputs solely given by finetuning updates (e.g., a ∆W
+(i)
+j ) across every
+attention layer, from models finetuned on different tasks with different strategies (defined in §5.2).
+High CKA indicates that the task-updates of different models are aligned. (a) Full-rank finetuned
+models exhibit high CKA and alignment.(b) LoRA finetuned models are drastically less aligned. (c)
+However, they are dramatically more aligned with KnOTS.

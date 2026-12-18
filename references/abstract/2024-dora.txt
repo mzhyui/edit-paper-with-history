@@ -1,0 +1,34 @@
+Source: 2024-dora.pdf
+Paper: DoRA: Weight-Decomposed Low-Rank Adaptation
+Venue: ICML 2024
+Category: abstract
+Sections: Abstract
+================================================================================
+
+Abstract
+Among the widely used parameter-efficient fine-
+tuning (PEFT) methods, LoRA and its variants
+have gained considerable popularity because of
+avoiding additional inference costs. However,
+there still often exists an accuracy gap between
+these methods and full fine-tuning (FT). In this
+work, we first introduce a novel weight decom-
+position analysis to investigate the inherent dif-
+ferences between FT and LoRA. Aiming to re-
+semble the learning capacity of FT from the
+findings, we propose Weight-Decomposed Low-
+Rank Adaptation (DoRA). DoRA decomposes
+the pre-trained weight into two components, mag-
+nitude and direction, for fine-tuning, specifically
+employing LoRA for directional updates to ef-
+ficiently minimize the number of trainable pa-
+rameters. By employing DoRA, we enhance
+both the learning capacity and training stabil-
+ity of LoRA while avoiding any additional in-
+ference overhead. DoRA consistently outper-
+forms LoRA on fine-tuning LLaMA, LLaVA,
+and VL-BART on various downstream tasks,
+such as commonsense reasoning, visual instruc-
+tion tuning, and image/video-text understanding.
+Code is available at https://github.com/
+NVlabs/DoRA.

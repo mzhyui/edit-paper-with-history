@@ -1,0 +1,76 @@
+Source: 2025-knots.pdf
+Paper: Model Merging with SVD to Tie the Knots
+Venue: ICLR 2025
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 INTRODUCTION
+Model merging (Garipov et al., 2018; Draxler et al., 2018; Wortsman et al., 2022a; Choshen et al.,
+2022) is an increasingly popular technique that can surprisingly create a single general model by
+combining weights of task-specific models. This allows creating multi-task models by accumulating
+skills (Stoica et al., 2024; Ilharco et al., 2023; Yadav et al., 2023; Ortiz-Jimenez et al., 2024), a
+desirable trait in various scenarios such as recycling models shared on hubs (Choshen et al., 2023),
+patching model weaknesses (Cai et al., 2023; Zaman et al., 2023) and collaborating to improve
+models (Don-Yehiya et al., 2023).
+Model merging approaches have found substantial success when merging models that are full-rank
+finetuned (i.e., all parameters are tuned with maximum rank, we denote it as FFT) to solve distinct
+tasks from the same pretrained checkpoint, into one model capable of solving all (Ilharco et al., 2023;
+Matena & Raffel, 2022; Yadav et al., 2023; Ortiz-Jimenez et al., 2024; Wortsman et al., 2022b). In
+many cases, performing a linear sum over the finetuned model weights without further training, can
+achieve strong performance(Wortsman et al., 2022b; Ilharco et al., 2023; Yadav et al., 2023).
+Interestingly, existing merging approaches do not always transfer well when applied to models
+finetuned with parameter efficient finetuning (PEFT) strategies (Tang et al., 2024), such as the
+extremely popular Low-Rank Adaptation (LoRA) (Hu et al., 2022). We probe into this phenomenon
+(§ 3) by comparing the pairwise centered kernel alignment (CKA) (Kornblith et al., 2019) between
+FFT models and their equivalent LoRA finetuned counterparts. While we observe that FFT models
+have very high CKA—indicating that the finetuning-updates they apply to the respective pretrained
+weights (we call these “task-updates”) have high alignment, LoRA models exhibit considerably lower
+CKA. This suggests that the task-updates between different LoRA models process inputs through
+misaligned subspaces. We hypothesize that aligning these task-updates is crucial to strengthening
+model merging operations, and propose a data and gradient free approach to do this.
+Our method, termed KnOTS (Knowledge Orientation Through SVD), builds upon singular value
+decomposition (SVD) to transform the task-updates of different LoRA models into a shared space,
+where merging methods can be applied (Fig. 1). Notably, KnOTS is simple and readily slots into
+many existing merging methods. KnOTS first concatenates all the task-updates for a layer, and
+then decomposes the result with the SVD to obtain: UΣV T
+(see §4). We observe that in this
+construction, U consists of vectors that form the orthonormal basis for a shared representation
+space between all task updates, the non-negative diagonal values in Σ represent the scale associated
+with each basis vector in the aligned space, and V T
+is a set of concatenated matrices (one for each
+task-update) that are all aligned to the common U. KnOTS then applies existing merging methods,
+such as those of Ilharco et al. (2023); Yadav et al. (2023), to the V T
+task-matrices and obtains a
+V (merged)
+matrix that is still aligned to the common U. After merging, KnOTS constructs the merged
+model by multiplying the resulting UΣV (merged)
+into one matrix at every layer, and adding it to
+the corresponding parameter matrix from the pretrained model. We validate KnOTS on several
+model merging settings spanning vision and natural language, demonstrating that KnOTS strengthens
+existing model merging approaches by up to 4.3% (§ 5).
+In addition, we introduce a new variant of the popular eight-vision task merging benchmark originally
+proposed by Ilharco et al. (2023), aimed at explicitly evaluating a merging method’s ability to create
+general models. Specifically, we transform the benchmark to a “joint-evaluation” setting. This
+consists of evaluating the performance of arbitrary merged models on the union of all inputs and labels
+across all eight datasets, without providing the model with any information regarding the dataset a
+particular example comes from. It contrasts to the existing setting where only labels pertaining to the
+dataset an example stems from are given to the models to classify. We argue that the joint-evaluation
+setting is a step towards simulating the ability to create general merged models, capable of preserving
+the union of all skills captured by their base models (§ 5.3). Notably, KnOTS further improves
+merging performance in this challenging setting.
+
+---
+
+Figure 1: The KnOTS method for merging “task-updates” from an arbitrary layer-j of different
+models. Each weight-update is denoted by ∆W
+(i)
+j , where i is the task-update of the ith
+model.
+KnOTS first concatenates the updates together and applies the SVD, to obtain U, Σ and a set of
+concatenated V (i)
+matrices that each correspond to a particular task. KnOTS then merges the V ’s
+into a single V (merged)
+matrix. Finally, KnOTS multiplies the U, Σ and V (merged)
+to obtain a
+merged-update to be added to the pretrained model.

@@ -1,0 +1,90 @@
+Source: 2023-ties-merging.pdf
+Paper: TIES-Merging: Resolving Interference When Merging Models
+Venue: NeurIPS 2023
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Pre-trained models (PTMs) have become widespread in many real-world applications [91, 6]. Using
+PTMs typically involves fine-tuning them to specialize on a specific task [69, 12], which can lead to
+improved performance with less task-specific labeled data. These benefits have resulted in the release
+of thousands of finetuned checkpoints [81] derived from popular PTMs such as ViT [14] for vision
+and T5 [58] for language. However, having a separate fine-tuned model for each task has various
+drawbacks: (1) for each new application, a separate model has to be stored and deployed [17, 89], and
+(2) models trained in isolation cannot leverage information from related tasks to improve in-domain
+performance or out-of-domain generalization [66, 58, 75]. Multitask learning [66, 57] could address
+these concerns but requires costly training and simultaneous access to all tasks [17]. Moreover, it can
+be complex and resource-intensive to determine how best to mix datasets to ensure that multitask
+training is beneficial for all tasks [55, 54, 80, 52, 2, 17].
+Recently, a growing body of research has focused on model merging [40]. One application of merging
+involves combining multiple task-specific models into a single multitask model without performing
+additional training. Previous works merge models by summing the individual model weights with
+different weighting schemes, either via a simple average [9, 28, 83], via more sophisticated means
+that incorporate parameter importance [45] or account for permutation invariances [1, 31, 70, 74, 42].
+Combining fine-tuned models in this way can be seen as adding together task vectors [29] that are
+computed by subtracting the pre-trained model’s parameter values from those of the fine-tuned model.
+While weighted averaging of model parameters has
+proven effective for merging, all of these methods
+ignore the possibility that values may interfere across
+models, thereby harming the performance of the
+merged model. In this paper, we first demonstrate
+that interference can stem from two major causes
+(see Fig. 2), both of which can reduce parameter
+magnitudes in the merged model and eliminate sub-
+tle distinctions among values: (1) INTERFERENCE
+FROM REDUNDANT PARAMETERS: Previous studies
+on model pruning [25, 76] have shown that during
+fine-tuning, many model parameters can change over
+the course of fine-tuning [63] but only have a small
+impact on performance. However, when merging
+a parameter that is influential for one model but re-
+dundant (i.e. not influential) for other models, the
+influential value may be obscured by the redundant
+values, lowering the overall model performance (# in
+Fig. 2). (2) INTERFERENCE FROM SIGN DISAGREEMENT: A given parameter might have a positive
+value for some models and a negative value for others. Consequently, employing simple averaging
+might compromise the performance on both tasks (7 in Fig. 2). In both of these situations, simply
+aggregating the values lead to interference that shrinks the parameter’s value in the merged model.
+This interference between influential parameters might explain why the performance gap between the
+merged model and multitask-trained model increases as the number of models increases [31].
+To address these sources of interference, we propose TIES-MERGING (TRIM, ELECT SIGN &
+MERGE) method, a method for merging models by combining task vectors that has three steps
+(visualized in Fig. 1): First, we trim each task vector to retain only the influential parameter values
+by setting the redundant values in each task vector to zero (or, equivalently, resetting the fine-tuned
+parameter value back to the value from the pre-trained model). After this step, sign conflicts may still
+persist among influential parameter values, as visualized in Fig. 4. Our second step therefore resolves
+the sign conflicts between different values and our last step only averages parameters whose sign
+agrees with the direction of the largest total movement across models.
+We demonstrate the effectiveness of our proposed TIES-MERGING method in various setups with: (1)
+different modalities, including language and vision benchmarks, (2) distinct model sizes and families,
+such as T5-base and T5-large [58] as well as ViT-B/32 and ViT-L/14 [14], (3) in-domain and out-of-
+domain tasks, (4) full finetuning or parameter-efficient finetuning, and (5) in the presence or absence
+of a validation set for setting merging hyperparameters. We show that TIES-MERGING outperforms
+other merging methods, such as Task Arithmetic [29], RegMean [31], Fisher Merging [45], and
+weight averaging [9, 82] across all these experimental settings. Notably, for in-domain evaluation,
+TIES-MERGING outperforms the strongest baseline by an average of 2.3% and 1.7% absolute in
+NLP and vision settings (Table 1), respectively. For out-of-domain generalization (Table 2), TIES-
+MERGING outperforms the strongest baseline by 1.0% and 4.4% absolute for T5-base and T5-large
+models respectively. In Section 7, we perform ablations on our method components and demonstrate
+the impact of interference on parameter values. Additionally, we showcase the increased advantage of
+TIES-MERGING over task arithmetic [29] as the number of tasks increases. Finally, we examine the
+importance of obtaining the correct sign vector. Our results and analysis establish TIES-MERGING as
+a powerful and effective method for combining fine-tuned models into a single multi-task model.
+
+---
+
+1
+Our code is available at https://github.com/prateeky2806/ties-merging
+
+Figure 1: A depiction of the steps involved in TIES-MERGING. We visualize each parameter in
+a model as a square. The arrows depict the update (task vector, τ) to a parameter produced by
+fine-tuning on different tasks (coded by colors), with direction denoting sign and length denoting
+magnitude. We first trim the task vector values based on their magnitude, then we elect the sign for
+each parameter (γm, green vector containing +1 or −1) by resolving sign conflicts. Finally, we pick
+only the values that align with the elected sign and take their mean as the final parameter value.
+
+Figure 2: Different types of conflict and
+merged outputs produced by either averaging
+or TIES-MERGING. The parameters causing
+interference are denoted by dotted arrows.

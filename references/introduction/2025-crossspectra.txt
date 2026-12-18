@@ -1,0 +1,78 @@
+Source: 2025-crossspectra.pdf
+Paper: CrossSpectra: Exploiting Cross-Layer Smoothness for Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2025
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Large Language models (LLMs) have demonstrated exceptional capabilities across domains ranging
+from natural language processing [Liu et al., 2019, He et al., 2020, Radford et al., 2019, Brown
+et al., 2020] to computer vision [Liu et al., 2023b,a, Singh et al., 2022, Zhang et al., 2024c] to multi-
+modal problems [Radford et al., 2021, Dong et al., 2025a,b,c,d, Zhang et al., 2025a,b]) and other
+domains [Fan et al., 2025, Zhang et al., 2024a, Guo et al., 2024]. However, with model parameters
+now reaching hundreds of billions or even trillions, adapting these models to specific downstream
+tasks through conventional fine-tuning has become increasingly impractical. Each customized model
+typically requires storing as many parameters as the original model [Qiu et al., 2020, Raffel et al.,
+2020a], leading to substantial storage and deployment challenges as customization needs expand.
+Parameter-efficient fine-tuning (PEFT) methods have emerged as promising solutions to this chal-
+lenge Yang et al. [2024]. These approaches adapt pre-trained models using only a small subset of
+trainable parameters, significantly reducing storage requirements while maintaining performance.
+Among these methods, Low-Rank Adaptation (LoRA) Hu et al. [2021a] and its variants [Liu et al.,
+2024, Meng et al., 2024, Wang et al., 2024b, Kalajdzievski, 2023, Si et al., 2024, Zhong et al., 2024,
+Wang et al., 2024a, Ni et al., 2024]) have gained widespread adoption by representing weight changes
+through low-rank matrices, achieving impressive results with a fraction of the parameters required
+for full fine-tuning. Despite these advances, current PEFT methods face a fundamental limitation:
+they treat each layer’s adaptation independently, overlooking potential structural relationships across
+layers. This independence assumption results in parameter counts that scale linearly with model
+depth, limiting efficiency gains for increasingly deeper architectures.
+A fundamental insight from transformer architecture analysis illuminates a path toward more efficient
+adaptation. Skip connections, widely used in architectures including ResNets [He et al., 2016] and
+Transformers [Vaswani et al., 2017], facilitate stable and smooth gradient propagation through depth.
+This architectural property, combined with the natural spectral bias of neural networks [Rahaman et al.,
+2019], suggests that weight adaptations during fine-tuning should exhibit exploitable smoothness
+patterns, particularly across the layer dimension. Empirical analysis confirms this intuition. Figure 1
+demonstrates that attention weight adaptations exhibit dramatic spectral concentration across layers,
+with nearly 70% of adaptation energy concentrated in low-frequency components. This observation
+motivates a spectral approach to parameter-efficient fine-tuning.
+We formalize this intuition through theoretical analysis showing that attention weight adaptations
+in transformers naturally concentrate in low-frequency components. Our key theoretical find-
+ings are: (1) skip connections create Lipschitz-continuous gradient fields across layers, ensuring
+similar gradients in adjacent layers; (2) these smooth gradients accumulate into smooth weight
+adaptations during fine-tuning; and (3) the resulting spectral structure shows strongest decay in
+the cross-layer dimension, enabling aggressive frequency truncation. In this paper, we propose
+CrossSpectra, a novel PEFT method that exploits these cross-layer spectral properties. Instead
+of parameterizing each layer’s adaptations independently, we construct a unified 3D tensor repre-
+sentation of all attention (Query, Key, Value) weight changes and decompose it in the frequency
+domain. By working directly with spectral coefficients and leveraging 3D inverse FFT for effi-
+cient computation, we achieve parameter reductions that scale sub-linearly with model dimensions.
+Our key contributions are:
+i. We establish a theoretical framework connecting skip
+connection-induced gradient smoothness to spectral
+properties of weight adaptations, providing a princi-
+pled foundation for cross-layer parameter sharing in
+attention mechanisms.
+ii. We introduce CrossSpectra, a unified tensor formu-
+lation that represents all QKV adaptations across layers
+using sparse spectral decomposition with κ1 coeffi-
+cients per layer and κ2 cross-layer frequencies, achiev-
+ing O(κ1κ2) parameter complexity.
+iii. We demonstrate that our approach achieves 275× pa-
+rameter reduction compared to LoRA and 5,250× com-
+pared to full fine-tuning, requiring only 8 KB of mem-
+ory versus LoRA’s 2.2 MB for typical transformer
+configurations.
+iv. Through extensive experiments across natural language
+understanding, instruction tuning, and image classifi-
+cation tasks, we show that CrossSpectra matches or
+exceeds baseline performance while using a fraction
+of the parameters.
+
+---
+
+Figure 1: Distribution of spectral en-
+ergy. Most of adaptation energy concen-
+trates in low frequencies, confirming that
+skip connections induce smooth, low-
+frequency dominated weight changes
+across layer.

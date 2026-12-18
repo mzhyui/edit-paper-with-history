@@ -1,0 +1,367 @@
+Source: 2025-primacy-magnitude.pdf
+Paper: The Primacy of Magnitude in Low-Rank Adaptation
+Venue: NeurIPS 2025
+Category: method
+Sections: 2 Magnitude Principle for Characterizing LoRA Dynamics; 3 Demystifying Spectral Gains with Magnitude Principle
+================================================================================
+
+2 Magnitude Principle for Characterizing LoRA Dynamics
+2.1 Preliminaries and Notations
+Given a pretrained weight matrix W ∈ Rn×m
+, LoRA [7] reparameterizes the forward pass as
+y = Wx + WLoRAx = Wx + α(BA − B(0)
+A(0)
+)x, (1)
+where B ∈ Rn×r
+, A ∈ Rr×m
+are trainable low-rank matrices with r ≪ min(n, m), and α scales the
+update magnitude. The initialization term B(0)
+A(0)
+can be absorbed into W for the convenience, as
+illustrated in Figure 1(b). Given a loss function L, LoRA updates are computed as:
+∇AL = αB⊤ ∂L
+∂y x⊤
+= αB⊤
+(∇W L), ∇BL = α∂L
+∂y x⊤
+A⊤
+= α(∇W L)A⊤
+. (2)
+Magnitude metric. To elucidate how LoRA affects the training process, we analyze the dynamics
+of the parameters A, B, and the resulting weight update WLoRA. Specifically, we define the weight
+magnitude as ν[WLoRA] = 1
+mn ∥WLoRA∥2
+F , which serves as a central metric in our study. Assuming
+independent and zero-mean entries [49], the expected weight magnitude is given by E[ν[BA]] =
+r E[ν[B]] E[ν[A]]. In the asymptotic regime where m and n are large, ν[WLoRA] is approximated
+with the variance of WLoRA, and ν[BA] ≈ r ν[B] ν[A]. Our analysis is motivated by the fact that
+LoRA introduces no change to the pretrained weights initially, i.e., ν[W
+(0)
+LoRA] = 0, while its effect
+emerges gradually through training. Therefore, we use the term “magnitude” instead of “variance”
+to highlight the cumulative growth of WLoRA. In Appendix B, we also present a theoretical insight
+showing that parameter magnitude is a key determinant of LoRA’s expressiveness.
+2.2 Effect of Hyperparameters on Update Magnitude
+Let ∆W
+(t)
+LoRA denote the weight update at step t for LoRA framework, and W
+(t)
+LoRA =
+Pt−1
+i=0 ∆W
+(i)
+LoRA
+represent cumulative adaptation. Given a learning rate η, we expand ∆W
+(t)
+LoRA using gradient update
+rules, leading to the following formulations for the update magnitude2
+:
+∆W
+(t)
+LoRA = αη
+⟦glyph⟧
+B(t)
+∇AL(t)
++ ∇BL(t)
+A(t)
++ η∇BL(t)
+∇AL(t)
+⟦glyph⟧
+, (3)
+and ν[∆W
+(t)
+LoRA] ≈ rα2
+η2
+⟦glyph⟧
+ν[B(t)
+]ν[∇AL(t)
+] + ν[∇BL(t)
+]ν[A(t)
+]
+⟦glyph⟧
+. (4)
+These equations indicate the complex interplay of multiple hyperparameters, distinct from the full-
+parameter updates given by ∆W(t)
+= −η∇W L(t)
+. We investigate the interplay among the learning
+rate η, scaling factor α, and initialization magnitude, revealing a quantifiable equivalence relationship.
+Proposition 1 (Parameter Scaling Equivalence). For LoRA layers defined in Eq. (1), consider
+decomposing the scaling factor α = α′
+αAαB, where α′
+, αA, αB ∈ R+
+. Under the commonly used
+optimization frameworks with negligible numerical errors, the following parametrization schemes
+exhibit dynamical equivalence throughout training: For all iterations t ≥ 0, ∆W
+(t)
+LoRA = ∆W̃
+(t)
+LoRA
+and W
+(t)
+LoRA = W̃
+(t)
+LoRA, where Ã(t)
+, B̃(t)
+and W̃(t)
+represent the re-parameterized versions.
+Original SGD Adam
+Representation αBAx α′
+B̃Ãx α′
+B̃Ãx
+Initialization A(0)
+= Ainit, B(0)
+= Binit Ã(0)
+= αAAinit, B̃(0)
+= αBBinit Ã(0)
+= αAAinit, B̃(0)
+= αBBinit
+Learning Rates ηA > 0, ηB > 0 ηÃ = α2
+AηA, ηB̃ = α2
+BηB ηÃ = αAηA, ηB̃ = αBηB
+Remarks. This equivalence underscores how hyperparameters collectively regulate update magnitude,
+effectively reducing the search space for optimal configurations. A striking implication is that,
+increasing ηB in LoRA+ [35] is identical to scaling α in RsLoRA [34] under the "Noise & Zeros"
+initialization, highlighting the critical role of initialization magnitude in shaping LoRA’s training
+dynamics, which is rarely discussed in prior works. For the non-zero initialization, it is advisable to
+first adjust the initialization magnitudes and learning rates for moderate improvements, as modifying
+α inherently combines the effects of both and may result in drastic and unpredictable changes.
+To demonstrate the joint effect of hyperparameters on LoRA dynamics, we conduct a controlled
+experiment using a 5-layer MLP with “Noise & Zeros” initialized LoRA layers, setting the interme-
+diate dimension to 400 and the LoRA rank to 25. The network is trained on synthetic data under
+various hyperparameter settings, consequently using SGD and Adam optimizers with η = 5 × 10−5
+.
+As shown in Figure 2(a), all settings with α = 16 result in identical loss trajectories and parameter
+evolution, confirming the theoretical predictions. In contrast, weight updates deviate significantly
+when using α = 1 with η scaled by 4, indicating that equivalence holds only under specific rules.
+2.3 Magnitude Limitation Rooted in Low-Rank Structure
+Guided by the established equivalence framework, we fix α = 1 to eliminate the interference of
+scaling factors, which is the most commonly-used configuration in practical implementation. In the
+following, we prove initialization magnitudes and other factors critically influence the weight update.
+Proposition 2 (Parameter Magnitude Dynamics). Consider LoRA parameters updated with the same
+learning rate η. Assume: A(0)
+∼ N(0, σ2
+AI), B(0)
+∼ N(0, σ2
+BI), ∇W L(t)
+∼ N(0, σ2
+LI), and
+E[⟨A(t)
+, ∇AL(t)
+⟩] = E[⟨B(t)
+, ∇BL(t)
+⟩] = 0. Under these conditions, the parameter magnitudes
+νt =
+⟦glyph⟧
+E[ν[A(t)
+]], E[ν[B(t)
+]]
+⟦glyph⟧T
+evolve as a linear dynamical system. Its exponential solution admits
+the linearized approximation under small-η regime:
+νt =
+⟦glyph⟧
+I +
+⟦glyph⟧
+0 γB
+γA 0
+⟦glyph⟧⟦glyph⟧
+νt−1 ≈
+⟦glyph⟧
+σ2
+A + tγBσ2
+B
+σ2
+B + tγAσ2
+A
+⟦glyph⟧
+, (5)
+where γA = mη2
+σ2
+L, γB = nη2
+σ2
+L. This further yields the evolution of weight update magnitude:
+ν[W
+(t)
+LoRA] ≈ k1γt + O(γ2
+t2
+), where γ = η2
+σ2
+L, k1 = r(mσ4
+A + nσ4
+B). (6)
+Remarks. This analysis uncovers essential properties of LoRA initialization and optimization
+trajectory. First, since γA and γB are very small values (≪ 1), the magnitudes of parameters A(t)
+and B(t)
+remains nearly unchanged throughout training, potentially constraining the representation
+capacity of the learned model. Moreover, unlike full-parameter tuning, which evolves at a linear rate
+of γ, the low-rank structure introduces a proportional factor k1, significantly slowing updates. For
+instance, the naive “Noise & Zeros” initialization yields k1 = r
+m , while the dimension m in large
+models like LLaMA [3] is in the thousands or more. Despite the quadratic term accelerates growth,
+small gradients may temper this effect in the later training stages.
+Figure 2(b) visualizes LoRA magnitude dynamics during training. We use the same network as
+in Figure 2(a) but apply a nonzero initialization with σA = σB = 1
+20 . We explore a regular MLP
+with the same magnitude denoted as “Linear”, and a group of networks with larger initialization
+magnitudes. Notably, while the loss decreases significantly, the magnitudes of A and B remain nearly
+unchanged throughout training. The magnitude evolution of W reveals that the basic LoRA with
+theoretically k1 = 1
+16 , grows substantially slower than the regular MLP. Increasing the initialization
+magnitude effectively accelerates the growth of W, aligning with our theoretical analysis.
+Integrating analyses in this section, we derive a magnitude principle for LoRA development:
+A valid improvement to LoRA convergence will enhance weight update magnitude ν[WLoRA].
+As shown in Proposition 2, magnitude principle could unify and explain improvement factors in
+existing works, including the learning rate, scaling factor, gradients, rank and initialization schemes.
+3 Demystifying Spectral Gains with Magnitude Principle
+The sheer scale of modern neural networks complicates the determination of optimal LoRA initializa-
+tion across layers. Drawing inspiration from recent spectral initialization methods [40, 41, 43, 44, 39],
+which have demonstrated improved convergence and task performance, we reinterpret their effec-
+tiveness through the lens of the magnitude principle and introduce a magnitude-driven initialization
+method called LoRAM. Notably, these methods requires extra SVD computations and storage, lead-
+ing to increased resource overhead and implementation complexity. In contrast, LoRAM mitigates
+these drawbacks and achieves even better performance. In the following, we take the seminal work
+PiSSA [40] as a representative baseline and ablate other methods in experiments (see Section 4.3).
+3.1 Magnitude Gain in Spectral Initialization
+The PiSSA method [40] initializes LoRA using the spectral decomposition of pretrained weight
+matrix W = USV ⊤
+, which has a rank of R[W]. The spectral initialization is defined as:
+A(0)
+= ASVD =
+√
+SrV ⊤
+:,:r, B(0)
+= BSVD = U:,:r
+√
+Sr, (7)
+where Sr ∈ Rr×r
+contains the top-r singular values, and U ∈ Rn×n
+, V ∈ Rm×m
+are the left
+and right singular vector matrices. While prior works [40, 41, 43, 48] attribute PiSSA’s success to
+its ability to preserve principal components, we show that its key advantage lies in singular value
+weighting. By redistributing dominant variance into the initialization, PiSSA facilitates adaptive
+magnitude updates across layers, accelerating convergence.
+Consider the statistics of the top-r singular values, we define the spectral concentration factor as:
+ρ[r] ≜ Er[s]2
+ER[W ][s2] =
+(1
+r
+Pr
+i=1 si)
+2
+1
+R[W ]
+PR[W ]
+i=1 s2
+i
+. (8)
+This factor captures the concentration of energy in the top-r singular values. We then reformulate
+ν(ASVD) = Er[s]ν[V:,:r] =
+q
+nρ[r]ν[W ]
+mR[W ] , ν(BSVD) = Er[s]ν[U:,:r] =
+q
+mρ[r]ν[W ]
+nR[W ] . (9)
+Essentially, ρ[r] acts as a scaling factor that redistributes variance from the pretrained weight matrix,
+influencing the magnitude of updates during training. Since ρ[r] monotonically decreases with r, its
+impact is more pronounced for smaller r, making it particularly relevant for LoRA applications.
+Spectral Gain Factor. Taking the above magnitudes into the dynamics in Eq. (6) further derives:
+k1 = Q[r](m + n)ν[W], 0 ≤ Q[r] ≜ ρ[r]r
+R[W ] ≤ 1. (10)
+Given that ν[W] ∼ O(min( 1
+m , 1
+n )), this results in a gain factor of at least Q[r], which we term as
+the “spectral gain factor”. As shown in Figure 3, the spectral gain factor Q[r] exhibits bounded
+variation in [0, 1] with characteristic concavity, which can be formally derived via Jensen’s inequality.
+Although SVD components are not completely independent preventing the theoretical monotonic
+increase in Q[r], this concavity also suggests that the gain effect is more pronounced when r is small,
+reinforcing the effectiveness of spectral initialization for LoRA in the parameter-efficient manner.
+3.2 Efficient Magnitude-driven Initialization with LoRAM
+We propose LoRAM to achieve similar magnitude update rate in Eq. (10) like PiSSA while eliminating
+spectral computation. As depicted in Algorithm 1, LoRAM initializes the parameter matrices as:
+A(0)
+= ALoRAM = β · Φ⊤
+m, B(0)
+= BLoRAM = β · Φn, β =
+⟦glyph⟧
+Q[r]·ν[W ]
+ν[ΦnΦ⊤
+m]
+⟦glyph⟧1
+4
+. (11)
+Algorithm 1 LoRAM Initialization Procedure
+Input: Pretrained weight W ∈ Rn×m
+, target rank r
+Output: Initialized parameters A(0)
+, B(0)
+, W
+Φn, Φm ← get_basis(n, r), get_basis(m, r) ▷ Generate basis matrices, e.g., Eq (12)
+β ←
+⟦glyph⟧logmin(n,m)(r)·ν[W ]
+ν[ΦnΦ⊤
+m]
+⟦glyph⟧1/4
+▷ Compute magnitude gain factor
+B(0)
+, A(0)
+, W ← β · Φn, β · Φ⊤
+m, W − β2
+· ΦnΦ⊤
+m ▷ Initialize parameters
+Here Φn and Φm denote the first r columns of an n- and m-dimensional orthogonal basis matrices,
+respectively. Given that ν[Φn] = 1
+n and ν[Φm] = 1
+m , LoRAM achieves the similar magnitude
+as PiSSA with k1 = Q[r](m + n)ν[W]. We can also derive ν[B(0)
+A(0)
+] = Q[r]ν[W], implying
+LoRAM inherently ensures numerical stability and moderate corrections to the pretrained weight.
+Logarithmic Gain Factor. Due to the concave nature of Q[r], we approximate its analytical form
+using an asymptotic expansion: Q[r] ≈ logmin(n,m)(r). As illustrated in Figure 3, this logarithmic
+function effectively captures the monotonic increase nature, providing a predictable improvement
+than LoRA and PiSSA particularly when using a small rank r.
+Deterministic Basis Matrix. To eliminate the need for storing initialization buffers, we adopt
+an analytic approach instead of random initialization. Specifically, we employ the Discrete Sine
+Transform (DST) basis due to its simplistic mathematical definition:
+Φm[i, j] =
+q
+2
+m+1 sin
+⟦glyph⟧
+(i+1)(j+1)π
+m+1
+⟦glyph⟧
+, 0 ≤ i, j < m. (12)
+This formulation constructs orthogonal matrices of arbitrary dimensions, ensuring reproducibility
+across different devices while providing provable statistical properties: E[Φm] = 0 and ν[Φm] = 1
+m .
+One may wonder if randomness is required for initialization, we find it unnecessary in LoRA. In fact,
+DST even slightly outperforms random strategies in our ablation experiments (see Section 4.3).
+Efficiency and Compatibility. Since β and Φ avoid complex matrix operations, LoRAM retains
+the efficiency and storage footprint of naive LoRA. As it only modifies initialization, LoRAM
+remains plug-and-play, integrating seamlessly into any pipeline that supports standard LoRA. This
+is especially valuable for modern large models built on fixed and highly optimized frameworks. In
+contrast, other initialization methods require costly preprocessing, such as matrix generation [44, 43]
+or decomposition [40, 42, 41], which complicates adoption in standard workflows.
+
+---
+
+2
+See Appendix for derivation and proof
+
+Figure 2: (a) Validation of Proposition 1. Each curve represents a model with unique hyperparameters.
+The norm difference (right axis) aggregates Frobenius norm discrepancies between the baseline
+model (black) and others across layers. Purple and other curves share identical learning rates but
+diverge due to differing initialization magnitudes. Equivalent optimization trajectories emerge from
+diverse hyperparameter combinations under both SGD and Adam optimizers. (b) Validation of
+Proposition 2. The black curve represents random orthogonal initialization. Parameter magnitudes
+are predominantly governed by initialization scaling, resulting in smaller weight changes compared to
+conventional linear layers. This necessitates the magnitude scaling in enhancing LoRA performance.
+
+Figure 3: Illustration of spectral gain factor Q[r] defined in Eq. (10) and spectral concentration
+factor ρ[r] defined in Eq. (8) across DeBERTa-v3-base [50], LLaMA-2-7B [3] and FLUX.1-12B [51].
+Values are computed from uniformly sampled layers. The white dotted line represents the linear
+growth rate of naive LoRA weight magnitudes, while spectral initialization exhibits faster growth.
+Due to its concave nature, we approximate the spectral gain factor using a logarithmic function.

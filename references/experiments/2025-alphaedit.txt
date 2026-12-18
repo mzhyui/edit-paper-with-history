@@ -1,0 +1,175 @@
+Source: 2025-alphaedit.pdf
+Paper: AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models
+Venue: ICLR 2025
+Category: experiments
+Sections: 4 Experiment
+================================================================================
+
+4 EXPERIMENT
+In this section, we conduct experiments to address the following research questions:
+• RQ1: How does AlphaEdit perform on sequential editing tasks compared to baseline methods?
+Can it mitigate the issues of model forgetting and model collapse exhibited in Figure 1?
+• RQ2: How does AlphaEdit-edited LLM perform on general ability evaluations? Does the post-
+edited LLM successfully retain its inherent capabilities?
+• RQ3: Can AlphaEdit effectively prevent the model from overfitting to updated knowledge?
+Specifically, can the post-edited LLM avoid shifts in the distribution of hidden representations?
+• RQ4: Can the performance of baseline methods be significantly improved with a single line of
+code in AlphaEdit (i.e., the code for projection)?
+4.1 EXPERIMENTAL SETUP
+We begin by briefly outlining the evaluation metrics, datasets, and baseline methods. For more
+detailed descriptions of the experimental settings, please refer to Appendix A.
+Base LLMs & Baseline Methods. Our experiments are conducted on three LLMs: GPT2-XL (1.5B),
+GPT-J (6B), and LLaMA3 (8B). We compare our method against several model editing baselines,
+including Fine-Tuning (FT) (Zhu et al., 2020), MEND (Mitchell et al., 2022a), InstructEdit (Zhang
+et al., 2024b), ROME (Meng et al., 2022), MEMIT (Meng et al., 2023), PRUNE (Ma et al., 2024), and
+RECT (Gu et al., 2024). Furthermore, to further validate the generalizability of AlphaEdit, we include
+three memory-based editing methods (i.e., SERAC (Mitchell et al., 2022b), GRACE (Hartvigsen
+et al., 2023) and MELO (Yu et al., 2024)) as baselines in Appendix C.4, along with two additional
+base LLMs: Gemma (Mesnard et al., 2024) and phi-1.5 (Li et al., 2023) in Appendix C.4.
+Datasets & Evaluation Metrics. We evaluate AlphaEdit using two widely adopted benchmarks:
+the Counterfact dataset (Meng et al., 2022) and the ZsRE dataset (Levy et al., 2017). In line with
+prior works (Meng et al., 2022), we employ Efficacy (efficiency success), Generalization (para-
+phrase success), Specificity (neighborhood success), Fluency (generation entropy), and Consistency
+(reference score) as evaluation metrics. In addition, for comprehensive evaluation, Appendix C.7
+presents experiments conducted on three additional datasets: LongformEvaluation (Rosati et al.,
+2024), MQUAKE (Zhong et al., 2023), and KnowEdit (Zhang et al., 2024d). We encourage interested
+readers to refer to Appendix C.7 for further details.
+4.2 PERFORMANCE ON KNOWLEDGE UPDATE AND PRESERVATION (RQ1)
+To evaluate the performance of different editing methods in terms of knowledge update and retention,
+we conducted sequential editing on three base LLMs using AlphaEdit and the baseline methods.
+Table 1 presents the results under a commonly used configuration for the sequential editing task,
+where 2,000 samples are randomly drawn from the dataset for updates, with 100 samples per edit
+(i.e., a batch size of 100). For additional experimental results, such as case studies of model outputs
+after editing, please refer to Appendix C. Based on Table 1, we can draw the following observations:
+• Obs 1: AlphaEdit achieves superior performance across nearly all metrics and base models.
+Specifically, in terms of Efficacy and Generalization metrics, AlphaEdit provides an average
+improvement of 12.54% and 16.78%, respectively, over the best baseline. On LLaMA3, these
+performance boosts are even more remarkable (i.e., 32.85% ↑ and 30.60% ↑). These gains arise
+from AlphaEdit’s ability to mitigate the trade-off between updating and preserving knowledge.
+• Obs 2: AlphaEdit enhances text generation fluency and coherence. In addition to editing
+capabilities, AlphaEdit also exhibits substantial improvements in Fluency and Coherence. For
+instance, on GPT2-XL, AlphaEdit achieves an 18.33% improvement over the strongest baseline,
+demonstrating that it can preserve both the knowledge and the ability to generate fluent text.
+4.3 GENERAL CAPABILITY TESTS (RQ2)
+To further evaluate the intrinsic knowledge of post-edited LLMs, we perform General Capability
+Tests using six natural language tasks from the General Language Understanding Evaluation (GLUE)
+benchmark (Wang et al., 2019). Specifically, the evaluation tasks include:
+1. SST (The Stanford Sentiment Treebank) (Socher et al., 2013) is a single-sentence classification
+task involving sentences from movie reviews and their corresponding human-annotated sentiment
+labels. The task requires classifying the sentiment into two categories.
+2. MRPC (Microsoft Research Paraphrase Corpus) (Dolan & Brockett, 2005) is a well-known
+benchmark for text matching and semantic similarity assessment. In the MRPC task, the objective
+is to determine whether a given pair of sentences is semantically equivalent.
+3. MMLU (Massive Multi-task Language Understanding) (Hendrycks et al., 2021) is a compre-
+hensive evaluation designed to measure the multi-task accuracy of text models. This assessment
+focuses on evaluating models under zero-shot and few-shot settings.
+4. RTE (Recognizing Textual Entailment) (Bentivogli et al., 2009) involves natural language
+inference that determines if a premise sentence logically entails a hypothesis sentence.
+5. CoLA (Corpus of Linguistic Acceptability) (Warstadt et al., 2019) is a single-sentence classifi-
+cation task, where sentences are annotated as either grammatically acceptable or unacceptable.
+6. NLI (Natural Language Inference) (Williams et al., 2018) focuses on natural language under-
+standing, requiring the model to infer the logical relationship between pairs of sentences.
+Figure 4 illustrates the performance as the number of edited samples increases across six tasks. More
+results are provided in Appendix C.2. Based on Figure 4, we have the following observations:
+• Obs 3: AlphaEdit sustains the general capability of post-edited LLMs even after extensive
+editing. Specifically, AlphaEdit maintains the original model performance across all metrics, even
+after editing 3,000 samples, demonstrating that the null-space projection not only safeguards the
+preserved knowledge but also protects the general capability learned from this knowledge’s corpus.
+• Obs 4: LLMs edited with baseline methods experience significant degradation of general ca-
+pability after editing 2,000 samples. Specifically, in this case, all metrics are rapidly approaching
+zero, confirming our theoretical analysis that the common objective are inherently flawed and fail
+to balance knowledge update and preservation.
+4.4 HIDDEN REPRESENTATIONS ANALYSIS (RQ3)
+As discussed in previous sections, current editing methods often cause post-edited LLMs to overfit
+to the updated knowledge, leading to a shift in the distribution of hidden representations. Hence,
+here we aim to empirically verify that AlphaEdit can prevent overfitting and avoid this distributional
+shift. To validate it, we conducted the following steps: (1) We randomly select 1,000 factual prompts
+and extract the hidden representations within pre-edited LLMs. (2) Subsequently, we performed
+2,000 sequential edits on the LLMs and recomputed these hidden representation. (3) Finally, we
+used t-SNE (Van der Maaten & Hinton, 2008) to visualize the hidden representation before and after
+editing. Figure 5 exhibits them and their marginal distribution curves. Furthermore, we quantify the
+deviation of scatter point distributions and the differences of marginal distribution curves in Figure 5,
+and the results are provided in Appendix C.3. According to Figure 5 we can find that:
+• Obs 5: AlphaEdit maintains consistency in hidden representations after editing. Specifically,
+the hidden representations within LLMs edited using AlphaEdit remain consistent with the original
+distribution across all three base models. This stability indicates that AlphaEdit effectively mitigates
+overfitting, in turn explaining its superior knowledge preservation and generalization capabilities.
+• Obs 6: There is a significant shift in the distribution of hidden representations within baseline-
+edited LLMs. In some cases (e.g., RECT-edited LLaMA3), the trend of the distribution before and
+after editing is even completely reversed. This discrepancy becomes more pronounced as sequential
+editing progresses, further underscoring the importance of projection-based optimization.
+4.5 PERFORMANCE IMPROVEMENTS OF BASELINE METHODS (RQ4)
+We conclude by evaluating whether integrating AlphaEdit’s projection strategy can comprehensively
+enhance current editing methods. To achieve this, we add one line of code from AlphaEdit (the code
+for projection) to baselines and measure their performance before and after the addition. Following
+previous works (Meng et al., 2023), we analyze (1) the average performance across all editing
+samples, (2) the performance on editing samples involving specific semantics and (3) the general
+capability of post-edited LLMs. Results are shown in Figure 6, 7 (a), and 7 (b), respectively. Note
+that in Figure 7 (a), the y-axis represents the knowledge belonging to different semantic categories.
+For instance, the labeled “language” indicates the knowledge instances related to language. Detailed
+experimental settings can be found in Appendix C.4. The results show that:
+• Obs 7: AlphaEdit seamlessly integrates with other model editing methods, significantly
+boosting their overall performance. The optimized baselines show an average improvement
+of 28.24% on editing capability and 42.65% on general capability, underscoring the substantial
+potential and broad applicability of the null-space projection in enhancing model editing methods.
+
+---
+
+Table 1: Comparison of AlphaEdit with existing methods on the sequential model editing task. Eff., Gen., Spe.,
+Flu. and Consis. denote Efficacy, Generalization, Specificity, Fluency and Consistency, respectively. The best
+results are highlighted in bold, while the second-best results are underlined.
+Method Model
+Counterfact ZsRE
+Eff.↑ Gen.↑ Spe.↑ Flu.↑ Consis.↑ Eff.↑ Gen.↑ Spe.↑
+Pre-edited
+LLaMA3
+7.85±0.26 10.58±0.26 89.48±0.18 635.23±0.11 24.14±0.08 36.99±0.30 36.34±0.30 31.89±0.22
+FT 83.33±0.37 67.79±0.40 46.63±0.37 233.72±0.22 8.77±0.05 30.48±0.26 30.22±0.32 15.49±0.17
+MEND 63.24±0.31 61.17±0.36 45.37±0.38 372.16±0.80 4.21±0.05 0.91±0.05 1.09±0.05 0.53±0.02
+InstructEdit 66.58±0.24 64.18±0.35 47.14±0.37 443.85±0.78 7.28±0.04 1.58±0.04 1.36±0.08 1.01±0.05
+ROME 64.40±0.41 61.42±0.42 49.44±0.38 449.06±0.26 3.31±0.02 2.01±0.07 1.80±0.07 0.69±0.03
+MEMIT 65.65±0.47 64.65±0.42 51.56±0.38 437.43±1.67 6.58±0.11 34.62±0.36 31.28±0.34 18.49±0.19
+PRUNE 68.25±0.46 64.75±0.41 49.82±0.36 418.03±1.52 5.90±0.10 24.77±0.27 23.87±0.27 20.69±0.23
+RECT 66.05±0.47 63.62±0.43 61.41±0.37 526.62±0.44 20.54±0.09 86.05±0.23 80.54±0.27 31.67±0.22
+AlphaEdit 98.90±0.10 94.22±0.19 67.88±0.29 622.49±0.16 32.40±0.11 94.47±0.13 91.13±0.19 32.55±0.22
+Pre-edited
+GPT-J
+16.22±0.31 18.56±0.45 83.11±0.13 621.81±0.67 29.74±0.51 26.32±037 25.79±0.25 27.42±0.53
+FT 92.15±0.27 72.38±0.38 43.35±0.37 297.92±0.77 6.65±0.10 72.37±0.29 68.91±0.32 19.66±0.23
+MEND 46.15±0.50 46.22±0.51 53.90±0.48 242.41±0.41 3.94±0.03 0.71±0.04 0.71±0.04 0.52±0.03
+InstructEdit 50.62±0.58 51.73±0.42 56.28±0.50 245.89±0.44 4.21±0.04 0.92±0.07 0.88±0.03 0.65±0.06
+ROME 57.50±0.48 54.20±0.40 52.05±0.31 589.42±0.08 3.22±0.02 56.42±0.42 54.65±0.42 9.86±0.16
+MEMIT 98.55±0.11 95.50±0.16 63.64±0.31 546.28±0.88 34.89±0.15 94.91±0.16 90.22±0.23 30.39±0.27
+PRUNE 86.15±0.34 86.85±0.29 53.87±0.35 427.14±0.53 14.78±0.11 0.15±0.02 0.15±0.02 0.00±0.00
+RECT 98.80±0.10 86.58±0.28 72.22±0.28 617.31±0.19 41.39±0.12 96.38±0.14 91.21±0.21 27.79±0.26
+AlphaEdit 99.75±0.08 96.38±0.23 75.48±0.21 618.50±0.17 42.08±0.15 99.79±0.14 96.00±0.22 28.29±0.25
+Pre-edited
+GPT2-XL
+22.23±0.73 24.34±0.62 78.53±0.33 626.64±0.31 31.88±0.20 22.19±0.24 31.30±0.27 24.15±0.32
+FT 63.55±0.48 42.20±0.41 57.06±0.30 519.35±0.27 10.56±0.05 37.11±0.39 33.30±0.37 10.36±0.17
+MEND 50.80±0.50 50.80±0.48 49.20±0.51 407.21±0.08 1.01±0.00 0.00±0.00 0.00±0.00 0.00±0.00
+InstructEdit 55.32±0.58 53.63±0.42 53.25±0.62 412.57±0.15 1.08±0.03 3.54±0.03 4.25±0.02 3.23±0.04
+ROME 54.60±0.48 51.18±0.40 52.68±0.33 366.13±1.40 0.72±0.02 47.50±0.43 43.56±0.42 14.27±0.19
+MEMIT 94.70±0.22 85.82±0.28 60.50±0.32 477.26±0.54 22.72±0.15 79.17±0.32 71.44±0.36 26.42±0.25
+PRUNE 82.05±0.38 78.55±0.34 53.02±0.35 530.47±0.39 15.93±0.11 21.62±0.30 19.27±0.28 13.19±0.18
+RECT 92.15±0.26 81.15±0.33 65.13±0.31 480.83±0.62 21.05±0.16 81.02±0.31 73.08±0.35 24.85±0.25
+AlphaEdit 99.50±0.24 93.95±0.34 66.39±0.31 597.88±0.18 39.38±0.15 94.81±0.30 86.11±0.29 25.88±0.21
+
+Figure 4: F1 scores of the post-edited LLaMA3 (8B) on six tasks (i.e., SST, MRPC, CoLA, RTE,
+MMLU and NLI) used for general capability testing. Best viewed in color.
+
+Figure 5: The distribution of hidden representations of pre-edited and post-edited LLMs after
+dimensionality reduction. The top and right curve graphs display the marginal distributions for two
+reduced dimensions, where AlphaEdit consistently exhibits minimal shift. Best viewed in color.
+
+Figure 6: Performance improvements of baseline editing methods (i.e., MEMIT, PRUNE and RECT)
+after adding a single line of code from AlphaEdit (i.e., the code used for matrix projection). The
+yellow bars represent the original performance of each baseline, while the blue bars represent the
+performance after the addition. Best viewed in color.
+
+Figure 7: Performance comparison before and after adding the projection code in AlphaEdit to
+the baselines. (a) Performance of editing methods on samples involving specific semantics, where
+asterisk denotes the versions added the projection; the vertical and horizontal axis represent the
+categories of knowledge and the accuracy of LLM responses involving this knowledge, respectively.
+(b) Comparison of general capabilities for PRUNE and RECT before and after adding the projection,
+where the underlined method represents the results of RECT. Best viewed in color.

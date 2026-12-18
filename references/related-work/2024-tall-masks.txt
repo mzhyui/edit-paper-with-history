@@ -1,0 +1,67 @@
+Source: 2024-tall-masks.pdf
+Paper: Localizing Task Information for Improved Model Merging and Compression
+Venue: ICML 2024
+Category: related-work
+Sections: 2. Related Work
+================================================================================
+
+2. Related Work
+Weight Interpolation and Model Merging Model editing
+directly in the weight space has attracted a lot of attention
+in recent years with many works showing that interpolating
+the weights of different models results in low-loss paths
+(Garipov et al., 2018; Draxler et al., 2018; Frankle et al.,
+2020). Wortsman et al. (2021) enacted on these insights
+and trained a weight ensemble from scratch, showing better
+generalization (Foret et al., 2021; Chaudhari, 2018) for the
+midpoint, while Dimitriadis et al. (2023) extended these
+ideas to Multi-Task Learning and showed that linear weight
+subspaces can encode tradeoffs and map to the Pareto Front.
+While these works focus on end-to-end training, Ilharco et al.
+(2023) studied pre-trained models and observed that arith-
+metic operations among fine-tuned weights generate similar
+functional responses and allow for a scalable framework
+to endow multi-objective capabilities. Several approaches
+have improved this idea by performing merging guided by
+various heuristics (Davari & Belilovsky, 2023; Luo et al.,
+2023; Jin et al., 2023), such as resolving interference due to
+redundant parameter values and sign disagreements (Yadav
+et al., 2023b), by preserving the important parameters de-
+fined via the Fisher Information Matrix (Matena & Raffel,
+2022; Tam et al., 2024), or by learning the model merging
+weights with unlabeled test data (Yang et al., 2024). Ortiz-
+Jimenez et al. (2023) offered more theoretical foundations
+on the field of model merging and identified weight disen-
+tanglement as the necessary condition for task arithmetic,
+while showing that performing fine-tuning on a linearized
+model leads to improved model merging.
+Reducing complexity for foundation models The
+capabilities of foundation models have commanded the
+development of methods that address their computational
+and memory requirements. Parameter-efficient fine-tuning
+(PEFT) (Hu et al., 2022; Liu et al., 2022; Houlsby et al.,
+2019) approaches heavily reduce the number of trainable
+parameters, enabling efficient adaptation. Several works
+(Dettmers et al., 2023; Liang et al., 2021) perform quan-
+tization after training and reduce the memory footprint of
+the model by requiring less bits to represent each parameter.
+ComPEFT (Yadav et al., 2023a) addresses an orthogonal
+issue, namely communication costs in expert model merg-
+ing, by compressing fine-tuning residuals via sparsification
+and quantization. Task Arithmetic can also be viewed from
+a compression standpoint; multiple functionally diverse
+models are combined into one, but severe performance
+degradation is observed. BYOM (Jiang et al., 2024)
+sparsifies the residuals before merging but the performance
+heavily depends on the chosen sparsity level. In this paper,
+we introduce a mechanism that addresses this drop while
+significantly compressing the multiple initial checkpoints.
+Mixture of Experts (MoE) architectures (Shazeer et al.,
+2017; Riquelme et al., 2021), where different sub-networks
+specialize in various tasks or input regions, offer an effective
+approach for handling diverse objectives. However, training
+such models from scratch can be complex (Chen et al.,
+2022; Fedus et al., 2022). This work explores an alternative
+approach, leveraging the power of pre-trained models
+and task-specific information localization to create expert
+models, potentially streamlining MoE development.

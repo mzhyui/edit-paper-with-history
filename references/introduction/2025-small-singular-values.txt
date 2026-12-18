@@ -1,0 +1,53 @@
+Source: 2025-small-singular-values.pdf
+Paper: Small Singular Values Matter: A Random Matrix Analysis of Transformer Models
+Venue: NeurIPS 2025
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Large language models (LLMs) have become foundational in deep learning, revolutionizing natural
+language processing tasks such as translation, text classification, and question answering [27, 45, 48,
+51]. Despite the well-documented success [29], a thorough theoretical understanding of their inner
+workings remains incomplete. Although researchers have investigated various facets of LLMs [37],
+fundamental questions persist about how these models encode information and the specific roles of
+their components.
+One promising approach for gaining deeper insights is the application of random matrix theory
+(RMT), which has proved effective for identifying structural properties and information density in
+neural networks [31, 43, 44]. In particular, RMT analysis of the spectrum of weight matrices can
+help determine where information is located within models. When networks are randomly initialized,
+the weight distributions precisely matches RMT predictions. After training, deviations from these
+predictions reveal how model parameters have adapted.
+Building on these insights, we use RMT to pinpoint regions in LLMs where relevant features are
+encoded, by identifying deviations from the RMT-predicted spectrum. We study the singular value
+spectra of weight matrices from three pretrained models: Bert1
+[26], Pythia2
+[9], and Llama-8B3
+[14].
+We identify the regions lying outside the theoretically predicted Marchenko-Pastur spectrum [30] as
+areas of feature learning by comparing the corresponding singular vectors with the covariance matrix
+of the layer activations, finding strong similarity. Interestingly, this phenomenon is not only present
+for the largest but also for the smallest singular values. This similarity stays consistent across different
+blocks of the transformer architectures and holds for all three models we examine. When removing
+groups of singular values (and associated vectors) from these models, performance degrades most
+significantly for the smallest and largest singular values that violate RMT properties.
+Additionally, we contribute to the ongoing discussion about removing small singular values in LLMs.
+Previous studies suggest that small singular values can be relevant for generalization [23], while other
+work indicates potential benefits from removing them [41]. However, the most common perspective
+is that they are negligible, as their removal is the optimal low rank W′
+solution for weights W under
+the L2 norm |W′
+− W|2 [15]. We reconcile these perspectives by showing in which matrix types
+small singular values are important, and that the potential damage that is done by removing the
+smallest singular values from a pretrained transformer can be recovered by a fine-tuning step. Our
+results are of crucial relevance to any researcher doing SVD-based pruning with LLMs. All code to
+generate the figures is open source and available under [2].
+
+---
+
+1
+google-bert/bert-base-uncased
+2
+EleutherAI/pythia-410m-deduped
+3
+meta-llama/Meta-Llama-3.1-8B

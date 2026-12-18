@@ -1,0 +1,240 @@
+Source: 2025-basel-tmlr.pdf
+Paper: Basis Selection: Low-Rank Decomposition of Pretrained Large Language Models for Target Applications
+Venue: TMLR 2025
+Category: method
+Sections: 3 Basel
+================================================================================
+
+3 Basel
+In this section, we describe our proposed compression method, Basel.
+For a linear layer y = Wx+b, Singular Value Decomposition (SVD) factorizes its weight matrix W ∈ Rn×m
+as the product of three matrices U, S, and V:
+W = USV⊤
+(1)
+where U = [u1, · · · , ur], S = diag (s1, · · · , sr), and V = [v1, · · · , vr]. The values {si ∈ R, i = 1, · · · , r} are
+positive singular values.1
+The vectors {ui ∈ Rn
+, i = 1, · · · , r} and {vi ∈ Rm
+, i = 1, · · · , r} are orthonormal,
+i.e., L2
+norms ∥ui∥2 = 1, ∥vi∥2 = 1, Euclidean inner products ⟨ui, uj⟩ = ⟨vi, vj⟩ = 0, for i ̸= j.
+Therefore, we can factorize matrix W as the following series:
+W =
+r
+X
+i=1
+siuiv⊤
+i (2)
+Let matrix Wi = uiv⊤
+i , then
+Frobenius norm ∥Wi∥F =
+q
+tr W⊤
+i Wi
+⟦glyph⟧
+=
+q
+tr viu⊤
+i uiv⊤
+i
+⟦glyph⟧
+=
+q
+tr(viv⊤
+i ) =
+q
+tr(v⊤
+i vi) = 1
+Frobenius inner product ⟨Wi, Wj⟩F = tr W⊤
+i Wj
+⟦glyph⟧
+= tr viu⊤
+i ujv⊤
+j
+⟦glyph⟧
+= 0, if i ̸= j
+Therefore,
+⟦glyph⟧
+uiv⊤
+i , i = 1, · · · , r can be seen as a group of orthonormal bases in a subspace of Rn×m
+, and
+{si, i = 1, · · · , r} are their weights, making the weight matrix W a linear combination of these bases.
+This group of bases can be viewed as a series of filters that manipulate the input signal x to produce the
+output signal y:
+y = Wx + b =
+r
+X
+i=1
+siuiv⊤
+i x + b =
+r
+X
+i=1
+si ⟨x, vi⟩ ui + b
+In other words, for each basis (i.e., filter) uiv⊤
+i , the similarity between the input signal x and the unit direction
+vector vi is measured by their inner product. This inner product is then multiplied by the (positive) singular
+value si to determine the weight for the unit direction vector ui. The output signal y is the weighted sum
+of ui. Figure 2 illustrates this interpretation of the role of bases from the perspective of signal processing.
+Large language models pretrained on diverse datasets learn bases that capture a wide range of semantic
+concepts. To examine this, we factorize the Wh
+OWh
+V matrix from the attention layers of both the original
+Llama 2-7B model and its math-finetuned counterpart. Focusing on bases associated with large singular
+values, we extract the corresponding u vectors and interpret their semantics via a de-embedding process.
+Specifically, we project each u vector into the vocabulary space by passing it through the output layer (i.e.,
+the lm_head), yielding a logit vector over the vocabulary. We then identify the token with the highest
+logit as the de-embedding result. Table 1 summarizes our findings. First, some bases are associated with
+semantic content, such as concepts related to Python, locations, non-English characters, and math symbols.
+Second, even within the same layer, different bases may correspond to different meanings. For example, in
+the math-finetuned model at layer 22, attention head 6, basis 1 corresponds to non-English characters, while
+basis 3 corresponds to math symbols. Revealing the full semantic structure of these bases requires more
+in-depth analysis, such as the approaches explored in (Oikarinen et al., 2025), which we leave for future
+work.
+Table 1: Meaning of bases in the vanilla and math-finetuned Llama 2-7B.
+Domain Basis Top ten most probable tokens corresponding to the basis
+Python
+Vanilla model, Layer 17,
+Head 6, Basis 1
+. _in <0x0A> ... _... _and Ľ _to for !
+Location
+Vanilla model, Layer 17,
+Head 25, Basis 1
+_Massachusetts _Illinois _Chicago _Boston _Dan
+_Harvard _Connecticut _IL _Bulg _Bulgar
+Non-English
+Math-finetuned model,
+Layer 22, Head 6, Basis 1
+學 會 區 國 經 進 : Yā’ 無 設
+Math
+Math-finetuned model,
+Layer 22, Head 6, Basis 3
+_{ { }{ _{r ={ _{‘ _{" ]{ _‘{ _{};
+These findings suggest that some bases in the model are useful for some tasks, but may be irrelevant for
+others. When these irrelevant bases are used as filters in non-target applications, two scenarios can occur: the
+filter may not be activated (due to a small inner product ⟨x, vi⟩), or worse, the filter is activated, introducing
+harmful information into the output and degrading performance. This indicates that pruning such bases
+could reduce model size with minimal performance loss, and in some cases, even enhance performance for
+the target application.
+In our approach, Basel, we determine the importance of the bases from the pretrained model by retraining
+their singular values on the training set of the target application. The weight matrix f
+W in Basel is represented
+as:
+f
+W =
+r
+X
+i=1
+s̃iuiv⊤
+i +
+r̃
+X
+j=1
+ũjṽ⊤
+j (3)
+In the first term, uiv⊤
+i represents the original bases in the pretrained model. To assess their importance, we
+initialize their weights s̃i with their original singular values and then retrain these weights (while keeping the
+bases fixed) on the training set of the target application. The aim is that, after retraining, the bases important
+for the target application will have larger singular values, whereas those that are useless or detrimental will
+have zero or very small singular values. This allows us to identify and prune the less useful bases. Relearning
+the importance of bases for the target application distinguishes our approach from previous methods. Prior
+approaches either use the singular values in the original model (Xue et al., 2013; Jaderberg et al., 2014;
+Denton et al., 2014; Zhang et al., 2015; Povey et al., 2018; Chen et al., 2018; Acharya et al., 2019; Noach
+& Goldberg, 2020; Sharma et al., 2024) or assess the importance of weight parameters, other than the
+importance of the bases, to prune them (Hsu et al., 2022). They do not relearn the importance of the bases
+useful for the target application. From a signal processing perspective, this first term allows us to adjust the
+weight for each filter, catering to the needs of the target application.
+In the second term, the vectors ũj and ṽj are learnable and serve two main purposes. First, due to distribu-
+tional differences between the pretraining data and the target application, some bases essential for the latter
+may be missing. These vectors are used to learn such missing bases. Second, although each pruned basis
+may have little effect individually, their collective removal can lead to a noticeable performance drop. The
+additional vectors help mitigate this loss. The number of learnable vectors, denoted r̃, is called the additional
+dimension. From a signal processing perspective, the second term introduces new filters that enhance the
+model’s performance on the target task. While this term adds new parameters, they do not fully contribute
+to model size growth. This is because SVD is eventually applied to the sum of the first and second terms,
+reducing the rank if dependencies exist between the newly learned and original, kept bases.
+Algorithm 1 presents our proposed approach. Basel operates on a pretrained or fine-tuned model as in-
+put. Similar to Hsu et al. (2022); Sharma et al. (2024), Basel iteratively prunes the bases of all linear
+layers—excluding the embedding layer—including the WQ, WK, WV , and WO matrices in the attention
+layers2
+, the linear layers in the feedforward layers, and the output layer. The same compression process is
+2In our implementation, matrices WV and WO are pruned independently. Exploring alternative strategies, such as jointly
+pruning WV and WO, is left for future work.
+Algorithm 1: Basel Algorithm
+Input: Pretrained or Finetuning Model M
+Output: Compressed Model M′
+Data: Hyperparameters including KeepRatio, PruningTimes, KeepingEpoch, PruningEpoch,
+PostFineTuningEpoch, r̃
+1 IterationsPerPruning = round (NumIterationsPerEpoch * PruningEpoch / PruningTimes);
+2 KeepRatioPerPruning = KeepRatio(1/PruningTimes)
+;
+3 Convert the weight matrix of each linear layer in M—excluding the embedding layer—into the form specified by
+equation (3);
+4 for i = 1 to KeepingEpoch do
+5 Tune the learnable parameters in equation (3) including s̃i, ũj, ṽj, i = 1, · · · , r, j = 1, · · · , r̃;
+6 end
+7 for i = 1 to PruningEpoch do
+8 Tune the learnable parameters;
+9 if IterationID is a multiple of IterationsPerPruning then
+10 for each linear layer do
+11 Prune bases with smaller singular values s̃i such that after pruning, the sum of the singular values of
+the remaining bases is KeepRatioPerPruning of the sum before pruning;
+12 end
+13 end
+14 end
+15 for each layer do
+16 Compute the low rank matrix f
+W based on equation (3);
+17 [U′
+, S′
+, V′
+] = SVD(f
+W);
+18 Use two linear layers to substitute for the original layer;
+19 The first layer’s weight matrix is S′
+V′⊤
+;
+20 The second layer’s weight matrix is U′
+;
+21 end
+22 for i = 1 to PostFineTuningEpoch do
+23 FineTune the new model M′
+;
+24 end
+applied across these components. After each pruning step, the learnable parameters s̃i, ũj, and ṽj are fine-
+tuned to compensate for performance degradation. Ultimately, a new weight matrix f
+W with a smaller rank
+r′
+is learned. We perform a standard SVD on it, representing it as the product of matrices U′
+, S′
+, and V′⊤
+.
+We then replace the original layer with two new layers: S′
+V′⊤
+becomes the weight matrix of the first new
+layer, and U′
+becomes the weight matrix of the second new layer. This reduces the number of parameters
+from nm to (n + m)r′
+. The new model is subsequently further finetuned to enhance its performance on the
+target application.
+Overhead Analysis. Basel updates only the singular values and the newly introduced bases, while keeping
+the original bases frozen. Unlike full fine-tuning, Basel involves far fewer learnable parameters, substantially
+reducing training overhead. Table 2 compares Basel and full fine-tuning on Llama-2-7B in terms of GPU
+hours and memory consumption, evaluated on NVIDIA L40S GPUs (batch size = 32, max sequence length
+= 512). Under this setting, Basel fits on a single L40S GPU, whereas full fine-tuning requires at least three
+L40S GPUs due to its higher memory demand. Overall, Basel consumes only about 46% of the GPU hours
+and 30% of the GPU memory used by full fine-tuning.
+Table 2: GPU hours and GPU memory consumption of Basel versus full fine-tuning on Llama 2-7B using
+NVIDIA L40S GPUs (batch size = 32, max sequence length = 512).
+GPU Hours per Batch Total GPU Memory (GB)
+Basel 2.87 × 10−3
+40.7
+Full fine-tuning 6.19 × 10−3
+136.2
+
+---
+
+Figure 2: An interpretation of the role of bases from the perspective of signal processing.
+
+1We drop zero singular values and the corresponding columns of matrices U and V .

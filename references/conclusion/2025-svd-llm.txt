@@ -1,0 +1,14 @@
+Source: 2025-svd-llm.pdf
+Paper: SVD-LLM: Truncation-Aware Singular Value Decomposition for Large Language Model Compression
+Venue: ICLR 2025
+Category: conclusion
+Sections: 5 Conclusion
+================================================================================
+
+5 CONCLUSION
+In this work, we present SVD-LLM, a SVD-based post-training LLM compression method. SVD-LLM
+proposes a truncation-aware data whitening technique to guide which singular values to be truncated
+with minimal compression loss. It also introduces a sequential low-rank approximation strategy to
+compensate for accuracy degradation caused by singular value truncation. We evaluate SVD-LLM on
+10 datasets and seven models from three LLM families at three scales. Our results demonstrate the
+superiority of SVD-LLM over state-of-the-arts, especially at high model compression ratios.

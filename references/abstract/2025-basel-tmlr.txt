@@ -1,0 +1,19 @@
+Source: 2025-basel-tmlr.pdf
+Paper: Basis Selection: Low-Rank Decomposition of Pretrained Large Language Models for Target Applications
+Venue: TMLR 2025
+Category: abstract
+Sections: Abstract
+================================================================================
+
+Abstract
+As the size of language models increases, they deliver substantial performance improvements
+across a variety of applications. However, this growth also leads to greater computational
+demands, making deployment on resource-constrained devices—such as personal computers
+and mobile or wearable devices—more challenging, and significantly raising inference costs
+on cloud servers. To address these challenges, we introduce Basel, a method to streamline
+language models by leveraging the semantic structure of their weight matrices. Specifi-
+cally, Basel treats each weight matrix as a linear combination of bases, selectively retaining
+those that are associated with essential semantics for the target application, pruning redun-
+dant ones, and introducing new bases that enhance task performance. Experimental results
+demonstrate that Basel achieves significant model size reduction compared to baseline tech-
+niques, while maintaining comparable or even superior accuracy across diverse applications.

@@ -1,0 +1,145 @@
+Source: 2024-svft.pdf
+Paper: SVFT: Parameter-Efficient Fine-Tuning with Singular Vectors
+Venue: NeurIPS 2024
+Category: method
+Sections: 3 Method
+================================================================================
+
+3 Method
+In this section, we introduce Singular Vectors guided Fine-Tuning (SVFT). The main innovation
+in SVFT lies in applying structure/geometry-aware weight updates through sparse weighted
+combination of singular vectors.
+3.1 SVFT Formulation
+We now formally describe our method, SVFT for parameter-efficient fine-tuning of a pre-trained
+model. Let W0 ∈ Rd1×d2
+denote a weight matrix in the pre-trained model, such as a key matrix,
+query matrix, or an MLP matrix within a transformer block. To this matrix, we add a structured,
+learnable update ∆W as follows.
+As a first step, we compute the Singular Value Decomposition (SVD) of the given matrix: W0 =
+UΣV T
+. That is, U is the d1 × d1 matrix of left singular vectors (i.e., its columns are orthonormal),
+V T
+is the d2 × d2 matrix of right singular vectors (i.e., its rows are orthonormal), and Σ is a d1 × d2
+diagonal matrix. Then, we parameterize our weight update as ∆W = UMV T
+, where U, V are
+fixed and frozen, while M is a d1 × d2 sparse trainable matrix with pre-determined and fixed
+sparsity pattern3
+. That is, we first pre-determine a small fixed set of elements in M that will be
+allowed to be non-zero and train only those elements. The forward pass for SVFT can be written as,
+h = W0x + ∆W x = U(Σ + M)V T
+x (1)
+We explore four simple choices for Ω, the pre-determined sparsity pattern of M.
+Plain SVFTP
+⟦glyph⟧
+. In this variant, we constrain M to be a diagonal matrix, which can be interpreted
+as adapting singular values and reweighting the frozen singular vectors. Since only the diagonal
+elements are learned, this is the most parameter-efficient SVFT variant.
+Banded SVFTB
+d
+⟦glyph⟧
+. In this approach, we populate M using a banded matrix, progressively making
+off-diagonals learnable. Specifically, for constants z1 and z2, Mij = 0 if j < i − z1 or j > i + z2,
+where z1, z2 ≥ 0. In our experiments, we set z1 = z2 = d to induce off-diagonal elements that
+capture additional interactions beyond those represented by singular values. This banded perturbation
+induces local interactions, allowing specific singular values to interact with their immediate neighbors,
+ensuring smoother transitions. This method, although deviating from the canonical form of SVD,
+provides a mechanism to capture localized interactions.
+Random SVFTR
+d
+⟦glyph⟧
+. A straightforward heuristic for populating M involves randomly selecting
+k elements to be learnable.
+Top-k SVFTT
+#p
+⟦glyph⟧
+. The final design choice we explore involves computing the alignment between
+the left and right singular vectors as uT
+i vj. We then select the top-k elements and make them
+learnable. However, note that this only works when left and right singular vectors have the same
+size. A possible interpretation of this is we make only the top-k strong interactions between singular
+vector directions learnable. The subscript #p denotes the total number of learnable parameters.
+We illustrate these SVFT design choices in Figure 3. Our empirical results demonstrate that these
+simple design choices significantly enhance performance compared to state-of-the-art PEFT methods.
+Note that SVFTP
+has a fixed number of learnable parameters, while the remaining variants are
+configurable. We hypothesize that further innovation is likely achievable through optimizing the
+sparsity pattern of M, including efficient learned-sparsity methods. In this paper, we explore these
+3
+Learnable parameters are underlined.
+four choices to validate the overall idea: determining a perturbation using the singular vectors of the
+matrix that is being perturbed.
+3.2 Properties of SVFT
+We highlight some properties of SVFT in the following lemma and provide insights into how its
+specific algebraic structure compares and contrasts with baseline PEFT methods.
+Lemma: Let W0 be a matrix of size d1 × d2 with SVD given by UΣV T
+. Consider an updated
+final matrix W0 + UMV T
+, where M is a matrix of the same size as Σ, which may or may not be
+diagonal. Then, the following holds:
+(a) Structure: If M is also diagonal (i.e. the plain SVFT), then the final matrix W0 +UMV T
+has U as its left singular vectors and sign(Σ + M)V T
+as its right singular vectors. That
+is, its singular vectors are unchanged, except for possible sign flips. Conversely, if M is
+not diagonal (i.e., variants of SVFT other than plain), then U and V may no longer be the
+singular directions of the final matrix W0 + UMV T
+.
+(b) Expressivity: Given any target matrix P of size d1 × d2, there exists an M such that
+P = W0 + UMV T
+. That is, if M is fully trainable, any target matrix can be realized
+using this method.
+(c) Rank: If M has k non-zero elements, then the rank of the update UMV T
+is at most
+min{k, min{d1, d2}}. For the same number of trainable parameters, SVFT can produce
+a much higher rank perturbation than LoRA (eventually becoming full rank), but in a
+constrained structured subspace.
+We provide our proofs in Appendix A. Building on this lemma, we now compare the form of the
+SVFT update with LoRA and VeRA. SVFT’s ∆W can be written as a sum of rank-one matrices:
+∆W =
+X
+(i,j)∈Ω
+mijuivT
+j (2)
+where ui is the ith
+left singular vector, vj is the jth
+right singular vector, and Ω is the set of non-zero
+elements in M. Thus, our method involves adding a weighted combination of specific rank-one
+perturbations of the form uivT
+j .
+LoRA and VeRA updates can also be expressed as sums of rank-one matrices.
+∆WLoRA =
+r
+X
+i=1
+ai bi
+T
+and ∆WVeRA =
+r
+X
+i=1
+αi(âi ⊙ β)b̂T
+i (3)
+where ai and bj are the trainable columns of A and B matrices in LoRA. In VeRA, âi and b̂i are
+random and fixed vectors, while α and β represent the diagonal elements of Λd and Λb respectively.
+Note that LoRA requires d1 + d2 trainable parameters per rank-one matrix, while SVFT and VeRA
+require only one. Although LoRA can potentially capture directions different from those achievable
+by the fixed {ui, vT
+j } pairs, each of these directions incurs a significantly higher parameter cost.
+VeRA captures new directions at a parameter cost similar to SVFT; however, there is a key distinction:
+in VeRA, each vector âi or b̂i appears in only one of the rank-one matrices. In contrast, in SVFT,
+the same vector ui can appear in multiple terms in the summation, depending on the sparsity pattern
+of M. This results in an important difference: unlike SVFT, VeRA is not universally expressive – it
+cannot represent any target matrix P . Moreover, âi, b̂i are random, while ui, vj depend on W0.
+Note. SVFT requires storing both left and right singular vectors due to its computation of the
+SVD on pre-trained weights. While this increases memory usage compared to LoRA, it remains
+comparable to or lower than DoRA and BOFT. We present a memory analysis in Section 5.3.
+Further exploration of memory-reduction techniques, such as quantization, is planned as future work.
+Importantly, inference time and memory consumption remain the same across all methods, including
+SVFT, as the weights can be fused.
+
+---
+
+Figure 2: Schematic comparison of LoRA, VeRA, DoRA, and SVFT (left to right).
+
+Figure 3: An Overview of SVFT. The original weights W are decomposed into U, Σ, V . Here, M
+contains all the trainable parameters, which can be configured into patterns such as Plain, Random,
+Banded, and Top-k, represented by patterns of trainable (orange) and zero (gray) elements.

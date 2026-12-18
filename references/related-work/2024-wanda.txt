@@ -1,0 +1,50 @@
+Source: 2024-wanda.pdf
+Paper: A Simple and Effective Pruning Approach for Large Language Models
+Venue: ICLR 2024
+Category: related-work
+Sections: 6 Related Work
+================================================================================
+
+6 RELATED WORK
+Network Pruning and Sparsity. Pruning is a popular technique for compressing neural networks
+through the elimination of weights, yielding sparse networks (LeCun et al., 1989; Hassibi et al.,
+1993). It can be broadly categorized into structured and unstructured approaches.
+Structured pruning methods (Liu et al., 2017; Molchanov et al., 2019; Fan et al., 2020; Shen et al.,
+2022; Xia et al., 2022; Fang et al., 2023; Nova et al., 2023), sometimes referred to as activation
+pruning (Gale et al., 2019; Dhillon et al., 2018), remove entire structured components of a network,
+facilitating efficient GPU speedups. Some existing methods (Babaeizadeh et al., 2016; Dubey
+et al., 2018) have explored structured pruning based on activation statistics of neuron/filter output,
+e.g. percentage of zero activations (Hu et al., 2016) and activation mean (Molchanov et al., 2017).
+Recently, Ma et al. (2023) have studied structured pruning of LLMs. Bansal et al. (2023); Liu
+et al. (2023b) and Elena Voita (2023) have demonstrated the existence of prompt-dependent and
+task-specific sparsity in the structural components of LLMs, e.g., attention heads and MLP neurons.
+Unstructured methods (Han et al., 2015; 2016; Paul et al., 2023; Hoang et al., 2023; Gadhikar et al.,
+2023; Liu et al., 2023a) like magnitude pruning operate at the individual weight level, maintaining
+performance even at higher sparsity levels. Existing pruning methods usually require either modi-
+fications to the training procedure (Sanh et al., 2020; Kusupati et al., 2020), retraining the pruned
+networks to regain accuracy (Liu et al., 2019; Zhou et al., 2023), or an even more computationally
+intensive iterative retraining process (Renda et al., 2020; Frankle et al., 2020). However, scaling these
+methods to LLMs with billions of parameters presents a challenge, as the required training process
+demands substantial computational resources (Hoffmann et al., 2022; Zhang et al., 2022).
+Pruning with Limited Data. Most related to our approach is a recent line of work on pruning with
+limited data (Hubara et al., 2021; Frantar et al., 2022; Frantar & Alistarh, 2022; Kwon et al., 2022).
+Such methods require no modification to the original training procedure and also no retraining of
+the pruned networks on the full training dataset. The primary aim of these methods is to preserve
+performance during the pruning procedure, assuming access to a limited and small amount of
+data, also referred to as the calibration data. In order to mitigate the accuracy drop, a layer-wise
+reconstruction problem (Hubara et al., 2021) is solved to minimize the change of output evaluated on
+the calibration data. Existing solvers (Singh & Alistarh, 2020; Frantar et al., 2022) for the layer-wise
+reconstruction problem rely on heavy computation of second-order Hessian inverses, which do not
+scale to the large hidden state size of LLMs. SparseGPT (Frantar & Alistarh, 2023) develops an
+efficient weight update procedure for LLMs via synchronized second-order Hessian updates.
+Emergent Properties of LLMs. Our work is also related to recent studies on the existence of large
+magnitude outlier features in large language models (Kovaleva et al., 2021; Bondarenko et al., 2021;
+Timkey & Schijndel, 2021; Luo et al., 2021; Puccetti et al., 2022; Wei et al., 2022b). Dettmers et al.
+(2022) demonstrate that when LLMs exceed a certain parameter scale (e.g., 6B), large magnitude
+features start to emerge and strongly affect all layers, which can be seen as an emergent property of
+LLMs (Dettmers et al., 2022; Wei et al., 2022a; Schaeffer et al., 2023). They also pinpoint these
+emerging features as the reason why existing quantization methods fail. This observation has spurred
+the development of various quantization schemes (Dettmers et al., 2022; Xiao et al., 2023; Lin et al.,
+2023; Dettmers et al., 2023; Behdin et al., 2023) tailored specifically for LLMs to handle outlier
+features. Our work extends this understanding, demonstrating that outlier features should also serve
+as pivotal indicators of which weights to prune in LLMs.

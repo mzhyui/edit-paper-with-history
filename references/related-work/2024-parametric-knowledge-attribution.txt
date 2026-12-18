@@ -1,0 +1,82 @@
+Source: 2024-parametric-knowledge-attribution.pdf
+Paper: Revealing the Parametric Knowledge of Language Models: A Unified Framework for Attribution Methods
+Venue: ACL 2024
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 Related Work
+To understand how models encode and utilise para-
+metric knowledge, researchers have employed a
+variety of approaches (Xiong et al., 2024). Among
+these, Instance Attribution and Neuron Attribution
+have emerged as two principal methodologies.
+Instance Attribution (IA). IA identifies the
+training instances most influential to a model’s
+prediction for a given test instance. IA’s primary
+strength is that it provides a human interpretable
+explanation of the model’s encoded parametric
+knowledge. Koh and Liang (2017) first introduced
+the Influence Function (IF), a method to calculate
+the impact of each training instance on a model’s
+prediction, utilizing gradients and Hessian-vector
+products. Additional methods in this domain in-
+clude Input Similarity (Charpiat et al., 2019), and
+TracIn (Garima et al., 2020), which explore similar
+concepts from different perspectives. Charpiat et al.
+(2019) defined the notion of similarity of inputs
+from the neuron network perspective and applied
+the method to retrieve the training instances close
+to the test instance. Further, TracIn proposed to
+track an individual loss of a test instance by look-
+ing at the moment when a certain training instance
+is introduced. We note that most IA methods are
+developed upon image datasets and models, rather
+than NLP-specific downstream tasks. This calls for
+the development of IA methods specialized in NLP
+tasks, especially in the era of LMs. From an NLP
+perspective, Pezeshkpour et al. (2022) combined IA
+methods with feature attribution methods to iden-
+tify the part of the training instance that influences
+test prediction. Notably, Han et al. (2020) applied
+IF across various NLP tasks, revealing its potential
+to detect and correct training data-induced biases.
+Neuron Attribution (NA). Dai et al. (2022)
+first coined the term “knowledge neuron” referring
+to the medium where the knowledge lies within
+the model. Their work illustrated that the factual
+knowledge encoded within a model’s parameters
+could be altered by manipulating these specific neu-
+rons. Following this, Meng et al. (2022) refined the
+process of locating knowledge within LMs through
+causal tracing, demonstrating that feed-forward lay-
+ers in the model’s mid-blocks play a crucial role
+in encoding factual knowledge. On the contrary,
+Hase et al. (2023) claimed that the knowledge neu-
+rons discovered by the causal tracing method often
+do not match the actual model weights that can
+modify the particular knowledge. This ongoing
+debate highlights the lack of consensus regarding
+the utility of NA.
+Evaluation of Attribution Methods. Several
+works have assessed the utility across attribution
+methods of the same group. Notably, a recent inves-
+tigation into Instance Attribution (Gu et al., 2023)
+examines three distinct methods, evaluating them
+with four metrics – sufficiency, completeness, sta-
+bility and plausibility. Regarding NA, Fan et al.
+(2023) introduced an evaluation framework and
+compared six different NA methods. They assessed
+the NA methods with two compatibility metrics
+which are inspired by voting theory. One is called
+AvgOverlap and the other is called NeuronVote.
+They return one method’s compatibility score with
+respect to other methods using a ranked list of im-
+portant neurons. Despite these advancements, there
+remains a gap in the literature regarding a direct
+comparison between IA and NA methods, which
+are both used to reveal the parametric knowledge
+used by an LM. This paper aims to bridge this re-
+search gap by presenting a unified framework that
+allows for a comprehensive comparative analysis
+of the two methods.

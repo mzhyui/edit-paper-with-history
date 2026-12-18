@@ -1,0 +1,59 @@
+Source: 2024-svft.pdf
+Paper: SVFT: Parameter-Efficient Fine-Tuning with Singular Vectors
+Venue: NeurIPS 2024
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 Related Work
+Recent advancements in large language models (LLMs) have emphasized the development of PEFT
+techniques to enhance the adaptability and efficiency of large pre-trained language models.
+LoRA. A notable contribution in this field is Low-Rank Adaptation (LoRA) [15], which freezes
+the weights of pre-trained models and integrates trainable low-rank matrices into each transformer
+layer. For a pre-trained weight matrix W0 ∈ Rd×n
+, LoRA constraints the weight update ∆W to a
+low-rank decomposition: h = W0x + ∆W x = W0x + BAx, where B ∈ Rd×r
+, A ∈ Rr×n
+and
+rank r ≪ min(d, n). We underline the (trainable) parameters that are updated via gradient descent.
+LoRA variants. We highlight some recent approaches that further improve the vanilla LoRA
+architecture. Vector-based Random Matrix Adaptation (VeRA) [17] minimizes the number of
+trainable parameters by utilizing a pair of low-rank random matrices shared between layers and
+learning compact scaling vectors while maintaining performance comparable to LoRA. Formally,
+VeRA can be expressed as: h = W0x+∆W x = W0x+ΛbBΛdAx, where A and B are initialized
+randomly, frozen, and shared across layers, while Λb and Λd are trainable diagonal matrices.
+An alternative approach, Weight-Decomposed Low-Rank Adaptation (DoRA) [19], decomposes pre-
+trained weight matrices into magnitude and direction components, and applies low-rank updates for
+directional updates, reducing trainable parameters and enhancing learning capacity and training sta-
+bility. DoRA can be expressed as: h = m W0+∆W
+∥W0+∆W ∥c
+x = m W0+BA
+∥W0+BA∥c
+x, where ∥ · ∥c denotes the
+vector-wise norm of a matrix across each column. Similar to LoRA, W0 remains frozen, whereas the
+magnitude vector m (initialized to ∥W0∥c) and low-rank matrices A, B contain trainable parameters.
+AdaLoRA [38] adaptively distributes the parameter budget across weight matrices based on their
+importance scores and modulates the rank of incremental matrices to manage this allocation
+effectively. PiSSA (Principal Singular Values and Singular Vectors Adaptation) [22] is another variant
+of LoRA, where matrices A, B are initialized with principal components of SVD and the remaining
+components are used to initialize W0. FLoRA [34] enhances LoRA by enabling each example in a
+mini-batch to utilize distinct low-rank weights, preserving expressive power and facilitating efficient
+batching, thereby extending the domain adaptation benefits of LoRA without batching limitations.
+Other PEFT variants. Orthogonal Fine-tuning (OFT) [26] modifies pre-trained weight matrices
+through orthogonal reparameterization to preserve essential information. However, it still requires
+a considerable number of trainable parameters due to the high dimensionality of these matrices.
+Butterfly Orthogonal Fine-tuning (BOFT) [20] extends OFT’s methodology by incorporating Butterfly
+factorization thereby positioning OFT as a special case of BOFT. Unlike the additive low-rank weight
+updates utilized in LoRA, BOFT applies multiplicative orthogonal weight updates, marking a
+significant divergence in the approach but claims to improve parameter efficiency and fine-tuning
+flexibility. BOFT can be formally expressed as: h = (R(m, b) · W0)x, where the orthogonal matrix
+R(m, b) ∈ Rd×d
+is composed of a product of multiple orthogonal butterfly components. When
+m = 1, BOFT reduces to block-diagonal OFT with block size b. When m = 1 and b = d, BOFT
+reduces to the original OFT with an unconstrained full orthogonal matrix.
+SVD-based Variants. SVF [31], SVDiff [10], and SAM-Parser [25] also leverage the structure of
+W matrices by decomposing them into three consecutive matrices via Singular Value Decomposition
+(SVD). However, these methods fine-tune only the singular values while keeping other components
+fixed, making them comparable to SVFTP
+. In Appendix C.1, we present a comparison of SVFTP
+with SVF, confirming that their performance is similar, which supports our observations.

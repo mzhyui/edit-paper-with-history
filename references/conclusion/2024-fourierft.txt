@@ -1,0 +1,18 @@
+Source: 2024-fourierft.pdf
+Paper: Parameter-Efficient Fine-Tuning with Discrete Fourier Transform
+Venue: ICML 2024
+Category: conclusion
+Sections: 5. Conclusion
+================================================================================
+
+5. Conclusion
+In this paper, we aim to achieve an extremely low storage
+memory for a single fine-tuning of large foundation models.
+This will enable the customization of multiple fine-tunings
+for different domains, tasks, or user preferences. To achieve
+this, we propose a simple yet powerful fine-tuning method
+that treats weight changes as spatial-domain matrices and
+only learns the sparse coefficients in the spectral domain.
+Compared to the LoRA-style baselines, our approach re-
+duces the number of trainable parameters by more than 10×
+on a wide range of tasks in the NLP and CV domains.

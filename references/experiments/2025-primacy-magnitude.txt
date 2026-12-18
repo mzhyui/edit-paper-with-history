@@ -1,0 +1,191 @@
+Source: 2025-primacy-magnitude.pdf
+Paper: The Primacy of Magnitude in Low-Rank Adaptation
+Venue: NeurIPS 2025
+Category: experiments
+Sections: 4 Experiments
+================================================================================
+
+4 Experiments
+We conduct comprehensive experiments to evaluate LoRAM efficiently implemented via the PEFT
+library [6]. Following conventional settings [40, 41, 35], we assess performance on language tasks
+and extend the evaluation to vision-language tasks, demonstrating LoRAM’s generalization across
+diverse models and modalities. All experiments are run on servers with 8 NVIDIA H800 GPUs.
+Baselines. While extensive research on LoRA has explored aspects like structural modifications and
+rank control, these directions are largely orthogonal to our focus on hyperparameter analysis within
+the naive LoRA framework. In line with this, we compare LoRAM with the naive LoRA (ICLR
+2022) [7], as well as several representative hyperparameter tuning strategies. We first consider
+weight-driven initialization (marked “§”), including PiSSA (NeurIPS 2024) [40], which uses the top-r
+singular vectors and values of pre-trained weights; MiLoRA (NAACL 2025) [41], which utilizes
+the last r singular vectors and values; and OLoRA [42], which applies orthogonal initialization
+via QR decomposition. All these methods adopt a fixed scaling factor α = 1. We then include
+RsLoRA [34] (marked “†”), which enhances performance by setting α =
+√
+r, and LoRA+ (ICML
+2024) [35] (marked “‡”), which increases the learning rate with the recommended ηB = 4ηA. We
+also evaluate data-driven initialization in the ablation study, including LoRA-GA (NeurIPS 2024) [52]
+and CorDA (NeurIPS 2024) [43], which require extra pipeline to leverage training data information.
+Most of these baselines have been integrated and validated in the PEFT library.
+Table 1: Comparison of LoRAM versus hyperparameter tuning baselines on NLG tasks. Experiments
+conducted with LLaMA2-7B model using two ranks, reporting mean ± std results (%) over three
+runs. Bold and underlined values represent the best and second-best performances, respectively.
+Rank #Param Method GSM8K MATH HumanEval MBPP Commonsense
+N/A 6738M Full FT 60.34 ± 1.32 11.74 ± 0.63 32.30 ± 1.26 39.27 ± 1.01 79.20 ± 1.20
+16 40M
+LoRA 31.51 ± 0.31 4.16 ± 0.27 15.98 ± 0.20 28.65 ± 0.47 66.56 ± 1.21
+RsLoRA†
+39.04 ± 0.53 4.94 ± 0.40 18.85 ± 0.66 28.10 ± 0.64 73.24 ± 0.84
+LoRA+‡
+31.69 ± 0.64 3.98 ± 0.38 18.54 ± 0.52 28.00 ± 0.81 72.19 ± 1.43
+MiLoRA§
+29.70 ± 0.42 4.18 ± 0.21 14.69 ± 0.66 27.23 ± 0.53 67.90 ± 1.20
+OLoRA§
+35.83 ± 0.58 4.80 ± 0.53 16.58 ± 0.38 27.44 ± 0.76 73.48 ± 1.09
+PiSSA§
+37.68 ± 0.45 5.16 ± 0.41 18.37 ± 0.49 28.62 ± 0.68 73.72 ± 1.05
+LoRAM§
+40.32 ± 0.43 5.30 ± 0.37 18.92 ± 0.55 28.83 ± 0.63 75.19 ± 1.10
+128 320M
+LoRA 40.27 ± 0.70 4.72 ± 0.43 20.11 ± 0.32 28.84 ± 0.37 73.64 ± 1.13
+RsLoRA†
+50.38 ± 0.37 7.32 ± 0.28 21.32 ± 0.70 30.73 ± 0.43 77.01 ± 1.17
+LoRA+‡
+40.41 ± 0.67 5.28 ± 0.53 20.71 ± 0.88 29.13 ± 0.78 78.19 ± 1.33
+MiLoRA§
+39.81 ± 0.89 5.18 ± 0.58 20.39 ± 0.21 29.95 ± 1.05 74.29 ± 1.09
+OLoRA§
+50.10 ± 0.64 7.01 ± 0.56 20.72 ± 0.67 30.21 ± 0.89 78.61 ± 0.97
+PiSSA§
+51.48 ± 0.77 7.04 ± 0.54 21.62 ± 0.48 31.07 ± 0.68 77.28 ± 0.98
+LoRAM§
+51.12 ± 0.73 7.25 ± 0.68 22.03 ± 0.56 31.53 ± 0.72 77.81 ± 0.96
+Table 2: Comparison of LoRAM versus hyperparameter tuning baselines on GLUE benchmark.
+Experiments conducted with the DeBERTa-v3-base model using rank 8, reporting mean results over
+three runs. Bold and underlined values represent the best and second-best performances, respectively.
+Method #Param MNLI SST-2 MRPC CoLA QNLI QQP RTE STS-B
+Full FT 184M 88.31 93.57 89.46 67.26 92.80 91.52 83.75 86.87
+LoRA 1.33M 90.23 95.87 84.06 63.56 93.88 90.55 50.18 87.20
+RsLoRA†
+1.33M 90.33 95.64 86.38 64.85 93.97 90.26 60.31 88.37
+LoRA+‡
+1.33M 90.37 95.32 87.54 64.79 94.32 90.93 65.37 89.20
+MiLoRA§
+1.33M 90.28 95.75 87.00 62.58 93.97 90.83 54.87 87.74
+OLoRA§
+1.33M 90.19 94.83 88.72 65.59 93.36 90.74 74.09 88.52
+PiSSA§
+1.33M 90.38 95.64 89.21 65.06 93.84 91.35 74.36 88.90
+LoRAM§
+1.33M 90.34 95.29 89.95 65.53 94.08 91.70 74.72 89.93
+4.1 Evaluating the Performance on Natural Language Tasks
+Nature Language Generation (NLG). As shown in Table 1, we conduct supervised fine-tuning of
+LLaMA 2-7B [3] on math, coding, and commonsense reasoning tasks. Our setup strictly follows
+PiSSA [40], using the AdamW optimizer with a batch size of 128, a learning rate of 2 × 10−5
+, a
+warmup ratio of 0.03, and no weight decay. All experiments are performed on subsets containing
+100K data points for one epoch to minimize training overhead. For math tasks, the model is tuned on
+MetaMathQA [53] and evaluated on GSM8K [54] and MATH [53] validation sets. For coding tasks,
+we use CodeFeedback [55] as training dataset, with evaluations on HumanEval [56] and MBPP [57].
+For commonsense tasks, model is tuned on Commonsense170K [58], and we report averaged accuracy
+on eight sub-datasets. The results in Table 1 demonstrate that LoRAM consistently outperforms
+LoRA variants across diverse tasks and rank settings, without requiring matrix decomposition.
+Nature Language Understanding (NLU). We evaluate the NLU performance by fine-tuning the
+DeBERTa-v3-base model [50] with a rank of 8 on eight tasks in the GLUE benchmark [59]. We
+utilize scripts from the Transformers Library [47] to ensure a fair comparison. All methods are
+trained with a learning rate of 1 × 10−4
+for 3 training epochs, except for MRPC, which uses 5 epochs
+due to its smaller size. We report overall matched and mismatched accuracy on MNLI, Matthew’s
+correlation on CoLA, Pearson correlation on STS-B, and accuracy on the other datasets. As shown in
+Table 2, LoRAM achieves competitive performance against PiSSA across most tasks.
+4.2 Evaluating the Performance on Vision-Language Tasks
+Text-to-image synthesis. We adapt the advanced FLUX.1-12B [51] to address the image customiza-
+tion task, implementing LoRA, PiSSA, and LoRAM under identical configurations: a learning rate
+of 1 × 10−4
+, a batch size of 1 and 1,000 iterations. We set the rank to 8, optimizing 9.3 million
+parameters while maintaining computational efficiency on a single GPU. The training data and
+prompt template adhere to DreamBooth’s protocol [22]. Qualitative results in Figure 4 demonstrate
+that LoRAM exhibits marginally superior performance in detail fidelity compared to PiSSA.
+Image-to-text generation. Following the pipeline of LLaVA [60], we employ CLIP-ViT-L/14 [61]
+as the visual encoder, Vicuna-13B [62] as the text decoder, and a new visual resampler [63] as the
+connector. In the pre-training stage, we fine-tune only the perceiver resampler using the CC-595K
+dataset [60] for one epoch. During the subsequent instruction-tuning stage, we fine-tune both Vicuna
+and the resampler using a 656K mixture dataset [60]. The learning rate is set to 2 × 10−5
+, and the
+batch size is 128. We follow the official implementation and use a rank of 64. As shown in Table 3,
+LoRAM achieves favorable performance across multiple multimodal benchmarks.
+Training curves. We provide representative training loss curves of diverse initialization methods in
+Figure 5. It can be noticed that LoRAM is able to have a faster convergence rate in the early stages
+compared to other LoRA variants and incur smaller losses in the end.
+4.3 Ablating the Magnitude Principle in LoRA improvements
+We conduct ablation experiments on LLaMA-2-7B [3] under the NLG setting, focusing on the effect
+of magnitude gain factor, the choice of basis matrix, and the validation of the magnitude principle.
+Magnitude Gain Factor. As shown in Table 4, we first evaluate different values of Q[r] and observe
+that increasing its value slightly improves performance. We further introduce a “tracking mode” that
+adjusts β in Algorithm 1 based on the initialization magnitudes from reference methods. Specifically,
+we set β =
+q
+V[BrefAref]
+V[ΦnΦ⊤
+m]
+, where Bref and Aref are initialization matrix using weight-driven [40, 41]
+or data-driven approaches [43, 44]. Under this mode, LoRAM essentially matches the performance
+of prior methods, confirming that magnitudes govern its performance. We also observe that PiSSA,
+which selects the top-r singular values, outperforms MiLoRA, which selects the last r singular values.
+This indicates that leveraging the large dominant singular values enhances performance.
+Basis Matrix. We find that the choice of basis matrix generally has limited impact. For instance,
+replacing the DST basis with a random orthogonal or Gaussian matrix just results in only minor
+performance degradation. In tracking mode, substituting the SVD-derived basis with DST does not
+significantly impact performance. A notable exception is LoRA-GA [44], which approximates the
+full-parameter gradient at initialization. Nonetheless, we emphasize that tracking mode fails not due
+to incorrectness of magnitude principle, but because the LoRA-GA matrix form maximizes gradient
+magnitudes of Eq. (2), making it irreplaceable by alternatives and validating magnitude principle3
+.
+Upper Bound of Magnitude Scaling. While increasing update magnitude generally improves
+performance, the benefit is not unlimited. For example, applying RsLoRA to LoRA-GA yields a
+clear gain at rank 8, but the improvement diminishes and may even reverse at rank 128. This suggests
+that magnitude scaling should be applied conservatively at higher ranks, since larger ranks inherently
+amplify updates, as demonstrated in our Proposition 2. Given that data-driven methods involve costly
+gradient and SVD computations, we recommend LoRAM with RsLoRA as a more efficient and
+scalable alternative for accelerating LoRA convergence and performance.
+
+---
+
+Table 3: Comparing LoRAM with other LoRA variants on LLaVA for multimodel tasks. Bold and
+underlined values indicate the top and second-best performances, respectively.
+Method MMECog MMEPer MMMU AI2D ChartQA OCRBench TextVQA ScienceQA
+Full FT 280 1541 0.355 0.583 0.251 0.361 0.597 0.722
+LoRA 278 1402 0.331 0.557 0.231 0.333 0.536 0.684
+RsLoRA†
+274 1385 0.334 0.573 0.227 0.328 0.539 0.694
+LoRA+‡
+283 1389 0.341 0.565 0.229 0.331 0.545 0.690
+MiLoRA§ 285 1354 0.340 0.564 0.220 0.335 0.536 0.681
+OLoRA§ 288 1404 0.345 0.565 0.228 0.330 0.540 0.677
+PiSSA§ 311 1411 0.344 0.564 0.232 0.338 0.547 0.686
+LoRAM§ 308 1406 0.350 0.571 0.238 0.336 0.551 0.700
+
+Figure 4: Comparison of LoRA, PiSSA, and LoRAM on image customization task. Experiments
+conducted with the state-of-the-art FLUX.1-12B model using rank 8.
+
+Figure 5: Illustration of training loss curves. LoRAM achieves comparative convergence dynamics to
+PiSSA across diverse models and benchmarks. See tables and texts for the evaluation results.
+
+Table 4: Results of ablation study. “Orth.” denotes the random orthogonal initialization. The left and
+right sides of the slash indicate the results of the method and the tracking mode, respectively. The
+average value is calculated over all the ranks and tasks to compare the overall trend of change.
+Rank Task
+Q[r] Basis Weight-driven Data-driven + RsLoRA
+log r
+2
+log r∗
+log 2r Orth. Gaussian MiLoRA PiSSA CorDA LoRA-GA LoRA-GA LoRAM
+16
+MATH 5.08 5.30 5.18 4.74 4.62 4.18 / 4.05 5.16 / 5.10 4.60 / 4.14 5.73 / 3.76 7.94 7.22
+GSM8k 40.1 40.3 40.7 36.3 35.8 29.7 / 29.6 37.6 / 36.7 36.2 / 30.7 45.7 / 30.9 51.5 52.1
+MBPP 28.8 28.8 28.3 28.6 27.5 27.2 / 27.8 28.6 / 29.1 25.7 / 28.3 28.3 / 27.8 33.9 31.5
+HumanEval 17.1 18.9 17.1 17.7 17.7 14.6 / 14.7 18.3 / 17.3 15.2 / 15.2 19.5 / 17.7 22.0 18.3
+128
+MATH 7.52 7.25 7.51 7.40 7.62 5.18 / 5.04 7.04 / 6.95 6.26 / 5.04 9.18 / 7.32 9.08 11.1
+GSM8k 50.7 51.1 50.4 50.2 49.8 39.8 / 39.2 51.4 / 49.5 44.5 / 40.3 54.4 / 50.8 53.6 59.4
+MBPP 31.5 31.5 32.3 31.3 32.8 29.9 / 30.2 31.0 / 29.6 29.6 / 29.9 32.0 / 30.2 31.7 38.1
+HumanEval 20.7 22.0 22.6 23.2 22.6 20.3 / 19.5 21.6 / 20.3 20.1 / 18.9 24.4 / 20.7 26.8 31.7
+Average value 25.1 25.5 25.6 24.9 24.8 21.1 / 21.2 25.0 / 24.3 22.7 / 21.6 27.4 / 23.6 29.5 31.1

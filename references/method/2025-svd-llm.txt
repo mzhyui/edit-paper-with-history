@@ -1,0 +1,286 @@
+Source: 2025-svd-llm.pdf
+Paper: SVD-LLM: Truncation-Aware Singular Value Decomposition for Large Language Model Compression
+Venue: ICLR 2025
+Category: method
+Sections: 3 SVD-LLM
+================================================================================
+
+3 SVD-LLM
+Figure 1 provides an overview of SVD-LLM. At a high level, SVD-LLM is a SVD-based post-training
+LLM compression method. Specifically, following the standard procedure of post-training LLM
+compression methods (Frantar and Alistarh, 2023; Yuan et al., 2023; Xiao et al., 2023), SVD-LLM
+uses a random set of sentences as calibration data to generate activation for truncation-aware data
+whitening. Given the generated activation, SVD-LLM derives the whitening matrix S through
+Cholesky decomposition, and then performs SVD to truncate the multiplication of weight matrices
+W and whitening matrix S to compress the LLM. After truncation, SVD-LLM updates the remaining
+model parameters with sequential low-rank approximation to recover accuracy. In the following,
+we describe both truncation-aware data whitening and parameter update with sequential low-rank
+approximation in detail. The pseudocode of SVD-LLM is provided in Appendix A.1.
+3.1 TRUNCATION-AWARE DATA WHITENING
+Motivation: Due to high variance of input activation, simply applying vanilla SVD for LLM
+compression leads to severe accuracy degradation (Yuan et al., 2023). To address this issue, existing
+methods (Yuan et al., 2023; Hsu et al., 2022) formulate LLM compression as an optimization problem
+with the following objective:
+O = min(||WX − W′
+X||F ) (1)
+where W is the weight matrix of the original LLM, X is the activation of W, W′
+is the compressed
+weight matrix, and ||WX − W′
+X||F is the compression loss in the form of Frobenius loss.
+Although existing methods attempt to reduce this compression loss during their SVD truncation,
+they all fail to establish a direct relationship between singular values and compression loss. As a
+consequence, truncating smaller singular values in SVD could lead to significant compression loss.
+Taking ASVD (Yuan et al., 2023) as an example, ASVD extracts a diagonal matrix S0 from X where
+each element in the diagonal is the absolute mean value of each channel. It then uses S0 to normalize
+X and converts WX into (WS0)(S−1
+0 X). Subsequently, SVD is performed on WS0 to obtain the
+decomposed matrices U0, Σ0, and V0. Lastly, ASVD truncates the smallest singular values in Σ0 to
+obtain the compressed weight matrix W′
+0 = U0 × Trunc.(Σ0) × V0 × S−1
+0 .
+Although normalizing the activation improves performance, ASVD does not establish a direct rela-
+tionship between singular values and compression loss (a detailed proof is included in Appendix A.2).
+To better illustrate this point, we show two concrete examples in Figure 2(a). In example ❶ where
+only one singular value is truncated, truncating the smallest singular value 0.1 results in a higher
+compression loss (loss = 1.1) compared to truncating the second smallest singular value 0.9 (loss =
+0.7). In example ❷ where multiple singular values are truncated, truncating the smallest two singular
+values 0.9 and 0.1 also leads to a higher loss (loss = 1.9) than truncating 2.4 and 0.1 (loss = 1.7). As
+such, truncating the smallest singular values does not lead to minimal loss.
+Key Design: The key idea of SVD-LLM is to incorporate a truncation-aware data whitening tech-
+nique that ensures a direct mapping between singular values and compression loss. To achieve
+this, SVD-LLM enforces the whitened activation S−1
+X to be orthonormal such that each channel
+is independent of each other, i.e., (S−1
+X)(S−1
+X)T
+= S−1
+XXT
+(S−1
+)T
+= I, where S is derived
+through Cholesky decomposition (Meyer, 2000). SVD is then performed on WS to obtain the de-
+composed matrices U, Σ, V , where U = [u1, u2, u3, ..., ur], Σ = diag(σ1, σ2, σ3, · · · , σr), and V =
+[v1, v2, v3, ..., vr]. Lastly, the smallest singular values in Σ are truncated (denoted by Trunc.(Σ))
+to obtain two low-ranking matrices W′
+u = U × [Trunc.(Σ)]
+1
+2 , W′
+v = [Trunc.(Σ)]
+1
+2 × V T
+× S−1
+and the compressed weight matrix W′
+= W′
+u × W′
+v = U × Trunc.(Σ) × V T
+× S−1
+.
+Figure 2(b) illustrates the effect of the proposed truncation-aware data whitening method. In example
+❶ where only one singular value is truncated, the compression loss equals to the truncated singular
+value. In example ❷, the compression loss of truncating multiple singular values equals to the square
+root of the sum of their squares. As such, under the proposed truncation-aware data whitening
+technique, truncating the smallest singular values leads to minimal compression loss.
+In the following, we provide a theoretical proof on why the proposed truncation-aware data whitening
+technique ensures a direct mapping between singular values and compression loss in the case of one
+singular value (Theorem 3.2) and multiple singular values (Corollary 3.3), respectively.
+Lemma 3.1. The Frobenius norm of matrix A with dimension m × n can be deduced into the square
+root of the trace of its gram matrix, which is:
+∥A∥F ≜
+
+
+n
+X
+j=1
+m
+X
+i=1
+|aij|
+2
+
+
+1
+2
+=
+⟦glyph⟧
+Trace AT
+A
+⟦glyph⟧⟦glyph⟧1
+2
+(2)
+Let SVD(WS) denote SVD compression on matrix WS. The compressed weight matrix W′
+can be
+expressed as W′
+= SVD(WS)S−1
+. Using Lemma 3.1, we obtain the compression loss Li when
+truncating the ith
+singular value of WS to reduce its rank for compression:
+Li = ∥WX − W′
+X∥F = WSS−1
+X − SVD(WS)S−1
+X F
+= (WS − SVD(WS))S−1
+X F
+= σiuivT
+i S−1
+X F
+= σiTrace
+⟦glyph⟧
+uivT
+i S−1
+XXT
+S−1
+⟦glyph⟧T
+viuT
+i
+⟦glyph⟧1
+2
+(3)
+Since both U = [u1, u2, u3, ..., ur] and V = [v1, v2, v3, ..., vr] are orthonormal matrices, we have:
+vT
+i vi = uT
+i ui = 1; vT
+i vj = uT
+i uj = 0, ∀i ̸= j; Trace(vivT
+i ) = Trace(uiuT
+i ) = 1 (4)
+Theorem 3.2. If S is the Cholesky decomposition of XXT
+, the compression loss Li equals to σi.
+Proof. Since the whitening matrix S is the Cholesky decomposition of XXT
+, we have SST
+= XXT
+.
+We can further infer Equation (3) to obtain:
+Li = σiTrace(uivT
+i viuT
+i )
+1
+2 = σiTrace ui vT
+i vi
+⟦glyph⟧
+uT
+i
+⟦glyph⟧1
+2
+= σiTrace uiuT
+i
+⟦glyph⟧1
+2
+= σi (5)
+Therefore, Li of truncating σi equals to the singular value σi itself.
+Corollary 3.3. If S is the Cholesky decomposition of XXT
+, truncating the smallest singular values
+leads to the lowest loss L compared to truncating others.
+Proof. If we truncate σm+1, σm+2, σm+3, ..., σr in Σ for compression, the square of the loss L is:
+L2
+=
+r
+X
+i=m+1
+σiuivT
+i S−1
+X
+2
+F
+=
+r
+X
+j=m+1
+r
+X
+i=m+1
+σiσjTrace(uivT
+i S−1
+XXT
+(S−1
+)T
+vjuT
+j )
+=
+r
+X
+i=m+1
+σ2
+i Trace(uivT
+i S−1
+XXT
+(S−1
+)T
+viuT
+i ) =
+r
+X
+i=m+1
+(Li)2
+=
+r
+X
+i=m+1
+(σi)2
+(6)
+The squared loss L2
+equals to the sum of the squared singular values (More detailed derivation is in
+Appendix A.3). Truncating the smallest singular values achieves the lowest compression loss.
+Given that our proposed truncation-aware data whitening technique is built upon SVD, whose
+applicability depends on certain singular value distribution, we further conduct a spectrum analysis
+of the singular values obtained by our technique. We refer the readers to Appendix A.4 for details.
+It should also be noted that our proposed truncation-aware data whitening technique not only ensures
+a direct mapping between singular values and compression loss, but is also able to achieve the
+same theoretical optimal compression loss as DRONE (Chen et al., 2021). However, during SVD
+compression, DRONE stores all input activations in memory, which poses a challenge for LLM
+compression due to high memory consumption. In contrast, SVD-LLM incrementally updates its
+XXT
+matrix by adding the xxT
+of each new input x, which is considerably smaller than the full
+input activation. In Appendix A.5, we provide our proof on SVD-LLM achieving the same theoretical
+optimal compression loss as DRONE and discuss the advantages of SVD-LLM over DRONE in
+memory saving, compression speed, and numerical stability in details.
+3.2 PARAMETER UPDATE WITH SEQUENTIAL LOW-RANK APPROXIMATION
+Motivation: Although the proposed truncation-aware data whitening technique helps preserve the
+accuracy during compression, as the compression ratio increases, the accuracy of the compressed
+LLM may degrade given that more larger singular values will be truncated by SVD compression.
+Therefore, it is necessary to update the remaining parameters in the compressed LLM.
+Key Design: SVD-LLM proposes a variant of LoRA fine-tuning to update the remaining weight
+parameters of the compressed LLM for accuracy recovery. Specifically, given the two low-ranking
+matrices W′
+u, W′
+v generated by truncation-aware data whitening, instead of directly applying LoRA
+fine-tuning to the compressed weight matrix W′
+= W′
+u × W′
+v as standard LoRA does, we propose to
+apply LoRA on top of W′
+u and W′
+v separately to preserve their low-rank structures as follows:
+W′
+u ← W′
+u + BuAu, W′
+v ← W′
+v + BvAv (7)
+where Au, Bu, Av, and Bv are matrices used for LoRA fine-tuning.
+Simultaneously fine-tuning W′
+u and W′
+v will not guarantee a decrease in fine-tuning loss. This is
+because the derivatives of W′
+u and W′
+v are interdependent during the fine-tuning process, where
+optimization of one matrix may interfere with the optimization of the other. Therefore, as shown
+in Figure 1, we propose a sequential low-rank approximation strategy to fine-tune W′
+u and W′
+v in a
+sequential manner. Specifically, we first freeze matrix W′
+v and fine-tune W′
+u with LoRA. We then
+perform the second-round LoRA fine-tuning on matrix W′
+v while freezing the updated weight matrix
+W′
+u. Finally, we add Bu × Au and Bv × Av matrices to W′
+u and W′
+v to obtain the final compressed
+weight matrices.
+
+---
+
+Figure 1: Overview of SVD-LLM.
+
+Figure 2: Compression loss (L = ||WX − W′
+X||F ) of different data preprocessing methods.

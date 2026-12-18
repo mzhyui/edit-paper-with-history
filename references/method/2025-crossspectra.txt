@@ -1,0 +1,269 @@
+Source: 2025-crossspectra.pdf
+Paper: CrossSpectra: Exploiting Cross-Layer Smoothness for Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2025
+Category: method
+Sections: 3 Theoretical Foundation for CrossSpectra; 4 CrossSpectra: From Spectral Properties to Efficient Adaptation
+================================================================================
+
+3 Theoretical Foundation for CrossSpectra
+We develop a comprehensive theoretical framework explaining why neural network adaptations
+exhibit exploitable spectral structure across layers. Our analysis focuses on attention mechanisms in
+transformer architectures, revealing how skip connections induce smooth gradient fields that manifest
+as low-frequency patterns in weight updates. This spectral structure enables dramatic parameter
+reduction through frequency-domain methods. Our theoretical analysis yields three fundamental
+insights that directly inform CrossSpectra’s design:
+i. Cross-layer gradient smoothness: Skip connections create smooth gradient propagation across
+transformer layers, with attention weights (Query, Key, Values) exhibiting particularly strong
+cross-layer correlation.
+ii. Dimension-specific spectral decay: The spectral energy of adaptation patterns decays at different
+rates across dimensions; the decay is strongest along the layer axis, while spatial dimensions
+within each layer show a slower attenuation of high-frequency components.
+iii. Joint QKV structure: All attention matrices (Q, K, V ) can be efficiently represented in a
+unified spectral framework due to their shared architectural context.
+These insights motivate our unified spectral approach, where we exploit cross-layer patterns through
+joint parameterization of all QKV matrices.
+3.1 Gradient Structure in Transformers with Skip Connections
+To understand the spectral properties of attention adaptations, we first analyze how skip connections
+shape gradient flow through transformer architectures.
+Architecture Setup. Consider a transformer with L layers. Each layer l ∈ {1, . . . , L} contains
+multi-head attention with weight matrices: Query W Q
+l ∈ Rd×d
+, Key W K
+l ∈ Rd×d
+, and Value
+W V
+l ∈ Rd×d
+. The attention mechanism computes:
+Attentionl(Hl−1) = softmax
+Hl−1W Q
+l (Hl−1W K
+l )⊤
+√
+d
+!
+Hl−1W V
+l . (1)
+Crucially, skip connections define the layer-wise evolution of hidden representations:
+Hl = Hl−1 + MultiHeadAttentionl(Hl−1) + FFNl(Hl−1). (2)
+This residual structure is key to understanding gradient smoothness—it ensures that gradient informa-
+tion flows directly across layers while being modulated by local computations.
+Cross-Layer Gradient Analysis. To quantify gradient behavior across layers, we examine the
+gradient structure at each layer:
+Definition 3.1 (Layer-wise Gradient). For a loss function L and attention matrices {W M
+l }L
+l=1 where
+M ∈ {Q, K, V }, the gradient at layer l is:
+GM
+l =
+∂L
+∂W M
+l
+, (3)
+where GM
+l ∈ Rd×d
+has the same shape as W M
+l .
+Skip connections promote smooth gradient propagation across layers. Our first key result formalizes
+this effect under the standard residual–ODE scaling:
+Theorem 3.2 (Gradient Smoothness for Attention Weights). Under residual scaling Hl = Hl−1 +
+1
+L Rl(Hl−1; Wl) and bounded Jacobians of Rl, the gradients of attention weights satisfy
+∥GM
+l+1 − GM
+l ∥F ≤
+CM
+L
+, (4)
+where CM is a depth-independent constant.
+Thus, adjacent layers exhibit gradually varying gradients, and skip connections ensure this variation
+decays with depth, avoiding the abrupt changes typical of purely feed-forward architectures. Intu-
+itively, the residual scaling 1
+L constrains each layer’s transformation to be a small perturbation of its
+predecessor, so gradient changes accumulate continuously along depth rather than discretely.
+3.2 From Gradient Smoothness to Spectral Properties
+The gradient smoothness directly translates to spectral properties of weight adaptations during
+fine-tuning. When gradients vary smoothly across layers, the accumulated weight changes exhibit
+low-frequency dominance in the layer dimension.
+Adaptation Accumulation Process. During fine-tuning over T steps with learning rate η, attention
+weights accumulate updates:
+∆W M
+l = −η
+T
+X
+t=1
+∇W M
+l
+L(t)
+, M ∈ {Q, K, V }. (5)
+To analyze the spectral structure, we organize all weight adaptations into a 3D tensor and examine its
+frequency characteristics.
+Theorem 3.3 (Spectral Concentration for Attention Matrices). For attention adaptations
+{∆W M
+l }L
+l=1 where M ∈ {Q, K, V }, define the 3D adaptation tensor W M
+∈ Rd×d×L
+with
+[W M
+]:,:,l = ∆W M
+l . Let Ŵ M
+(n1, n2, n3) denote its 3D discrete Fourier transform, where
+n1 ∈ {0, ..., d − 1} is frequency index for input dimension, n2 ∈ {0, ..., d − 1} is frequency in-
+dex for output dimension, and n3 ∈ {0, ..., L − 1} is frequency index across layers. The Fourier
+coefficients exhibit dimension-specific decay with frequency:
+|Ŵ M
+(n1, n2, n3)| ≤
+CM
+(n1 + 1)β1,M · (n2 + 1)β2,M · (n3 + 1)β3,M
+, (6)
+where the decay rates satisfy: β3,M > β1,M , β2,M for all M ∈ {Q, K, V }.
+The stronger decay in the cross-layer dimension (β3,M > β1,M , β2,M ) implies that adaptations are
+dominated by low-frequency patterns across layers. This is a direct consequence of the gradient
+smoothness induced by skip connections—smooth gradients accumulate into smooth adaptations.
+4 CrossSpectra: From Spectral Properties to Efficient Adaptation
+Building on our theoretical analysis, we now present CrossSpectra, a parameter-efficient fine-
+tuning method that directly exploits the cross-layer spectral structure in attention weight adaptations.
+As illustrated in Figure 2, skip connections induce smooth gradient propagation, which leads to
+low-frequency dominance in the learned adaptations.
+From Theory to Design. Our theoretical findings directly inform three key design principles for
+CrossSpectra:
+i. Unified 3D representation: Since gradients vary smoothly across layers, we parameterize all
+QKV matrices jointly rather than treating each layer independently.
+ii. Fourier decomposition with selective truncation: The strongest spectral decay occurs in
+the cross-layer dimension (β3 > β1, β2), so we aggressively truncate high frequencies in this
+dimension while preserving more frequencies within layers.
+iii. Implicit spectral regularization: Frequency-domain parameterization naturally enforces the
+smoothness constraints revealed by our theoretical analysis.
+These principles guide our implementation choices in the following subsections.
+4.1 Unified QKV Tensor Representation
+Traditional parameter-efficient methods decompose each layer’s adaptations independently. For
+example, LoRA parameterizes:
+∆W M
+l = AM
+l BM
+l , AM
+l ∈ Rd×r
+, BM
+l ∈ Rr×d
+. (7)
+This layer-wise approach cannot exploit the cross-layer patterns identified in our theoretical analysis.
+CrossSpectra constructs a unified 3D tensor that stacks all QKV matrices across layers:
+TQKV ∈ Rd×d×3L
+, (8)
+where the dimensions represent d for both input and output dimensions (for simplicity), and 3L is the
+extended layer dimension containing all Q, K, V matrices across L layers. This unified representation
+enables us to capture cross-layer patterns in a single spectral decomposition, dramatically reducing
+parameters compared to layer-wise methods.
+4.2 Spectral Decomposition via 3D Fourier Transform
+We decompose the unified QKV tensor using 3D inverse Fourier transform:
+TQKV = iFFT3D(C). (9)
+The coefficient tensor C ∈ Cd×d×3L
+is highly sparse, with non-zero entries denoted by the index
+set Ω. We control this sparsity through two key parameters: κ1 = |Ω|/(3L) is number of non-zero
+coefficients sampled within each d × d layer’s frequency space. κ2 is number of frequencies retained
+in the cross-layer dimension (κ2 ≪ 3L). This parameterization yields a total parameter count of
+|Ω| = κ1 · κ2, resulting in a sparsity ratio of |Ω|/(d2
+· 3L). For typical transformer configurations,
+we achieve dramatic parameter reduction by setting |Ω| ≈ 0.1% of the full tensor size. The key
+insight from our theory is that cross-layer spectral decay is strongest (β3 > β1, β2). We exploit this
+by aggressive truncation in the layer dimension (κ2 ≪ 3L) while employing sparse sampling within
+each layer (κ1 ≪ d2
+), targeting the most important frequency components.
+Complex Fourier Bases with Real-Valued Output. We use complex-valued inverse 3D Fourier trans-
+forms for computational efficiency. To ensure that the reconstructed tensor TQKV = iFFT3D(C) is
+real-valued, the sparse coefficient tensor C must satisfy discrete Hermitian symmetry:
+[C]u,v,w = [C](−u) mod d, (−v) mod d, (−w) mod (3L), ∀(u, v, w) ∈ Ω. (10)
+Here (u, v, w) are frequency indices along the input, output, and layer dimensions, and (·) denotes
+complex conjugation. This condition guarantees that iFFT3D(C) yields a real-number tensor.
+Consequently, only one half-space of frequency coefficients needs to be parameterized independently,
+effectively halving the number of learnable spectral parameters and reducing storage cost.
+Efficient Implementation via 3D iFFT. CrossSpectra leverages highly optimized FFT implemen-
+tations for computational efficiency. The core operations are:
+i. Forward Pass (Algorithm 1): We first convert the sparse spectral coefficients C to the spatial
+domain using 3D inverse FFT, yielding the full adaptation tensor TQKV . This operation is
+performed only once per forward pass. We then extract the appropriate slice for each layer and
+attention matrix (Q, K, V ) and add it to the pre-trained weights.
+ii. Backward Pass (Algorithm 2): We collect all gradient updates into a single tensor, transform it
+into the frequency domain using 3D FFT, and keep only the gradients corresponding to the sparse
+indices in Ω. This effectively projects the gradient into our low-dimensional spectral subspace.
+This implementation ensures that computation scales with the full tensor dimensions only for the
+FFT operations, while parameter storage and updates remain proportional to |Ω|.
+Implicit Gradient Regularization. Algorithm 2 reveals that the backward pass acts as a gradient
+filter. When we compute ∇C = FFT3D(∇TQKV
+) and retain only κ1 sparse coefficients within each
+layer’s frequency space and κ2 frequencies across layers, we project gradients into a subspace with
+low-frequency basis. This filtering prevents the accumulation of rapid variations, with the strongest
+regularization occurring in the cross-layer dimension where truncation is the most aggressive. The
+optimization process is thus biased toward discovering smooth adaptation patterns that align with the
+natural spectral structure revealed by our theoretical analysis.
+4.3 Complexity Analysis
+Table 1 provides a comprehensive comparison of memory requirements and computational costs.
+Method Memory Forward Pass Backward Pass
+Full Fine-tuning O(3Ld2
+) O(Lnd2
+) O(Lnd2
+)
+LoRA (rank r) O(6Lrd) O(2Lnrd) O(2Lnrd)
+CrossSpectra O(κ1κ2) O(nd2
++ D) O(nd2
++ D)
+Table 1: Complexity comparison. We denote n as sequence length, L is number of layers, and
+D = 3Ld2
+(2 log d + log(3L)) is the 3D FFT cost.
+Algorithm 1 CrossSpectra Forward Pass
+1: Input: Sparse coefficients C with
+2: κ1 non-zeros per layer, κ2 layers.
+3: Cfull ← SparseToDense(C)
+4: TQKV ← iFFT3D(Cfull)
+5: for l = 1 to L do
+6: for M ∈ {Q, K, V } do
+7: ∆W M
+l ← Extract(TQKV , M, l)
+8: W̃ M
+l ← W M
+l + ∆W M
+l
+9: end for
+10: end for
+11: Return: {W̃ M
+l }
+Algorithm 2 CrossSpectra Backward Pass
+1: Input: Gradients {∇W̃ M
+l
+L}.
+2: Initialize ∇TQKV
+∈ Rd×d×3L
+3: for l = 1 to L do
+4: for M ∈ {Q, K, V } do
+5: Place ∇W̃ M
+l
+L into
+6: ∇TQKV
+at (M, l)
+7: end for
+8: end for
+9: ∇Cfull
+← FFT3D(∇TQKV
+)
+10: ∇C ← SparseSample(∇Cfull
+, κ1, κ2)
+11: Return: ∇C
+The memory efficiency of CrossSpectra stems from sparse spectral parameterization. For typical
+transformer configurations with L = 24 layers and d = 768, full fine-tuning requires 42 MB, while
+LoRA with rank r = 8 needs 2.2 MB. CrossSpectra with κ1 = 1024 (sparse within layers) and
+κ2 = 8 (cross-layer truncation) requires only 8 KB—achieving 275× reduction compared to LoRA
+and 5,250× reduction compared to full fine-tuning.
+Computationally, CrossSpectra’s forward pass consists of a single 3D iFFT operation with com-
+plexity O(3Ld2
+(2 log d + log(3L))), followed by standard matrix multiplications. For sequences
+of length n, the dominant cost remains the attention mechanism’s O(n2
+d) complexity, making
+CrossSpectra’s FFT overhead negligible in practice. The backward pass similarly requires a 3D
+FFT for gradient computation with the same complexity. Modern FFT implementations on GPU
+further reduce this overhead through optimized memory access patterns and parallelization.
+
+---
+
+Figure 2: The overall model: Skip connections create smooth gradient flow across transformer
+layers , resulting in weight adaptations that are dominated by low-frequency patterns. CrossSpectra
+exploits this by representing all layers’ adaptations as a 3D tensor and using sparse spectral coefficients
+via 3D inverse FFT, with truncation in the cross-layer frequency dimension.

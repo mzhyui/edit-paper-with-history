@@ -1,0 +1,30 @@
+Source: 2025-alphaedit.pdf
+Paper: AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models
+Venue: ICLR 2025
+Category: related-work
+Sections: 5 Related Work
+================================================================================
+
+5 RELATED WORK
+Parameter-modifying Model Editing. This approach typically employs meta-learning or locating-
+then-editing strategies (Zhang et al., 2024d) to conduct editing. Meta-learning, as implemented by KE
+(Cao et al., 2021) and MEND (Mitchell et al., 2022a), involves adapting model parameters through
+a hypernetwork. InstructEdit (Zhang et al., 2024b) extends MEND by designing instructions for
+training on different tasks. Locate-then-edit strategies, exemplified by ROME (Meng et al., 2022) and
+MEMIT (Meng et al., 2023), prioritize pinpointing the knowledge’s storage location before making
+targeted edits. GLAME (Zhang et al., 2024a) enhances ROME by leveraging knowledge graphs to
+facilitate the editing of related knowledge. Recent work has introduced AnyEdit (Jiang et al., 2025), a
+recursive approach designed to modify knowledge of arbitrary length and format stored within LLMs.
+Parameter-preserving Model Editing. This line utilizes additional modules to store to-be-updated
+knowledge. These modules may include codebooks, neurons, or auxiliary models, as seen in methods
+like SERAC (Mitchell et al., 2022b), T-Patcher (Huang et al., 2023), GRACE (Hartvigsen et al.,
+2023), and MELO (Yu et al., 2024). Additionally, MemPrompt (Madaan et al., 2022) and IKE (Zheng
+et al., 2023) achieve editing by incorporating to-be-updated knowledge into input prompts. More
+recently, WISE (Wang et al., 2025) innovates prior module designs by introducing dual memory and
+conflict-free knowledge sharding, overcoming trade-off between reliability and generalization.
+Evaluating Knowledge Editing. Recent work has introduced diverse benchmarks to assess the
+efficacy of model editing. For instance, KnowEdit (Zhang et al., 2024d) provides a unified datasets
+by collecting different types of knowledge tailored for knowledge insertion, modification, and erasure
+tasks; LEME (Rosati et al., 2024), CKnowEdit (Fang et al., 2025), and MQuAKE (Zhong et al., 2023)
+shift attention to long-form, multi-lingual, and multi-hop knowledge, respectively. These benchmarks
+collectively push for more comprehensive evaluations.

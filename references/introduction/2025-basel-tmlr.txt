@@ -1,0 +1,85 @@
+Source: 2025-basel-tmlr.pdf
+Paper: Basis Selection: Low-Rank Decomposition of Pretrained Large Language Models for Target Applications
+Venue: TMLR 2025
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Large language models (LLMs) (Touvron et al., 2023a; OpenAI et al., 2024; Google, 2023) have signifi-
+cantly enhanced the performance of various applications in natural language processing, computer vision,
+and beyond. However, their large model sizes pose a bottleneck for many practical uses. The substantial
+computing resources required for LLM inference make it challenging to deploy them on devices with limited
+capabilities, such as personal computers and mobile/wearable devices (Li et al., 2024; 2025b). Moreover,
+even on hardware platforms with ample computing power, deploying LLMs consumes a significant amount
+of energy, raising concerns about sustainability. Therefore, it is essential to reduce the size of LLMs after
+pretraining to ease their computational demands and lower energy consumption.
+Our approach exploits the relationship between pretrained models and specific target applications. Large
+language models are typically pretrained on vast datasets encompassing a wide range of tasks, many of which
+share common characteristics. This shared pretraining fosters synergies that enhance the performance of
+LLMs. However, the diversity among these tasks also introduces redundancy into the models. As demon-
+strated by our results in Section 3, LLMs contain redundant components that are unnecessary for specific
+target applications. By removing these redundant parts and retaining only the relevant ones, we can re-
+duce the model’s size while preserving its performance on the target application. Since many scenarios only
+require support for a specific type of application (Chang et al., 2024), this approach effectively lowers the
+computing resource requirements and reduces inference costs.
+However, how do we identify the beneficial and redundant components of LLMs for a specific application?
+In this work, we address this problem through the lens of matrix factorization. Singular value decomposition
+(SVD) (Golub & Van Loan, 1996) factorizes a weight matrix W into the product of three matrices U, S,
+and V, i.e., W = USV⊤
+=
+P
+i siuiv⊤
+i , where si are (positive) singular values, and ui and vi are column
+vectors of U and V with unit norms. Our results show that these column vectors ui and vi may carry
+specific meanings. For instance, in the LLama 2-7B model (Touvron et al., 2023b), when factorizing the
+weight matrix Wh
+OWh
+V of an attention head that is likely useful for code generation tasks, de-embedding
+the resulting column vectors ui and vi reveals tokens like _in, <0x0A>, _and, _to, and _for. These column
+vectors are evidently useful for code generation but may be less relevant for tasks such as mathematical
+reasoning.
+Inspired by this observation, we propose Basel, a low-rank decomposition approach to effectively compress
+LLMs for target applications. Figure 1 illustrates the key idea of Basel. We view each weight matrix
+in LLMs as a linear combination of bases uivT
+i with singular values si as their weights. These bases are
+valuable representations stored in the pretrained model, learned from large pretraining datasets. For a target
+application, some bases are advantageous while many others are not. To select the bases beneficial for the
+target application, we propose retraining the singular values (i.e., the weights of the bases) while keeping the
+bases fixed, using the training set of the target application. After retraining, we prune the bases associated
+with small singular values, as they are less important for the target application, and retain only those with
+large singular values, which are most critical for the target application. This approach allows us to eliminate
+the redundant parts of the original LLMs and retain only the components essential for the target application.
+To handle the data distribution differences between the pretraining dataset and the target application, we
+also augment the model with new bases learned from the training set of the target application during the
+pruning process. This enables us to learn the new bases necessary for the target application that are absent
+in the pretrained model.
+We evaluate Basel across multiple settings. First, for mathematical reasoning and code generation, we com-
+press Llama 2-7B and Llama 2-13B with Basel and measure pass@1 accuracy on GSM8K (Cobbe et al.,
+2021) and MATH (Hendrycks et al., 2021) as well as on HumanEval (Chen et al., 2021a) and MBPP (Austin
+et al., 2021). Compared to the low-rank compression baselines SVD and FWSVD (Hsu et al., 2022), Basel
+achieves up to 2.7× additional model size reduction while maintaining comparable accuracy on these mod-
+els and benchmarks. Second, for language modeling, we compress Llama-7B and evaluate perplexity on
+WikiText-2 (Merity et al., 2016). In this case, Basel yields up to 4× greater size reduction than SVD,
+FWSVD (Hsu et al., 2022), and SVD-LLM (Wang et al., 2025), while also improving performance. Third,
+we examine quantization by comparing Basel with the quantization baseline QLoRA (Dettmers et al., 2023),
+and we assess pruning by comparing Basel against FLAP (An et al., 2024) and Wanda (Sun et al., 2024)
+under both quantized and unquantized settings. Finally, we analyze Basel’s system-level benefits, showing
+improvements in token throughput and reductions in memory footprint.
+This paper makes the following critical contributions:
+• We analyze the relationship between pretrained models and target applications, highlighting the
+opportunity and underlying rationale for using low-rank decomposition to compress large language
+models while maintaining performance on target applications.
+• We propose Basel, a low-rank decomposition approach to compress pretrained large language models
+for target applications. Basel identifies the beneficial and redundant components of large language
+models by relearning the importance (i.e., singular values) of bases using the training set of the
+target application, and then selects bases based on their importance.
+• We evaluate Basel across multiple tasks and models, demonstrating its superior performance in deep
+compression.
+The final version of this work is published at Transactions on Machine Learning Research (TMLR) (Li
+et al., 2025a), and the source code of the work is publicly available at https://github.com/
+Iowa-State-University-AI-System-Group/Basel .
+
+---
+
+Figure 1: Basel: Identify and select the important bases for target applications during compression.

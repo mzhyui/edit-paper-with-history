@@ -1,0 +1,33 @@
+Source: 2024-parametric-knowledge-attribution.pdf
+Paper: Revealing the Parametric Knowledge of Language Models: A Unified Framework for Attribution Methods
+Venue: ACL 2024
+Category: conclusion
+Sections: 7 Conclusion
+================================================================================
+
+7 Conclusion
+In this paper, we propose a unified evaluation
+framework for comparing and contrasting two dif-
+ferent attribution methods, IA and NA. To do so, we
+first introduce new attribution methods that align
+the neurons discovered by IA and NA. We assess
+the sufficiency and comprehensiveness of the ex-
+planations for both methods with different faithful-
+ness tests and conduct extensive analyses of their
+explanations to further investigate the distinct char-
+acteristics that yield different results.
+Through the proposed evaluation framework, we
+confirm that IA and NA result in different explana-
+tions about the knowledge responsible for the test
+prediction. This implies the potential advantage
+of combining IA and NA to unveil a comprehen-
+sive view of the LM’s parametric knowledge. In
+addition, the experimental results on the attribu-
+tion methods’ faithfulness suggest that the neurons
+are not sufficient nor comprehensive enough to
+fully explain the parametric knowledge used for
+the test prediction. To complement this drawback
+of the current attribution methods, we hypothesize
+that this is due to the importance of the attention
+weights for encoding knowledge, leaving this ex-
+ploration for future work.

@@ -1,0 +1,54 @@
+Source: 2025-model-shapley.pdf
+Paper: Model Shapley: Find Your Ideal Parameter Player via One Gradient Backpropagation
+Venue: NeurIPS 2025
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 Related Work
+2.1 Shapley Value
+The Shapley value (SV), initially introduced by Shapley [7], provides a principled framework for fair
+payoff allocation among players in cooperative games. Building upon this theoretical foundation, SV
+has been adopted across a variety of domains over the decades. [10] extended SV into probabilistic set-
+tings, while [11] explored interaction indices among players. In data-driven fields, SV has increasingly
+been leveraged for model interpretability and data valuation. [3] popularized feature-level explanations
+via SHAP, [12] introduced Data Shapley to quantify the contribution of individual training examples.
+To address the exponential complexity of SV computation, several works have proposed approximation
+algorithms [13, 8], i.e., [14] approximate data SV in one training run. Recent comprehensive surveys,
+such as [15], consolidate SV’s applications throughout the entire data analytics lifecycle, identifying
+major challenges related to efficiency, approximation, privacy, and interpretability. Beyond data and
+feature levels, SV has also been applied at the model level. Some works utilize Shapley value to explain
+the information flow mechanisms inside neural networks [13, 16], while others investigate model-level
+interactions, for example in federated learning [17] and in traditional machine learning models such as
+random forests [18, 19]. However, despite these advances, existing studies predominantly focus on ap-
+plying SV at the data sample or feature level, or at the model level for inter-model comparisons. Due to
+the intrinsic combinatorial explosion, only few prior work has attempted to extend Shapley Value to
+the level of neural network internals [20, 21], aiming to compute cooperative game values for neurons.
+Nevertheless, these works rely on a multi-armed bandit and Monte Carlo approximation with signif-
+icant computational overhead, and the random permutation of neurons can harm model performance,
+introducing estimation bias. This gap motivates our exploration of neuron-level Shapley analytics.
+2.2 Parameter Importance Quantification in Deep Learning
+In recent years, with the growing interest in understanding the internal mechanisms of neuron networks,
+Parameter Importance Quantification [22, 23, 5] has become a crucial research direction. Analo-
+gous to the functional partitioning observed in the human cortex [24, 25, 26, 27]—where different
+regions are responsible for different cognitive tasks—LLMs may also develop “functional partitions”
+during training, with certain structural units (e.g., attention heads [28, 29, 30], feed-forward networks
+(FFNs) [31, 32, 33], individual neurons [34, 35, 36, 37, 5, 38]) specializing in specific tasks or storing
+particular knowledge. Parameter importance quantification typically involves clarifying the target
+capabilities (e.g., robustness [35], knowledge storage [29, 34]), preparing appropriate probing datasets,
+and determining the granularity of analysis (e.g., attention head [39, 29], neuron [37, 40], or layer [31]).
+Existing localization methods can be broadly categorized into two groups: ❶ methods with forward
+signals, which locate functional units based on activation statistics (e.g., LAPE [37], Locate-then-
+unlearn [40]), activation patching (e.g., Function Vector [39], FVG [41]), or integrated gradients [42];
+❷ and methods involving backward signals, which either trace gradient trajectories (e.g., Recurrent-
+KIF [43], TaSL [35], OBS [5], OBD [38], GPTQ [4], DFAMS [44], LightGNTK [45]) or combine
+forward and backward propagation signals (e.g., Parenting [36]) to dynamically discover functional
+modules. However, these works only consider the intrinsic importance of parameter units for
+specific tasks, while the utility of the huge cooperative game between parameters is ignored.
+There is a conceptually related framework dubbed Component Attribution via Regression (COAR) [46].
+We would like to highlight the differences: While both MODEL SHAPLEY and COAR tackle
+the challenge of parameter synergy, they are motivated by different goals, parameter importance
+quantification for MODEL SHAPLEY versus model editing for COAR. Besides, two frameworks
+employ different technical means. COAR learns a surrogate linear model, capturing interactions
+without second-order curvature. Whereas MODEL SHAPLEY directly derives a closed-form
+approximation of the Shapley value from the model’s loss landscape.

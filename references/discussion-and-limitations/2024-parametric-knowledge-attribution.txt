@@ -1,0 +1,44 @@
+Source: 2024-parametric-knowledge-attribution.pdf
+Paper: Revealing the Parametric Knowledge of Language Models: A Unified Framework for Attribution Methods
+Venue: ACL 2024
+Category: discussion-and-limitations
+Sections: Limitations
+================================================================================
+
+Limitations
+Our paper presents an investigation of the knowl-
+edge encoded by instance and neuron attribution
+methods. We perform our experiments using two
+instance attribution methods, one neuron attribu-
+tion method, three natural language understanding
+datasets for three different tasks, and three lan-
+guage models. While we aimed to make a repre-
+sentative selection, future work should investigate
+other natural language processing tasks not focused
+on language understanding, as well as more differ-
+ent language models, including very large ones,
+which we could not study due to computational
+restrictions. It is also worth noting that the bench-
+mark datasets we used consist of English text only,
+and we did not study domain adaptation or cross-
+lingual transfer scenarios.
+One of our core findings was that selecting (in
+the case of sufficiency) or occluding (for compre-
+hensiveness) knowledge neurons in the MLP layer
+(see §5.2) only tells half the story – models still per-
+form astonishingly well given only the one most
+important neuron. This means that, to truly un-
+derstand the parametric knowledge of LLMs, the
+interplay between the neurons in the MLP layer
+and the neurons in the attention heads should be
+studied.
+Lastly, we found that merely using attribution
+methods to identify instances to train on might not
+be a good strategy (see §5.3). This is due to the
+lack of diversity in the resulting training set (see
+§6.2). This naturally begs the question of what the
+purpose of instance and neuron attribution meth-
+ods then is. §6.3 suggests that the answer could be
+to identify dataset artifacts. However, these phe-
+nomena could still be studied in more depth for
+different downstream tasks.

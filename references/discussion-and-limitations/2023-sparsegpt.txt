@@ -1,0 +1,44 @@
+Source: 2023-sparsegpt.pdf
+Paper: SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot
+Venue: ICML 2023
+Category: discussion-and-limitations
+Sections: 6. Discussion
+================================================================================
+
+6. Discussion
+We have provided a new post-training pruning method
+called SparseGPT, specifically tailored to massive lan-
+guage models from the GPT family. Our results show for the
+first time that large-scale generative pretrained Transformer-
+family models can be compressed to high sparsity via weight
+pruning in one-shot, without any retraining, at low loss of
+accuracy, when measured both in terms of perplexity and
+zero-shot performance. Specifically, we have shown that
+the largest open-source GPT-family models (e.g. OPT-175B
+and BLOOM-176B) can reach 50-60% sparsity, dropping
+more than 100B weights, with low accuracy fluctuations.
+In terms of limitations, we focus primarily on uniform per-
+layer sparsity but non-uniform distributions are a promising
+topic for future work. Further, SparseGPT is currently not
+quite as accurate on smaller and medium sized variants as
+on the very largest ones. We think this may be addressable
+through careful partial or full finetuning, which is starting
+to become feasible at the scale of such models up to a few
+billion parameters. Finally, while we study the sparsification
+of pretrained foundation models in this work, we think in-
+vestigating how additional post-pretraining techniques like
+instruction tuning or reinforcement learning with human
+feedback interact with compressibility will also be an im-
+portant future research area.
+Overall, our work shows that the high degree of parametriza-
+tion of massive GPT models allows pruning to directly iden-
+tify sparse accurate models in the “close neighborhood” of
+the dense model, without gradient information. Remark-
+ably, the output of such sparse models correlates extremely
+closely with that of the dense model. We also show that
+larger models are easier to sparsify: at a fixed sparsity level,
+the relative accuracy drop for the larger sparse models nar-
+rows as we increase model size, to the point where inducing
+50% sparsity results in practically no accuracy decrease on
+the largest models, which should be seen as very encourag-
+ing for future work on compressing such massive models.

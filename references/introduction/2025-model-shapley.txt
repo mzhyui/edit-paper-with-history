@@ -1,0 +1,47 @@
+Source: 2025-model-shapley.pdf
+Paper: Model Shapley: Find Your Ideal Parameter Player via One Gradient Backpropagation
+Venue: NeurIPS 2025
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Many of today’s most powerful deep neural networks contain hundreds of millions or even billions
+of parameters, but not all parameters are created equal. From the perspective of parallel distributed
+processing (PDP) [1], the emergent behavior of a network arises from collective interactions among
+numerous parameters, each of which may appear individually unimportant but becomes crucial in
+synergy with others. Identifying precisely which weights drive performance is therefore essential
+for tasks such as knowledge injection [2], interpretability [3], and model compression [4]. While
+heuristic approaches like weight magnitude [5] or first-order sensitivity [6] provide rough estimates of
+parameter importance, they often neglect the synergy among parameters—i.e., a weight might appear
+“unimportant” on its own yet become critical when combined with certain others [6].
+To address this shortcoming, we introduce Model Shapley: a cooperative game-theoretic framework
+for quantifying each parameter’s contribution in a way that naturally accounts for interactions. Specif-
+ically, we treat each parameter as a “player” in a game and measure its Shapley value [7]—the average
+marginal improvement it delivers over all possible subsets of other parameters. The Shapley value is
+known for satisfying desirable fairness axioms, but computing it exactly requires evaluating an expo-
+nential number of parameter subsets [8]. This has historically limited its use for parameter attribution.
+MODEL SHAPLEY overcomes this barrier through a second-order, closed-form approximation
+that exploits local curvature of the loss (via the Hessian or Fisher information). With a single
+forward–backward pass and a blockwise Fisher-based Hessian approximation [9], we estimate every
+parameter’s Shapley value at scale. Further, we introduce a Monte Carlo incremental scheme that
+updates these importance scores online, accommodating large datasets or streaming scenarios without
+repeatedly retraining or pruning.
+We demonstrate in extensive experiments that MODEL SHAPLEY significantly outperforms standard
+heuristics in three key applications:
+• Knowledge Injection. By protecting or regularizing high-Shapley parameters, we reduce
+catastrophic forgetting [2], since these weights carry more critical knowledge from previous tasks.
+• Interpretability. Our framework supplies parameter-level attribution, revealing how specific
+weights or neurons most heavily influence the network’s outputs, complementing traditional
+input-based explanations [3].
+• Quantization/Compression. Shapley-aware importance scores guide pruning or mixed-precision
+quantization [4] more effectively than magnitude or naive second-order methods, preserving
+accuracy even under aggressive compression.
+Contributions. (1) We formulate the parameter-importance problem using the Shapley value, offering
+a principled way to capture cross-parameter interactions—aligning with the PDP view that cooperative
+effects among parameters are central to network function. (2) We derive a second-order, closed-form
+approximation (and an incremental extension) for computing these values in a single pass, scalable
+to modern architectures. (3) We thoroughly validate MODEL SHAPLEY on knowledge injection,
+interpretability, and compression, demonstrating its superior performance compared to simpler
+heuristics. Overall, this game-theoretic lens provides a fresh perspective on how to analyze and
+optimize deep neural networks at the parameter level.

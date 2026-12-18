@@ -4,7 +4,7 @@
 - Started at: `<YYYY-MM-DDTHH:MM:SS+HH:MM>`
 - Completed at: `<YYYY-MM-DDTHH:MM:SS+HH:MM>`
 - Editing objective: `<concise objective>`
-- Writing style: `<none | security venue style | ABC structure | both>`; user-supplied structure file: `<path or not applicable>`
+- Writing style: `<none or all confirmed options among empirical ML style, security venue style and ABC structure>`; user-supplied structure file: `<path or not applicable>`
 - Read-only evidence sources: `<code repository or result files, or none>`
 - History record: `editing_history/<timestamp>--<scope>.md`
 

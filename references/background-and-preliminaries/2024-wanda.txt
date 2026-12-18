@@ -1,0 +1,22 @@
+Source: 2024-wanda.pdf
+Paper: A Simple and Effective Pruning Approach for Large Language Models
+Venue: ICLR 2024
+Category: background-and-preliminaries
+Sections: 2 Preliminaries
+================================================================================
+
+2 PRELIMINARIES
+Magnitude Pruning (Han et al., 2015) is a standard pruning technique to induce sparsity in neural
+networks. It removes individual weights based on their magnitudes, where weights with magnitudes
+below a certain threshold are removed. In practice, this threshold is typically determined by comparing
+weights locally within each layer or globally across the whole network. Despite its simplicity,
+magnitude pruning has been used to find extremely sparse networks (Frankle & Michael, 2019) and
+now stands out as a strong baseline approach (Blalock et al., 2020) for neural network sparsification.
+Emergent Large Magnitude Features have been observed in Transformer-based large language
+models. Dettmers et al. (2022) discover that once LLMs reach a certain scale (in practice, around
+6B parameters), a small set of hidden state features emerges with significantly larger magnitudes
+than the remaining ones. These outlier features exhibit several intriguing characteristics. First, they
+have very large magnitudes, about 100 times larger than typical hidden state values. Second, they are
+usually sparse and exist in certain feature dimensions. Finally, these outlier features are essential for
+the predictive capability of LLMs: zeroing out these features at inference time results in significant
+degradation of language modeling performance.

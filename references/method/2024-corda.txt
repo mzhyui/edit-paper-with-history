@@ -1,0 +1,176 @@
+Source: 2024-corda.pdf
+Paper: CorDA: Context-Oriented Decomposition Adaptation of Large Language Models for Task-Aware Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2024
+Category: method
+Sections: 3 Method
+================================================================================
+
+3 Method
+We review the LoRA method in Sec. 3.1. We develop our context-oriented decomposition in Sec. 3.2,
+which provides the basis of our knowledge-preserved adaptation and instruction-previewed adaptation
+introduced in Sec. 3.3 and Sec. 3.4, respectively.
+3.1 Preliminaries on Low-Rank Adaptation
+LoRA suggests that the weight change in LLM fine-tuning presents a low rank structure, and thus
+proposes to use the product of two low rank matrices to learn the weight change with the pre-trained
+weights frozen during fine-tuning [21]. Given the pre-trained weight W ∈ Rdout×din
+from an LLM,
+the weight after fine-tuning can be formulated as:
+W∗
+= W + ∆W = W + BA, (1)
+where W∗
+is the weight after fine-tuning, ∆W is the weight change, and BA is the low rank
+decomposition of ∆W into two smaller matrices B ∈ Rdout×r
+and A ∈ Rr×din
+with an intrinsic
+rank of r ≪ min (dout, din). In this way, the number of learnable parameters can be largely reduced
+by freezing the pre-trained weight W and only fine-tuning the matrices B and A. LoRA adopts
+the Kaiming initialization [18] to randomly initialize A, and B is initialized as an all-0 matrix such
+that ∆W = 0 at the start of training to circumvent a deviation from the pre-trained model. After
+fine-tuning, the learnable adapter BA can be merged into the pre-trained weight W without changing
+the original model architecture and introducing extra inference burden.
+Despite the success of LoRA-based methods, when building the learnable adapter, existing studies
+widely ignore the data context from the target ability that users are particularly concerned with.
+3.2 Context-Oriented Decomposition
+Pre-trained large language models are endowed with multi-faced abilities, such as answering the
+question regarding world knowledge, common sense reasoning, and instruction following. When
+different kinds of input messages are fed into an LLM, e.g., a question in some domain and a query
+to solve a math problem, even though they are processed by the same pre-trained weights, different
+abilities are triggered. The covariance matrix of each layer’s activation will exhibit different outlier
+patterns as they are responsive to the task triggered to highlight different aspects of the pre-trained
+weight. Therefore, the covariance matrix is able to capture task context. Inspired by this insight, we
+leverage the covariance matrix inside LLM to build adapters catering to a certain ability.
+The process of our context-oriented decomposition is shown in Figure 1. First, we randomly collect
+some samples from the training data of some task with interest, e.g., question answering or Math,
+and feed these samples into the LLM used to fine-tune. Denote X ∈ Rdin×BL
+as the input activation
+of a linear layer where din is the input dimension, B is the number of samples we collect, and L
+represents the sequence length. We have the covariance matrix C = XXT
+∈ Rdin×din
+. We then
+perform singular value decomposition for the weight multiplied by the covariance matrix as:
+SVD(WC) = UΣV T
+=
+R
+X
+i=1
+σiuivT
+i , (2)
+where W ∈ Rdout×din
+is the weight of this linear layer, U ∈ Rdout×dout
+and V ∈ Rdin×din
+are
+orthogonal matrices containing singular vectors ui ∈ Rdout
+and vi ∈ Rdin
+, Σ ∈ Rdout×din
+is a
+diagonal matrix with singular values σi on its diagonal arranged in descending order, and R is the
+rank (the number of non-zero singular values) of WC, i.e., R ≤ min{dout, din}.
+To not change the inference result at the initialization of fine-tuning, we reconstruct W by:
+Ŵ = SVD(WC)C−1
+= UΣ(V T
+C−1
+) =
+R
+X
+i=1
+σiuiv̂T
+i , (3)
+where C−1
+denotes the inverse of C, and v̂T
+i is the i-th row vector of V T
+C−1
+. In case the covariance
+matrix C is not invertible, we adopt a strategy to dynamically add positive values on the diagonal
+elements of C to ensure invertible. Concretely, we multiply a positive coefficient with the average
+value of the diagonal elements of C, and add it on the diagonal. Then we calculate the ℓ2 distance
+between CC−1
+and an identity matrix. If it is higher than a threshold, we double the coefficient and
+perform this step again, until the distance reaches below the threshold.
+After our context-oriented decomposition, the first several components of ui and v̂i with the largest
+singular values σi depict the dominant characteristics of the task associated with C. We can decide
+either to maintain these key components to not sacrifice the corresponding ability, or to adapt them
+for better performance on the task, which leads to our two implementation modes in the following
+two subsections, respectively.
+3.3 Mode 1: Knowledge-Preserved Adaptation
+We introduce knowledge-preserved adaptation that enables to learn new tasks while maintaining
+world knowledge. In this mode, we use the question data from question-answering training data, such
+as TriviaQA [23] and Natural Questions [27, 29], to obtain the covariance matrices whose pattern
+corresponds to the knowledge retrieving ability of the LLM. When fine-tuning on a new task, as
+shown in Figure 1, we use the last r components with the smallest r singular values in Eq. (3) to
+build learnable adapters as:
+W′
+= W − BA, B = U[:,−r:]
+√
+Σ[−r:], A =
+√
+Σ[−r:](V T
+C−1
+)[−r:,:], (4)
+where B ∈ Rdout×r
+and A ∈ Rr×din
+are the initialized matrices in the learnable adapter, BA =
+PR
+i=R−r+1 σiuiv̂T
+i corresponds to the last r components in Eq. (3),
+√
+Σ[−r:] is a diagonal matrix
+with the squared root of the smallest r singular values on the diagonal, and W′
+corresponding to
+the first R − r components in Eq. (3) is frozen during fine-tuning. We have W′
+as the difference
+between W and BA instead of summing the first R − r components to avoid the numerical error
+between Ŵ and W introduced by the decomposition and inversion operations. After fine-tuning, the
+learned matrices B∗
+and A∗
+can be merged into W′
+as W∗
+= W′
++ B∗
+A∗
+. This mode is featured
+by preserving world knowledge as the knowledge retrieving ability captured by the principal R − r
+components is frozen. It is also more effective than a zero-initialized adapter in learning new abilities
+as verified by our experiments.
+3.4 Mode 2: Instruction-Previewed Adaptation
+In the circumstance that pursuing a higher performance on the fine-tuning task is the priority, our
+instruction-previewed adaptation will be favorable. In this mode, we collect instruction and response
+from the training data used for fine-tuning, e.g. the query to solve a math problem and its answer
+shown in Figure 1 as an example. The prompts are fed into the LLM to produce the covariance
+matrices whose pattern is associated with the task to learn. We use the first r components with the
+largest r singular values in Eq. (3) to build learnable adapters as:
+W′
+= W − BA, B = U[:,:r]
+√
+Σ[:r], A =
+√
+Σ[:r](V T
+C−1
+)[:r,:], (5)
+where B and A are the initialized matrices in the learnable adapter, BA =
+Pr
+i=1 σiuiv̂T
+i corresponds
+to the first r components in Eq. (3),
+√
+Σ[:r] is the squared root of the largest r singular values in a
+diagonal matrix. Similar to knowledge-preserved adaptation, W′
+containing the remaining R − r
+components is frozen during fine-tuning. This mode enables the initialized adapters to pre-capture
+the main characteristics of the fine-tuning task, leading to stronger performance after training. A
+recently proposed method [47] also performs SVD and uses the first r components to initialize an
+adapter for fine-tuning. However, their decomposition is agnostic with respect to any data context.
+Our adapter capturing the task context in advance can well accommodate the new ability and lead to
+better fine-tuning performances in our experiments.
+
+---
+
+Figure 1: An overall illustration of our proposed method. We perform singular value decomposition
+oriented by the covariance matrix to aggregate task context into the principal components (up), which
+are frozen for maintaining world knowledge (down left) or utilized to initialize the learnable adapter
+for better fine-tuning performance (down right). The dark-colored adapter refers to the components
+with the largest r singular values, while the light one is composed of the smallest r components.
+
+Figure 2: Perplexity (lower is better) on (a) Wikitext-2 and (b) Penn TreeBank (PTB) after decompos-
+ing the LLaMA-2-7B weights and reconstruction discarding the smallest r singular values and their
+singular vectors. We compare our context-oriented decomposition (CO-SVD) with plain SVD and
+ASVD. The perplexity of plain SVD on PTB at r = 1024 is 763.4, which is out of the shown range.

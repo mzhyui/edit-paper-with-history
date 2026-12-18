@@ -1,0 +1,106 @@
+Source: 2025-alphaedit.pdf
+Paper: AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models
+Venue: ICLR 2025
+Category: background-and-preliminaries
+Sections: 2 Preliminary
+================================================================================
+
+2 PRELIMINARY
+2.1 AUTOREGRESSIVE LANGUAGE MODEL
+An autoregressive large language model (LLM) predicts the next token x in a sequence based on the
+preceding tokens. Specifically, the hidden state of x at layer l within the model, denoted as hl
+, can
+be calculated as:
+hl
+= hl−1
++ al
++ ml
+, ml
+= W l
+out σ(W l
+in γ(hl−1
++ al
+) ), (1)
+where al
+and ml
+represent the outputs of the attention block and the feed-forward network (FFN)
+layer, respectively; W l
+in and W l
+out are the weight matrices of the FFN layers; σ is the non-linear
+activation function, and γ denotes the layer normalization. Following Meng et al. (2022), we express
+the attention and FFN modules in parallel here.
+It is worth noting that W l
+out within FFN layers is often interpreted as a linear associative memory,
+functioning as key-value storage for information retrieval (Geva et al., 2021). Specifically, if the
+knowledge stored in LLMs is formalized as (s, r, o) — representing subject s, relation r, and object
+o (e.g., s = “The latest Olympic Game”, r = “was held in”, o = “Paris”) — W l
+out associates a set
+of input keys k encoding (s, r) with corresponding values v encoding (o). That is,
+ml
+|{z}
+v
+= W l
+out σ(W l
+in γ(hl−1
++ al
+) )
+| {z }
+k
+.
+(2)
+This interpretation has inspired most model editing methods to modify the FFN layers for knowledge
+updates (Hase et al., 2023; Li et al., 2024a; Hu et al., 2024). For simplicity, we use W to refer to
+W l
+out in the following sections.
+2.2 MODEL EDITING IN LLMS
+Model editing aims to update knowledge stored in LLMs through a single edit or multiple edits (i.e.,
+sequential editing). Each edit modifies the model parameters W by adding a perturbation ∆ in
+locate-then-edit paradigm. Specifically, suppose each edit needs to update u pieces of knowledge
+in the form of (s, r, o). The perturbed W is expected to associate u new k-v pairs, where k and
+v encode (s, r) and (o) of the new knowledge, respectively. Let W ∈ Rd1×d0
+, where d0 and d1
+represent the dimensions of the FFN’s intermediate and output layers. Then, we can stack these keys
+and values into matrices following:
+K1 = [k1 |k2| . . . | ku] ∈ Rd0×u
+, V1 = [v1 |v2| . . . | vu] ∈ Rd1×u
+, (3)
+where the subscripts of k and v represent the index of the to-be-updated knowledge. Based on these,
+the objective can be expressed as:
+∆ = arg min
+˜
+∆
+(W + ˜
+∆)K1 − V1
+2
+, (4)
+where ∥·∥
+2
+denotes the sum of the squared elements in the matrix.
+Additionally, let K0 and V0 represent the matrices formed by stacking the k and v of the preserved
+knowledge. Current methods (Meng et al., 2023; Gu et al., 2024) typically incorporate the error
+involving K0 and V0 to preserve it, as follows:
+∆ = arg min
+˜
+∆
+( (W + ˜
+∆)K1 − V1
+2
++ (W + ˜
+∆)K0 − V0
+2
+). (5)
+Since K0 and V0 encode the preserved knowledge in LLMs, we have W K0 = V0 (cf. Eqn. 2).
+Thus, by applying the normal equation (Lang, 2012), if the closed-form solution of Eqn. 5 exists, it
+can be written as:
+∆ = (V1 − W K1) KT
+1 K0KT
+0 + K1KT
+1
+⟦glyph⟧−1
+. (6)
+Although K0 is difficult to obtain directly since we hardly have access to the LLM’s full extent of
+knowledge, it can be estimated using abundant text input (Meng et al., 2023). In practical applications,
+100, 000 (s, r, o) triplets from Wikipedia are typically randomly selected to encode K0 (Meng et al.,
+2023), making K0 a high-dimensional matrix with 100, 000 columns (i.e., K0 ∈ Rd0×100,000
+). See
+Appendix B.1 for detailed implementation steps.

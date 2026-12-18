@@ -1,0 +1,55 @@
+Source: 2023-adalora.pdf
+Paper: AdaLoRA: Adaptive Budget Allocation for Parameter-Efficient Fine-Tuning
+Venue: ICLR 2023
+Category: background-and-preliminaries
+Sections: 2 Background
+================================================================================
+
+2 BACKGROUND
+Transformer-based Models. A typical transformer model consists of L stacked blocks, where each
+block contains two submodules: a multi-head attention (MHA) and a fully connected FFN. Given the
+input sequence X ∈ Rn×d
+, MHA performs the attention function in parallel h heads:
+MHA (X) = Concat(head1, ..., headh)Wo, headi = Softmax
+⟦glyph⟧
+XWqi (XWki )⊤
+/
+p
+dh
+⟦glyph⟧
+XWvi ,
+where Wo ∈ Rd×d
+is an output projection and Wqi
+, Wki
+, Wvi
+∈ Rd×dh
+are query, key and value
+projections of head i. dh is typically set to d/h. The other important module is a FFN which consists
+of two linear transformations with a ReLU activation in between: FFN(X) = ReLU(XWf1
++
+b1)Wf2
++ b2, where Wf1
+∈ Rd×dm
+and Wf2
+∈ Rdm×d
+. Finally, a residual connection is used
+followed by a layer normalization (Ba et al., 2016).
+Low Rank Adaptation. LoRA (Hu et al., 2022) models the incremental update of the pre-trained
+weights by the product of two small matrices. For h = W(0)
+x, the modified forward pass is:
+h = W(0)
+x + ∆x = W(0)
+x + BAx, (2)
+where W(0)
+, ∆ ∈ Rd1×d2
+, A ∈ Rr×d2
+and B ∈ Rd1×r
+with r ≪ {d1, d2}. A typically adopts a
+random Gaussion initialization while B is initialized with zero to have ∆ = 0 at the beginning of
+training. We further denote Ai∗ as the i-th row of A, B∗i as the i-th column of B, and Gi = {Ai∗, B∗i}
+as the i-th doublet. Hu et al. (2022) only apply LoRA to query and value projections (i.e, Wq and
+Wv) in the MHAs. He et al. (2022) extend it to weight matrices of FFNs (i.e, Wf1
+and Wf2
+), leading
+to the performance improvement . Meanwhile, they propose a unified view of various efficient tuning
+methods including adapter tuning, prefix tuning and LoRA.

@@ -1,0 +1,43 @@
+Source: 2025-svd-llm.pdf
+Paper: SVD-LLM: Truncation-Aware Singular Value Decomposition for Large Language Model Compression
+Venue: ICLR 2025
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 RELATED WORK
+Large Language Model Compression: LLMs in general contain billion-scale parameters. Applying
+conventional model compression methods for LLMs is unfeasible as they necessitate resource-
+intensive retraining. Given that, post-training methods that avoid retraining in the compression process
+have been proposed. In general, these methods can be grouped into four categories: unstructured
+pruning, structured pruning, quantization, and low-rank approximation. Specifically, unstructured
+pruning methods (Frantar and Alistarh, 2023) set the individual weights of an LLM to zero without
+changing its shape. However, irregular sparsification of unstructured pruning is difficult to achieve
+the desired speedup or memory saving. Unlike unstructured pruning, structured pruning methods (Ma
+et al., 2023; Ashkboos et al., 2024; Zhong et al., 2024) remove entire channels or other structured
+components from LLMs, making them easier to implement on hardware. One notable contribution is
+LLM-Pruner (Ma et al., 2023), which groups weight matrices based on their dependency and assigns
+the pruning ratio to each group based on the estimated importance. Quantization methods (Lin et al.,
+2024) compress models by reducing the precision of weight matrices of the LLM. However, similar to
+unstructured pruning, quantization is also difficult to achieve the desired inference speedup due to the
+lack of hardware support and efficient kernels for low-precision computation (Lin et al., 2024). Recent
+studies including PB-LLM (Yuan et al., 2024) and BiLLM (Huang et al., 2024) push the frontier to
+1-bit quantization. Nevertheless, these approaches often lead to severe accuracy degradation.
+SVD for Language Model Compression: Singular Value Decomposition (SVD) is a widely used
+low-rank approximation technique to reduce matrix size by approximating a matrix with two smaller
+low-ranking matrices (Golub et al., 1987). Given that, SVD is commonly used for model compression.
+For instance, DRONE (Chen et al., 2021) achieves optimal SVD compression for small language
+models such as BERT. However, during SVD compression, DRONE caches all the input activations,
+making it challenging for LLM compression due to excessive memory usage. For LLMs, directly
+applying SVD on the weight matrix without considering the importance of the weights leads to a
+large compression loss. To address this issue, Hsu et al. (2022) propose FWSVD, which introduces
+Fisher information to weigh the importance of parameters. However, FWSVD requires a complex
+gradient calculation that demands substantial computing and memory resources for LLM compression.
+Another issue of directly applying SVD is that the distribution of activation can affect the compression
+loss. To address it, Yuan et al. (2023) propose ASVD, which scales the weight matrix by a diagonal
+matrix that normalizes the impact of input channels on the weights. However, both FWSVD and
+ASVD do not establish a direct relationship between singular values and compression loss. As a
+consequence, truncating the smaller singular values may lead to higher compression loss. Moreover,
+as compression ratio increases, it becomes necessary to update the compressed weights for accuracy
+recovery. However, both FWSVD and ASVD do not take it into consideration, and thus incur severe
+accuracy degradation under high compression ratios.

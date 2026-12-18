@@ -1,0 +1,17 @@
+Source: 2024-svft.pdf
+Paper: SVFT: Parameter-Efficient Fine-Tuning with Singular Vectors
+Venue: NeurIPS 2024
+Category: discussion-and-limitations
+Sections: 6 Discussion
+================================================================================
+
+6 Discussion
+Limitations. Despite significantly reducing learnable parameters and boosting performance, SVFT
+incurs some additional GPU memory usage. Unlike LoRA, SVFT necessitates computing the SVD
+and storing both left and right singular vectors. While memory consumption remains comparable
+to or lower than DoRA and BOFT, it’s roughly 1.2× that of LoRA. However, similar to the scaling
+explored in [34], memory usage should amortize with the increasing scale of adaptation tasks. In
+future work we will explore quantization and other techniques to address memory concerns.
+Broader Impact. Our work enables easier personalization of foundational models, which can have
+both positive and negative societal impacts. Since our method provides computational efficiency
+(smaller parameter footprint), it will be less expensive to enable personalization.

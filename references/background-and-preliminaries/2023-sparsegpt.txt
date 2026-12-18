@@ -1,0 +1,95 @@
+Source: 2023-sparsegpt.pdf
+Paper: SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot
+Venue: ICML 2023
+Category: background-and-preliminaries
+Sections: 2. Background
+================================================================================
+
+2. Background
+Post-Training Pruning is a practical scenario where we
+are given a well-optimized model θ⋆
+, together with some
+calibration data, and must obtain a compressed (e.g., sparse
+and/or quantized) version of θ⋆
+. Originally popularized in
+the context of quantization (Hubara et al., 2021b; Nagel
+et al., 2020; Li et al., 2021), this setting has also recently
+been successfully extended to pruning (Hubara et al., 2021a;
+Frantar et al., 2022b; Kwon et al., 2022).
+Layer-Wise Pruning. Post-training compression is usually
+done by splitting the full-model compression problem into
+layer-wise subproblems, whose solution quality is measured
+in terms of the ℓ2-error between the output, for given inputs
+Xℓ, of the uncompressed layer with weights Wℓ and that
+of the compressed one. Specifically, for pruning, (Hubara
+et al., 2021a) posed this problem as that of finding, for each
+layer ℓ, a sparsity mask1
+Mℓ with a certain target density,
+and possibly updated weights c
+Wℓ such that
+argminmask Mℓ,c
+Wℓ
+||WℓXℓ − (Mℓ ⊙ c
+Wℓ)Xℓ||2
+2. (1)
+The overall compressed model is then obtained by “stitching
+together” the individually compressed layers.
+Mask Selection & Weight Reconstruction. A key aspect
+of the layer-wise pruning problem in (1) is that both the
+mask Mℓ as well as the remaining weights c
+Wℓ are opti-
+mized jointly, which makes this problem NP-hard (Blumen-
+sath & Davies, 2008). Thus, exactly solving it for larger
+layers is unrealistic, leading all existing methods to resort
+to approximations.
+A particularly popular approach is to separate the problem
+into mask selection and weight reconstruction (He et al.,
+2018; Kwon et al., 2022; Hubara et al., 2021a). Concretely,
+this means to first choose a pruning mask M according to
+some saliency criterion, like the weight magnitude (Zhu &
+Gupta, 2017), and then optimize the remaining unpruned
+weights while keeping the mask unchanged. Importantly,
+once the mask is fixed, (1) turns into a linear squared error
+problem that is easily optimized.
+Existing Solvers. Early work (Kingdon, 1997) applied iter-
+ated linear regression to small networks. More recently, the
+AdaPrune approach (Hubara et al., 2021a) has shown good
+results for this problem on modern models via magnitude-
+based weight selection, followed by applying SGD steps
+to reconstruct the remaining weights. Follow-up works
+demonstrate that pruning accuracy can be further improved
+by removing the strict separation between mask selection
+and weight reconstruction. Iterative AdaPrune (Frantar &
+Alistarh, 2022) performs pruning in gradual steps with re-
+optimization in between and OBC (Frantar et al., 2022b)
+introduces a greedy solver which removes weights one-at-a-
+time, fully reconstructing the remaining weights after each
+iteration, via efficient closed-form equations.
+Difficulty of Scaling to 100+ Billion Parameters. Prior
+post-training techniques have all been designed to accurately
+compress models up to a few hundred million parameters
+with several minutes to a few hours of compute. However,
+our goal here is to sparsify models up to 1000× larger.
+Even AdaPrune, the method optimized for an ideal
+speed/accuracy trade-off, takes a few hours to sparsify mod-
+els with just 1.3 billion parameters (see also Section 4),
+scaling linearly to several hundred hours (a few weeks) for
+175B Transformers. More accurate approaches are at least
+several times more expensive (Frantar & Alistarh, 2022)
+than AdaPrune or even exhibit worse than linear scaling
+(Frantar et al., 2022b). This suggests that scaling up ex-
+isting accurate post-training techniques to extremely large
+models is a challenging endeavor. Hence, we propose a new
+layer-wise solver SparseGPT, based on careful approxi-
+mations to closed form equations, which easily scales to
+giant models, both in terms of runtime as well as accuracy.
+
+---
+
+1
+Throughout the paper, by sparsity mask for a given tensor we
+mean a binary tensor of the same dimensions, with 0 at the indices
+of the sparsified entries, and 1 at the other indices.
+
+Figure 3. Illustration of the row-Hessian challenge: rows are spar-
+sified independently, pruned weights are in white.

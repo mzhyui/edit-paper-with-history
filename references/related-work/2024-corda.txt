@@ -1,0 +1,38 @@
+Source: 2024-corda.pdf
+Paper: CorDA: Context-Oriented Decomposition Adaptation of Large Language Models for Task-Aware Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2024
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 Related Work
+Parameter-Efficient Fine-Tuning. Since large language models (LLMs) have tens and even hundreds
+of billions of parameters [1, 5], full-parameter fine-tuning will cause unbearable computation and
+memory cost [79, 67]. Parameter-efficient fine-tuning (PEFT) is developed to reduce resource
+consumption by only fine-tuning a small number of learnable parameters [12, 64]. Adapter-based
+methods introduce additional modules into LLMs and only fine-tune them during fine-tuning [20, 17,
+30, 45, 49, 24]. Another line of research appends extra soft prompts into the input or hidden layers
+and only train these learnable vectors [31, 37, 53, 84]. However, most of these methods change the
+model architecture or increase the inference burden. Based on the insight that the weight change
+after fine-tuning possesses a low rank structure [32, 2], low-rank adaptation (LoRA) [21] proposes
+to use two low-rank small matrices as the learnable adapter, without modifying model architecture
+or bringing inference cost after fine-tuning. LoRA has inspired a range of variants that employ
+adaptive low rank in different layers [78, 59, 75], explore the adapter design [42, 7, 50, 79], combine
+LoRA with pruning [77], quantization [10, 65, 38], and mixture-of-expert [41, 13], and introduce
+alternative way to initialize the adapter [47]. Nevertheless, existing PEFT methods rarely consider
+data context when building the learnable adapter. Data context has been proved to be instrumental in
+guiding quantization and compression [40, 73, 28]. In our study, we utilize data context for PEFT,
+building adapters based on context-oriented decomposition to better maintain world knowledge or
+accommodate new ability.
+Knowledge Forgetting. Deep learning models are prone to drastically forgetting the acquired
+knowledge when adapting to a new task, known as catastrophic forgetting [14, 54, 25, 52, 44, 70, 36].
+A series of methods has been proposed to mitigate this issue using knowledge distillation [39, 19, 33],
+rehearsal [56, 69], and dynamic architecture [66]. In the era of large models [62], however, world
+knowledge is acquired by pre-training on massive data, which could be intractable to re-use in
+fine-tuning [34, 35]. The huge model capacity also hinders the feasibility of knowledge distillation
+and dynamic architecture, especially in the case of continuous fine-tuning [16, 74, 57, 15, 22]. Some
+studies introduce extra LLaMA layers [61] or mixture of experts [13] with the pre-trained layers
+frozen to strike a balance between keeping world knowledge and learning new tasks. Alternative
+approaches adopt merging schemes to enable diverse abilities [76, 72, 83]. Different from these
+studies, our method enables to achieve world knowledge maintaining in the process of parameter-
+efficient fine-tuning, without changing model architecture or relying on a post-merging step.

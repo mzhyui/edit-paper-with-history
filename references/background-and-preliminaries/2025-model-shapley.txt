@@ -1,0 +1,45 @@
+Source: 2025-model-shapley.pdf
+Paper: Model Shapley: Find Your Ideal Parameter Player via One Gradient Backpropagation
+Venue: NeurIPS 2025
+Category: background-and-preliminaries
+Sections: 3 Background of Shapley
+================================================================================
+
+3 Background of Shapley
+The Shapley value [7, 47], originally developed in cooperative game theory [48], provides a principled
+approach to quantifying the marginal contribution of individual elements within a set. In this section,
+we introduce the notion of a utility function and formally define the Shapley value.
+Definition 1. (Utility Function) Let Θ:={θi}M
+i=1 be a finite set, where each element θi—such as
+a data point, a feature attribution, or a model parameter—is regarded as a player. A utility function
+U : 2Θ
+→ R assigns a real-valued score to each subset ΘS ⊆ Θ, representing the utility or value of
+that subset within the context of a given learning task.
+Definition 2. (Shapley Value) The Shapley value ϕθ(U) for an element θ∈Θ quantifies its average
+marginal contribution to the utility function, computed over all possible subsets of Θ that exclude
+θ. It is defined as:
+ϕθ(U):=
+1
+M
+M
+X
+k=1
+⟦glyph⟧
+M −1
+k−1
+⟦glyph⟧−1 X
+ΘS ⊆Θ\{θ}
+|ΘS |=k−1
+[U(ΘS ∪{θ})−U(ΘS)] (1)
+where M =|Θ| denotes the total number of elements. This value satisfies four desirable axioms that
+ensure fairness in attribution: ❶ the Null Player property, stating that if an element θ has no effect
+on any subset, i.e., U(ΘS ∪{θ}) = U(ΘS) for all ΘS, then ϕθ(U) = 0; ❷ the Symmetry property,
+which guarantees that if two elements contribute identically to all subsets, they receive equal value, i.e.,
+ϕθi
+(U)=ϕθj
+(U); ❸ the Linearity property, stating that the value respects linear combinations of utility
+functions, so that for any scalars α1,α2 ∈R, it holds that ϕθ(α1U1 +α2U2)=α1ϕθ(U1)+α2ϕθ(U2);
+and finally, ❹ the Efficiency property, which ensures that the total utility is fully distributed across
+all elements, i.e.,
+P
+θ∈Θϕθ(U)=U(Θ).

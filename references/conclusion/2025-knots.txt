@@ -1,0 +1,16 @@
+Source: 2025-knots.pdf
+Paper: Model Merging with SVD to Tie the Knots
+Venue: ICLR 2025
+Category: conclusion
+Sections: 6 Conclusion
+================================================================================
+
+6 CONCLUSION
+In this paper, we study merging LoRA models sharing the same pretrained checkpoint and finetuned
+on different tasks without additional finetuning. We find that prior work does not transfer well in
+this setting, and observe that this is due to parameter misalignment between LoRA models. We
+introduce KnOTS to tackle this problem by using the singular value decomposition (SVD) to map the
+parameters of each LoRA model into a shared representation space with aligned elements, over which
+prior work can be applied to merge the parameters. In addition, we introduce a novel benchmark
+designed to evaluate whether merged models can be general. Notably, KnOTS improves prior work
+by up to 4.3% across both vision and language settings, including our new setting.

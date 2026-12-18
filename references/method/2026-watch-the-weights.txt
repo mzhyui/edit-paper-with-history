@@ -1,0 +1,74 @@
+Source: 2026-watch-the-weights.pdf
+Paper: Watch the Weights: Unsupervised Monitoring and Control of Fine-Tuned LLMs
+Venue: ICLR 2026
+Category: method
+Sections: 3 WeightWatch: Analyzing weights rather than activations
+================================================================================
+
+3 WeightWatch : Analyzing weights rather than activations
+Activation-based approaches are limited by the data that we compute the activations on. Instead, we turn
+to the weights of the models, which are directly responsible for models’ behavior.
+We draw inspiration from prior literature that argues that the weight difference between the fine-tuned
+model and the base variant is structured and encodes useful information about the fine-tuning process. Jain
+et al. (2024) discovered that for safety finetuning, the activations changed the most along the top singular
+vectors of the weight differences. Ilharco et al. (2023) showed that the weight difference between the base
+and fine-tuned model could be utilized to amplify or suppress capabilities addressed during fine-tuning.
+This difference can even be translated across models: the behavioral differences introduced in instruction
+fine-tuning could be directly translated to another non-instruct model with the same architecture with
+such a manipulation (Cao et al., 2025). Our method WeightWatch goes one step further, re-purposing this
+broad insight for monitoring.
+We focus on linear layers W that operate directly on activations a to generate outputs of the form W a.
+The difference in the outputs between a fine-tuned and a base model can be written as
+Wpost · a − Wbase · a = ∆W · a, where ∆W = Wpost − Wbase. (1)
+Core intuition. We claim that the principal directions of the weight difference ∆W encode key capabilities
+introduced during fine-tuning. At inference, we estimate how strongly these behaviors are expressed by
+computing the cosine similarity between input activations and the singular vectors of ∆W . We maintain
+a range of “normal” similarities for each direction and flag inputs as anomalous if any token’s similarity
+falls outside this range, updating the range over time.
+More formally, let the Singular Value Decomposition (SVD) of ∆W be:
+∆W = UΣV T
+=
+X
+i
+uiσivT
+i .
+The left singular vectors, {ui}, form an orthonormal basis for the output space of the weight matrix. The
+{ui}’s corresponding to the largest singular values {σi}’s, correspond to the most prominent directions of
+changes introduced to the weights and consequently outputs.
+For transformers, we apply SVD to each layer’s output projection matrix of the attention block (Oproj) and
+the down-projection matrix of the MLP block (Wdown), as these are the linear layers that directly influence
+activations. As we consider the first singular vectors more prominent, we select a threshold k and extract
+the top k singular vectors from each, yielding 2kL vectors for an L-layer transformer. We call these vectors
+behavioral vectors.
+Equipped with these behavioral vectors, we can perform monitoring and steering as follows.
+(A) Monitoring. During inference, we maintain a streaming estimate of the “normal” activation range
+for each behavioral vector. We track the minimum and maximum cosine similarities observed between
+per-token latent activations and the direction vector. When processing new inputs, we compute the cosine
+similarity between each token’s activation and monitored directions. If the similarity falls outside the
+current normal range, the input is flagged as anomalous and the range is updated.
+(B) Steering. Beyond detection, we can use these behavioral vectors to directly intervene through steering.
+When an input is flagged as anomalous along a direction u
+(l)
+i , we can orthogonalize the activations against
+that component before passing them to the next layer:
+a
+(l)
+steered = a(l)
+− (a(l)
+· u
+(l)
+i )u
+(l)
+i .
+This guides the model’s subsequent generation back towards its baseline behavior.
+We provide a pseudocode of this process Algorithm 1 as well as more details of the implementation in
+Appendix B. For our main experiments, we empirically set k = 20 for each matrix, resulting in 40 directions
+per layer. The process is lightweight and relatively easy to implement.
+Remark 3.1. Suppose a total of t directions are monitored, the false positive rate after n − 1 samples collected
+from Dgen is bounded by 2t/n + O(1/n2) (see Appendix A for a proof). In other words, the false positive rate
+decreases linearly with the number of samples processed. We emperically confirm this in Appendix F.1.
+Remark 3.2. Our approach above applies SVD to the difference in weights from a base model. However,
+we could apply this the weights directly, hence doing away with the need for the base model entirely. In
+Appendix F.3 we experiment with this and find that the success varies greatly across models: perfect detection
+rate could be achieved for some models but near random for some other models. For consistency, we focus on
+the weight difference setup for the rest of the paper.

@@ -1,0 +1,377 @@
+Source: 2024-fourierft.pdf
+Paper: Parameter-Efficient Fine-Tuning with Discrete Fourier Transform
+Venue: ICML 2024
+Category: experiments
+Sections: 4. Experiments
+================================================================================
+
+4. Experiments
+In this section, we evaluate FourierFT in the domains of nat-
+ural language processing (NLP) and computer vision (CV).
+For NLP, we implement FourierFT for fine-tuning (1)
+RoBERTa (Base & Large) on natural language understand-
+ing (GLUE, (Wang et al., 2018)), (2) GPT-2 (Medium &
+Large) on natural language generation (E2E, (Novikova
+et al., 2017)) and (3) LLaMA-family models (7B & 13B) on
+instruction tuning. For CV, we apply FourierFT to fine-tune
+the (4) vision transformers (Base & Large) on image classi-
+fication. Finally, we conduct ablation studies to analyze the
+effect of frequency bias, the parameter scalability, and the
+expressiveness of the Fourier basis.
+Baselines. We compare our FourierFT method with pop-
+ular parameter-efficient fine-tuning (PEFT) methods. To
+ensure a comprehensive and fair comparison, we prioritize
+replicating the setups used in previous works and reusing
+their reported results. Involved baselines are:
+● Full Fine-tuning (FF) - During fine-tuning, the base
+model is initialized with pre-trained weights and biases, and
+all parameters will undergo gradient updates.
+● Bitfit (Zaken et al., 2021) - Only the bias vectors are fine-
+tuned while all other parameters are frozen.
+● Adapter tuning - This research line was first investigated
+by Houlsby et al. (2019), which proposes the AdapterH
+method. AdapterH
+inserts two-layer adapters between the
+self-attention and the FNN modules, followed by a sub-
+sequent residual connection. We compare it with three
+additional variants of it. AdapterL
+(Lin et al., 2020) is
+more parameter-efficient, with adapter layers applied only
+after the MLP modules and subsequent to a LayerNorm.
+AdapterP
+(Pfeiffer et al., 2020) implements the adapter lay-
+ers after the feed-forward layer. This design was chosen
+through a grid search including all settings related to the
+adapter’s position, number, ect. AdapterD
+(Rücklé et al.,
+2020) further enhances the parameter efficiency by dropping
+adapter layers that are not activated.
+● LoRA (Hu et al., 2021) - LoRA is the state-of-the-art
+method for PEFT. It parameterizes incremental weight up-
+dates using trainable low-rank matrices.
+● DyLoRA (Valipour et al., 2022) - This method trains dy-
+namic search-free LoRA models for the best rank choice.
+● AdaLoRA (Zhang et al., 2023) - This method proposes
+the SVD-based fine-tuning and prunes redundant singular
+values with the importance-aware rank allocation.
+4.1. Natural Language Understanding
+Models and Datasets. We evaluate our method on the
+GLUE benchmark (General Language Understanding Eval-
+uation (Wang et al., 2018)), which consists of a wide range
+of natural language understanding (NLU) tasks, includ-
+ing single-sentence classification tasks, similarity and para-
+phrase tasks and natural language inference tasks. We fine-
+tune the pre-trained RoBERTa Base and Large foundation
+models (Liu et al., 2019) for evaluation.
+Implementation Details. For both models, FourierFT is
+allowed to have 1000 out of 7682
+(RoBERTa Base) and
+10242
+(RoBERTa Large) trainable spectral coefficients in
+each layer, i.e., n = 1000. We randomly sample the spectral
+entries with no frequency bias, which is shared1
+across
+all 24 (Base) and 48 (Large) layers. For all 6 datasets in
+GLUE, we tune the hyperparameters of the learning rates
+and the scaling values. We follow the experimental setup
+applied in Hu et al. (2021), which involves fine-tuning only
+the query and value weights in each transformer block and
+fully fine-tuning the classification head. We provide the
+hyperparameters in Table 9 in Appendix.
+Results. Results are summarized in Table 2. Following Hu
+et al. (2021), Zhang et al. (2023) and Valipour et al. (2022),
+we specify the number of trainable parameters for the fine-
+tuned layers excluding the classification head. We report the
+median of 5 random seed results, where the best epoch is se-
+lected for each run. In general, FourierFT achieves better or
+on-par performance compared with baseline methods with
+significantly fewer trainable parameters. Notably, Fouri-
+erFT outperforms all baselines including fully fine-tuning
+the RoBERTa Base on CoLA and the RoBERTa Large on
+RTE. As mentioned in Section 3.2, the parameter count of
+LoRA is dependent on both the width and depth of models,
+resulting in a larger count growth (LoRA: 0.8M/0.3M ≈ 2.7;
+ours: 0.048M/0.024M = 2) compared to FourierFT. Nev-
+ertheless, FourierFT still performs comparably to LoRA,
+demonstrating the potential scalability of our method when
+facing even larger models.
+4.2. Natural Language Generation
+Models and Datasets. We evaluate the performance of
+FourierFT on the E2E natural language generation (NLG)
+task (Novikova et al., 2017). We fine-tune the GPT-2 (Rad-
+ford et al., 2019) Medium (354M) and Large (774M) models,
+which are both decoder-only and have 24 and 36 transformer
+blocks, respectively. The E2E benchmark contains roughly
+42,000 training, 4,600 validation and 4,600 test samples
+from the restaurant domain.
+Implementation Details. We report prior results for base-
+lines other than LoRA. For both LoRA and our method, we
+fine-tune the GPT-2 Medium and Large models with a linear
+learning rate scheduler for 5 epochs, where we tune the
+batch size and learning rate. We report the average results
+over 3 runs, where the last epoch is selected for each run.
+We provide the hyperparameters in Table 10 in Appendix.
+Results. We show the results in Table 3. We note that
+FourierFT can achieve the best performance on most metrics.
+More importantly, FourierFT only requires 13.7% and 9.4%
+of the parameter counts of LoRA, for the GPT-2 Medium
+and Large models respectively.
+4.3. Instruction Tuning
+Models and Datasets. Instruction tuning, as described in
+(Ouyang et al., 2022; Wei et al., 2021; Mishra et al., 2021),
+refers to the process of fine-tuning a language model on
+a collection of paired prompts and responses. We apply
+LoRA and FourierFT to fine-tune the LLaMA (Touvron
+et al., 2023a) and LLaMA2 (Touvron et al., 2023b) families.
+Specifically, we consider the LLaMA-7B, LLaMA-13B,
+LLaMA2-7B and LLaMA2-13B as base models, which
+are fine-tuned on the Alpaca dataset (Taori et al., 2023).
+Alpaca contains 51K instruction-following demonstrations
+generated from text-davinci-003 (GPT-3.5) (Wang
+et al., 2022). For evaluation, we use the fine-tuned models
+to generate responses for the pre-defined questions, which
+are from the MT-Bench (Zheng et al., 2023) and Vicuna
+Eval (Chiang et al., 2023). GPT-4 takes these answers as
+input and evaluates them with scores within 10.
+Implementation Details. For LoRA, we use r = 64 and
+apply two configurations: (1) updating all linear layers ex-
+cept the language modelling head (lm head); (2) updating
+only the WQ and WV matrices. For FourierFT, we only
+adopt the latter configuration with n = 1000. To ensure the
+feasibility of training on a single GPU, we deploy the quan-
+tization method in Dettmers et al. (2023) for fine-tuning.
+We train with both methods for only one epoch, and report
+the average scores of all answers. We provide the hyperpa-
+rameter setup in Table 11 in the Appendix.
+Results. The results are shown in Table 4. We find that
+the expressive power of the 13B model is much stronger
+than that of the 7B model, regardless of which fine-tuning
+method is used. Moreover, FourierFT closely matches or
+slightly exceeds LoRA’s performance with less than 0.2%
+of its parameters. We provide practical examples containing
+questions, answers and reviews in the Appendix D.
+4.4. Image Classification
+Models and Datasets. We evaluate our method on the
+image classification task. We adopt the Base and Large
+versions of the popular CV foundation model, Vision Trans-
+former (ViT) (Dosovitskiy et al., 2020). The ViTs are pre-
+trained on the ImageNet-21K dataset (Ridnik et al., 2021).
+The datasets for fine-tuning include OxfordPets (372
+), CI-
+FAR10 (10), DTD (47), EuroSAT (10) and RESISC45 (45)
+with small label spaces, as well as StanfordCars (196),
+FGVC (100) and CIFAR100 (100) with large label spaces.
+Detailed information is provided in Table 8 in the Appendix.
+Implementation Details. We include three baselines for
+evaluation: Full Fine-tuning (FF), Linear Probing (LP, fine-
+tuning the classification head only), and LoRA. For both
+LoRA and our method, only the query and value matrices
+of ViT are updated. We use r = 16 for LoRA and n =
+{3000,10000} for FourierFT. We tune the learning rates
+and weight decay for all methods, and set the maximum
+training epoch to 10. We provide the hyperparameters in
+Table 12 in Appendix.
+2
+Numbers in parentheses indicate class counts for each dataset.
+Results. Table 5 summarizes the results for 8 image classi-
+fication datasets with the ViT Base and Large models. Both
+LoRA and FourierFT methods significantly outperform the
+Linear Probing, demonstrating their effectiveness in the CV
+domain. Our method obtains matched performance using
+12.4% and 9.2% of LoRA’s parameter count, with ViT Base
+and Large models, respectively. Notably, when we increase
+the parameter count of FourierFT to 41.1% (ViT Base) and
+30.6% (ViT Large) of LoRA’s, it can outperform LoRA by
+3.5% and 2.0% respectively. Moreover, our method can
+even (slightly) outperform the Full Fine-tuning method on
+OxfordPets and DTD with the ViT Large model.
+4.5. Study
+Effect of Frequency Bias. We examine how the perfor-
+mance is affected by the frequency bias, i.e., the central
+frequency fc in Eq. 5. We directly apply the optimal hyper-
+parameters searched in Table 2 and fine-tune the RoBERTa
+Base on the MRPC, STS-B, CoLA and RTE datasets. From
+Figure 5, we note that the fine-tuning performance of Fouri-
+erFT without any frequency bias can surpass most cases that
+are restricted by the central frequency bias. This indicates
+the universality of our method. Surprisingly, we find that it
+is always possible to obtain results better than “No bias” by
+traversing the fc values. Since this traversal is not efficient,
+we do not conduct further exploration in this paper. How-
+ever, we believe that making fc trainable will be a promising
+new direction for improving FourierFT.
+Parameter Scalability. We explore the relationship be-
+tween the number of trainable parameters and the per-
+formance of LoRA and our method. We use the set
+of ranks r = {1,2,4,6,8,15} for LoRA and n =
+{50,100,200,1000,6144,12288} for FourierFT on 6 tasks
+of the GLUE benchmark. For both LoRA and ours, the
+learning rate, and scaling hyperparameters are tuned. For
+fairness, we ensure that the number of trials for hyperparam-
+eter search is 30 for both methods. As shown in Figure 4, our
+method outperforms LoRA on all 6 datasets. In detail, our
+method is significantly better than LoRA with the same pa-
+rameter count, i.e., {r = 4,n = 6144} & {r = 8,n = 12288}.
+Moreover, we observe that a larger number of parameters
+does not always bring performance gains for LoRA. On the
+contrary, the increase of n can consistently improve the ac-
+curacy of FourierFT. On most tasks, FourierFT with n = 50
+can achieve comparable or even better (MRPC, CoLA, RTE)
+performance than LoRA with r = 1. In this case, the param-
+eter count in LoRA is about 31 × that of ours.
+Basis Expressiveness. The inverse discrete Fourier trans-
+form (IDFT) in Eq. 3 is equivalent to the matrix multiplica-
+tion (Lu et al., 2021): S = Bf FB⊺
+f , where B is the transfor-
+mation matrix of IDFT that contains the Fourier basis. To
+evaluate its expressivity, we replace the Fourier basis with
+random and orthogonal basis, respectively. Specifically, for
+F ∈ Rd1×d2
+, we initialize random basis B1
+r ∈ Rd1×d1
+and
+B2
+r ∈ Rd2×d2
+with the normal Gaussian distribution. Then
+Eq. 3 becomes S = B1
+r FB2
+r . A similar way is used for the
+orthogonal basis. We compare FourierFT with the random
+basis (R-B) and orthogonal basis (O-B) on the GLUE bench-
+mark. Table 6 shows the results. We note that the Fourier
+basis used in our method outperforms the random and or-
+thogonal basis. In addition, the expressive power of the
+orthogonal basis is much stronger than that of the random
+basis. The stronger expressive power of the Fourier basis
+compared to the general orthogonal basis may be attributed
+to its effective capture of the spectral information of ∆W.
+Table 6. Results with three types of basis.
+Model
+RTE CoLA
+Ours R-B O-B Ours R-B O-B
+Base 79.1 72.7(↓8.1%) 75.6(↓4.4%) 63.8 58.7(↓8.0%) 60.0(↓6.0%)
+Large 87.4 81.8(↓6.4%) 83.6(↓4.3%) 67.1 64.8(↓3.4%) 66.1(↓1.5%)
+
+---
+
+Table 2. Performance of various fine-tuning methods with RoBERTa Base (RoBbase) and RoBERTa Large (RoBlarge) models on 6
+datasets of the GLUE benchmark. We report the Matthew’s correlation coefficient (MCC) for CoLA, Pearson correlation coefficient (PCC)
+for STS-B and accuracy (Acc.) for all the remaining tasks. We report the median result of 5 runs, each using different random seeds. The
+best results for each dataset are shown in bold. Higher is better for all metrics in 6 datasets.
+Model & Method
+# Trainable
+Parameters
+SST-2
+(Acc.)
+MRPC
+(Acc.)
+CoLA
+(MCC)
+QNLI
+(Acc.)
+RTE
+(Acc.)
+STS-B
+(PCC)
+Avg.
+RoBbase(FF) 125M 94.8 90.2 63.6 92.8 78.7 91.2 85.2
+RoBbase(BitFit) 0.1M 93.7 92.7 62 91.8 81.5 90.8 85.4
+RoBbase(AdptD
+) 0.3M 94.2±0.1 88.5±1.1 60.8±0.4 93.1±0.1 71.5±2.7 89.7±0.3 83.0
+RoBbase(AdptD
+) 0.9M 94.7±0.3 88.4±0.1 62.6±0.9 93.0±0.2 75.9±2.2 90.3±0.1 84.2
+RoBbase(LoRA) 0.3M 95.1±0.2 89.7±0.7 63.4±1.2 93.3±0.3 78.4±0.8 91.5±0.2 85.2
+RoBbase(AdaLoRA) 0.3M 94.5±0.2 88.7±0.5 62.0±0.6 93.1±0.2 81.0±0.6 90.5±0.2 85.0
+RoBbase(DyLoRA) 0.3M 94.3±0.5 89.5±0.5 61.1±0.3 92.2±0.5 78.7±0.7 91.1±0.6 84.5
+RoBbase(FourierFT) 0.024M 94.2±0.3 90.0±0.8 63.8±1.6 92.2±0.1 79.1±0.5 90.8±0.2 85.0
+RoBlarge(FF) 356M 96.4 90.9 68 94.7 86.6 92.4 88.2
+RoBlarge(AdptP
+) 3M 96.1±0.3 90.2±0.7 68.3±1.0 94.8±0.2 83.8±2.9 92.1±0.7 87.6
+RoBlarge(AdptP
+) 0.8M 96.6±0.2 89.7±1.2 67.8±2.5 94.8±0.3 80.1±2.9 91.9±0.4 86.8
+RoBlarge(AdptH
+) 6M 96.2±0.3 88.7±2.9 66.5±4.4 94.7±0.2 83.4±1.1 91.0±1.7 86.8
+RoBlarge(AdptH
+) 0.8M 96.3±0.5 87.7±1.7 66.3±2.0 94.7±0.2 72.9±2.9 91.5±0.5 84.9
+RoBlarge(LoRA) 0.8M 96.2±0.5 90.2±1.0 68.2±1.9 94.8±0.3 85.2±1.1 92.3±0.5 87.8
+RoBlarge(FourierFT) 0.048M 96.0±0.2 90.9±0.3 67.1±1.4 94.4±0.4 87.4±1.6 91.9±0.4 88.0
+
+1
+We use the value 2024 as the seed for all layers.
+
+Table 3. Results from GPT-2 Medium and Large models on the E2E benchmark.
+We present the result from the final epoch. For all metrics, higher values indicate
+better performance. * indicates that the results are taken from prior works. Best
+results are shown in bold.
+Model Method
+# Trainable
+Parameters
+BLEU NIST METEOR ROUGE-L CIDEr
+GPT-2
+Medium
+FT* 354.92M 68.2 8.62 46.2 71.0 2.47
+AdptL
+* 0.37M 66.3 8.41 45.0 69.8 2.40
+AdptL
+* 11.09M 68.9 8.71 46.1 71.3 2.47
+AdptH
+* 11.09M 67.3±.6 8.5±.07 46.0±.2 70.7±.2 2.44±.01
+LoRA 0.35M 68.9±.3 8.76±.06 46.6±.1 71.5±.1 2.53±.03
+FourierFT 0.048M 69.1±.1 8.82 ±.05 47.0 ±.3 71.8 ±.1 2.51±.02
+GPT-2
+Large
+FT* 774.03M 68.5 8.78 46.0 69.9 2.45
+AdptL
+* 0.88M 69.1±.1 8.68±.03 46.3±.0 71.4±.2 2.49±.0
+AdptL
+* 23.00M 68.9±.3 8.70±.04 46.1±.1 71.3±.2 2.45±.02
+LoRA 0.77M 70.1±.3 8.83±.02 46.8±.2 72.0±.3 2.47±.02
+FourierFT 0.072M 70.2±.2 8.90±.02 47.0±.2 71.8±.1 2.50 ±.02
+
+Table 4. The average scores on MT-Bench and Vicuna
+assessed by GPT-4. † indicates updating the layers
+other than lm head. Higher score is better.
+Model Method
+# Trainable
+Parameters
+MT-Bench Vicuna
+LLaMA1-7B
+LoRA† 159.9M 5.05±.3 6.85±.4
+LoRA 33.5M 4.99±.3 6.81±.3
+FourierFT 0.064M 5.09±.6 6.85±.8
+LLaMA1-13B
+LoRA† 250.3M 5.28±.6 7.02±.3
+LoRA 52.4M 5.21±.4 6.97±.4
+FourierFT 0.08M 5.23±.3 7.14±.5
+LLaMA2-7B
+LoRA† 159.9M 5.19±.1 7.38±.3
+LoRA 33.5M 5.20±.3 7.35±.6
+FourierFT 0.064M 5.18±.3 7.49±.4
+LLaMA2-13B
+LoRA† 250.3M 5.78±.2 7.89±.5
+LoRA 52.4M 5.80±.2 7.89±.6
+FourierFT 0.08M 5.82±.3 7.92±.5
+
+Table 5. Fine-tuning results with ViT Base and Large models on different image classification datasets. We report the accuracy (%) after
+10 epochs. Avg. represents the average accuracy of each method on all datasets. The best performance is shown in bold.
+Model Method
+# Trainable
+Parameters
+OxfordPets StanfordCars CIFAR10 DTD EuroSAT FGVC RESISC45 CIFAR100 Avg.
+ViT-Base
+LP - 90.28±0.43 25.76±0.28 96.41±0.02 69.77±0.67 88.72±0.13 17.44±0.43 74.22±0.10 84.28±0.11 68.36
+FF 85.8M 93.14±0.40 79.78±1.15 98.92±0.05 77.68±1.21 99.05±0.09 54.84±1.23 96.13±0.13 92.38±0.13 86.49
+LoRA 581K 93.19±0.36 45.38±0.41 98.78±0.05 74.95±0.40 98.44±0.15 25.16±0.16 92.70±0.18 92.02±0.12 77.58
+FourierFT 72K 93.21±0.26 46.11±0.24 98.58±0.07 75.09±0.37 98.29±0.04 27.51±0.64 91.97±0.31 91.20±0.14 77.75
+FourierFT 239K 93.05±0.34 56.36±0.66 98.69±0.08 77.30±0.61 98.78±0.11 32.44±0.99 94.26±0.20 91.45±0.18 80.29
+ViT-Large
+LP - 91.11±0.30 37.91±0.27 97.78±0.04 73.33±0.26 92.64±0.08 24.62±0.24 82.02±0.11 84.28±0.11 72.96
+FF 303.3M 94.43±0.56 88.90±0.26 99.15±0.05 81.79±1.01 99.04±0.08 68.25±1.63 96.43±0.07 93.58±0.19 90.20
+LoRA 1.57M 94.82±0.09 73.25±0.36 99.13±0.03 81.79±0.45 98.63±0.07 42.32±0.98 94.71±0.25 94.87±0.10 84.94
+FourierFT 144K 94.46±0.28 69.56±0.30 99.10±0.04 80.83±0.43 98.65±0.09 39.92±0.68 93.86±0.14 93.31±0.09 83.71
+FourierFT 480K 94.84±0.05 79.14±0.67 99.08±0.01 81.88±0.50 98.66±0.03 51.28±0.68 95.20±0.07 93.37±0.11 86.68
+
+Figure 4. Performance on the GLUE benchmark with RoBERTa Base vs. number of trainable parameters (each layer) of LoRA and ours.
+For all 6 datasets, we apply the setting of r = {1, 2, 4, 6, 8, 15} for LoRA and n = {50, 100, 200, 1000, 6144, 12288}.
+
+Figure 5. Results on 4 datasets in GLUE with different fc values.

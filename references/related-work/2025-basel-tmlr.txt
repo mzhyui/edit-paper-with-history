@@ -1,0 +1,27 @@
+Source: 2025-basel-tmlr.pdf
+Paper: Basis Selection: Low-Rank Decomposition of Pretrained Large Language Models for Target Applications
+Venue: TMLR 2025
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 Related Work
+Singular value decomposition (SVD) (Golub & Van Loan, 1996) has been applied to reduce the size of machine
+learning models. Prior research (Xue et al., 2013; Jaderberg et al., 2014; Denton et al., 2014; Zhang et al.,
+2015; Povey et al., 2018; Chen et al., 2018; Acharya et al., 2019; Noach & Goldberg, 2020) has developed
+various SVD algorithms to compress different components of models, such as DNNs, CNNs, and embedding
+layers for a range of applications including natural language processing, speech, and vision. The primary
+distinction between our work and these prior studies is that they do not relearn the importance of bases using
+the training data of target applications. Instead, they typically prune bases according to the singular values
+from the original or finetuned models. FWSVD (Hsu et al., 2022) evaluates the importance of individual
+weights rather than bases during SVD. Considering the importance of bases may improve performance. As
+shown in Section 4, our approach surpasses FWSVD in deep compression performance.
+A recent study (Sharma et al., 2024) applied SVD to large language models. Its focus is on determining
+the optimal rank for each layer, while our emphasis is on basis selection. The two methods are orthogonal
+but complementary and can be combined. Chen et al. (2021b); Yu & Wu (2023); Yuan et al. (2023); Wang
+et al. (2025); Chowdhury et al. (2025) propose reconstructing bases by minimizing the discrepancy between
+activations before and after compression. These methods are also orthogonal to ours: they concentrate on
+basis reconstruction, whereas we focus on basis selection. In principle, their techniques may be integrated
+with ours to achieve stronger compression performance.
+Beyond pruning bases, compression can also be achieved by pruning at other granularities, such as weight
+pruning (An et al., 2024; Sun et al., 2024) and layer pruning (Hu et al., 2025).

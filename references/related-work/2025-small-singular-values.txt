@@ -1,0 +1,34 @@
+Source: 2025-small-singular-values.pdf
+Paper: Small Singular Values Matter: A Random Matrix Analysis of Transformer Models
+Venue: NeurIPS 2025
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 Related Work
+RMT has been widely used as a calculational tool for performing statistical averages in the analysis
+of machine learning models. Early applications of RMT to neural networks, such as [35], analyzed
+the spectral properties of loss surfaces in deep learning, providing insights into learning dynamics.
+Building on this foundation, Baskerville et al. [6] derived universal aspects of outliers in loss surfaces.
+Beyond its role in statistical analysis, RMT has been proposed as a tool for analyzing trained network
+weight matrices [34]. In [31], RMT was applied to weight matrices by examining the learning
+dynamics of image recognition models through their spectra. Following up on this work, Martin
+et al. [32] suggested that large outliers in the singular value spectrum are indicative of well-trained
+matrices. Further studies [28, 44] reinforced RMT’s utility in understanding how networks evolve
+during training. They demonstrated that deviations from RMT predictions indicate where feature
+learning occurs, as opposed to lazy learning [12], where weights remain close to their initial random
+state. These findings underscore RMT’s potential for identifying regions of learned features without
+the need for training data.
+Transformers present unique challenges in understanding information storage. Prior work [25, 38]
+has shown that different matrix types specialize in storing distinct types of knowledge, while Aken
+et al. [1] examined how semantic information is encoded in neuron activations. In [39], LLMs are
+compressed by a low-rank approximation of the weights that optimizes for a minimal change in the
+activations. [49] compress LLMs based on a similar metric but transform the data on which the
+activations are computed first, as they find that the rank of the singular values does not represent
+their relevance otherwise. To overcome such issues with SVD-based approximations, several works
+[11, 16, 47, 50] focused on quantizing weights instead of creating low-rank approximations.
+The low-rank structure of features in neural networks has been explored in [20]. Yu and Wu [52]
+highlight that even though the feature matrices of transformers are often low rank, their weight
+matrices are not, revealing a complex relationship between representations and parameters. Positional
+encodings, crucial to transformer performance, have also been studied for their role in shaping the
+learned feature space [46].

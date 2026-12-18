@@ -1,0 +1,30 @@
+Source: 2025-no-task-left-behind.pdf
+Paper: No Task Left Behind: Isotropic Model Merging with Common and Task-Specific Subspaces
+Venue: ICML 2025
+Category: conclusion
+Sections: 6. Conclusion
+================================================================================
+
+6. Conclusion
+In this work, we introduced an isotropic model merging
+framework that enhances alignment between task-specific
+and merged model subspaces to significantly improve the
+multi-task performance of the final merged model. We pro-
+posed Iso-C, which leverages Singular Value Decomposi-
+tion to equalize singular values and create a more balanced
+representation across tasks, and Iso-CTS, which further
+incorporates task-specific directions to retain unique task
+features while preserving shared knowledge. Iso-CTS
+achieves state-of-the-art results across multiple model scales
+and task sets, demonstrating that subspace alignment is a
+critical factor in effective model merging. These findings
+provide new insights into model merging and pave the way
+for the future development of more effective techniques to
+combine the knowledge of multiple models.
+Limitations. The common subspace is determined by
+Task Arithmetic, which can be suboptimal, and better meth-
+ods could be developed. Although the proposed methods
+achieve state-of-the-art results in the LoRA merging sce-
+nario, they could be adapted to leverage the low-rank struc-
+ture of task matrices to further improve the performance and
+efficiency.

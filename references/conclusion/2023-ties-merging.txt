@@ -1,0 +1,15 @@
+Source: 2023-ties-merging.pdf
+Paper: TIES-Merging: Resolving Interference When Merging Models
+Venue: NeurIPS 2023
+Category: conclusion
+Sections: 8 Conclusion
+================================================================================
+
+8 Conclusion
+We introduced TIES-MERGING to address interference when merging models. TIES-MERGING trims
+low-magnitude changes in fine-tuned model’s values and then resolves sign disagreements across the
+models being merged. We found experimentally that TIES-MERGING enhances the performance of
+the merged multitask model across various settings and domains, despite being simple with fixed
+hyperparameters. Our study also sheds light on the impact of different types of interference on model
+parameters and emphasizes the importance of signs in the merging process. For some discussion on
+limitations and future directions please refer to Appendix A.

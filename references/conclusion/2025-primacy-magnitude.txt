@@ -1,0 +1,21 @@
+Source: 2025-primacy-magnitude.pdf
+Paper: The Primacy of Magnitude in Low-Rank Adaptation
+Venue: NeurIPS 2025
+Category: conclusion
+Sections: 5 Conclusion
+================================================================================
+
+5 Conclusion
+In this paper, we explore the magnitude principle of Low-Rank Adaptation (LoRA) and introduce
+a novel magnitude-driven initialization strategy, LoRAM, that bridges the gap between efficiency
+and performance. Our work demystifies the prevailing awareness surrounding spectral initialization
+methods, demonstrating that their success primarily stems from the amplification of weight update
+magnitudes. By focusing on magnitude regulation as the key driver of convergence, we provide a
+unified perspective that connects seemingly disparate hyperparameter adjustments, such as learning
+rate, scaling factor, and initialization schemes, under a single framework.
+Limitations and Future Work. Despite the advancements introduced in this work, several challenges
+remain open for future research. First, LoRAM mimics spectral initialization magnitudes rather than
+seeking optimal ones; exploring alternative strategies could yield further gains. Additionally, different
+layers may benefit from tailored magnitude settings, motivating joint optimization with learning
+rate and rank. Finally, our work does not explicitly address optimization dynamics and convergence
+properties. These directions remain valuable for advancing parameter-efficient fine-tuning.

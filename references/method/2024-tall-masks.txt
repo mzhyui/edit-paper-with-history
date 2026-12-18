@@ -1,0 +1,258 @@
+Source: 2024-tall-masks.pdf
+Paper: Localizing Task Information for Improved Model Merging and Compression
+Venue: ICML 2024
+Category: method
+Sections: 3. Task Interference Causes Performance Degradation; 4. TALL-masks: Localizing Task-specific Information in multi-task vector; 5. Applications
+================================================================================
+
+3. Task Interference Causes Performance
+Degradation
+We consider the case of T tasks, where training for each task
+t starts from pre-trained model θ0 and fine-tunes on Dtrain
+t to
+obtain θt. Task arithmetic (Ilharco et al., 2023) merges the
+fine-tuned checkpoints by decoupling the contributions of
+the zero-shot model and operating on the space of residuals
+or task vectors τt = θt−θ0, generating the multi-task vector
+through simple summation: τMTL =
+P
+t∈[T ] τt. The final
+multi-task model corresponds to θ = θ0 + ατMTL, where
+α > 0 is a scaling factor tuned on a held-out validation set.
+While task arithmetic offers a computationally cheap way
+to fuse multiple fine-tuned checkpoints, it suffers from
+significant performance drops compared to the single-task
+counterparts. Previous works have attributed the perfor-
+mance drop to loss of valuable task-specific information
+due to parameter interference during merging process
+(Yadav et al., 2023b). To better understand the causes for
+performance degradation, we make two hypotheses:
+• Information erasure: large amount of information spe-
+cific to each task is erased when merging the multi-task
+vector.
+• Task interference: the task-specific information is pre-
+served in the multi-task vector, but can not manifest
+properly due to interference between the tasks.
+To validate these hypotheses, we start with a controlled
+experiment where information erasure would not happen.
+Specifically, for the 8-task vision benchmark proposed by
+Ilharco et al. (2023), we randomly select a subset of weights
+for each task and perform gradient updates only for those
+parameters. Hence, task vectors {τt}8
+t=1 form a partition
+of the weight space, where all non-overlapping subsets are
+of equal size. By design, parameter interference (Yadav
+et al., 2023b) is nonexistent and tasks do not compete for
+important parameters (Matena & Raffel, 2022; Tam et al.,
+2024). Importantly, all the task-relevant information is
+preserved inside the multi-task vector.
+Table 1. Performance comparison between standard and non-
+overlapping fine-tuning, averaged over 8 tasks (Ilharco et al., 2023);
+the lack of weight interference and the preservation of all task-
+specific knowledge in the controlled experiment is not beneficial
+for task arithmetic.
+Abs. acc. Norm. acc.
+Fine-tuning method
+Standard 92.8 100.0
+Controlled 89.8 100.0
+Task arithmetic accuracy
+Standard 71.5 77.0
+Controlled 68.8 76.6
+The results for this control experiment are presented in
+Table 1, compared with task arithmetic where the models
+are fine-tuned in a standard way. Looking at the normalized
+accuracy, defined in Appendix A, we observe that the
+performance of task arithmetic in the controlled setting
+deteriorates at the same rate as standard fine-tuning, where
+the accuracy of the merged model is 2.7% worse than stan-
+dard case. This suggests that, even when the task-specific
+knowledge is perfectly preserved inside the multi-task
+vector, task arithmetic fails to properly utilize the relevant
+information to restore the fine-tuned performance. It hints
+that task interference is the culprit for the performance
+decline of task arithmetic rather than weight interference.
+Specifically, while task-specific parameters remain constant,
+alterations in other tasks lead to changes in discriminating
+features for that task, perturbing the mapping from the
+task’s input distribution to output.
+4. TALL-masks: Localizing Task-specific
+Information in multi-task vector
+In the controlled experiment, the fine-tuning performance
+can be easily restored by localizing task-specific information
+in the multi-task vector with the masks used for fine-tuning.
+Now we shift our focus to the general setting of standard
+fine-tuning and investigate the percentage of information
+preserved after merging.
+We formulate the problem of localization of task-specific
+knowledge (Panigrahi et al., 2023; Dai et al., 2022) as ex-
+tracting relevant weight subsets from the multi-task vec-
+tor with binary masks, such that the extracted weights ap-
+proximate the original task vector τt. The binary mask
+deactivates irrelevant weights in multi-task vector while
+keeping only the task-specific information. Our algorithm,
+TALL-masks for TAsk LocaLization Masks, constructs
+masks mt targeting to construct θ̂t such that:
+ˆ
+θt = θ0 + mt ◦ τMTL ≈ θt (1)
+We minimize the ℓ1 distance between the reconstructed θ̂t
+and fine-tuned model θt:
+m∗
+t = argmin
+mt∈{0,1}P
+∥θ̂t − θt∥1 (2)
+= argmin
+mt∈{0,1}P
+∥mt ◦ τMTL − τt∥1 (3)
+= 1{|τt| ≥ |τMTL − τt|} (4)
+Here P stands for the total number of parameters, the
+detailed derivation are given in Appendix B. Furthermore,
+we add a hyper-parameter λt on the right hand side of
+Equation 4 to tune the amount of information for the mask
+to extract from multi-task vector; the smaller λt, the more
+parameters get selected by mt. Finally, we construct the
+task-specific masks based on:
+mt = 1 {|τt| ≥ |τMTL − τt| · λt} (5)
+Note that λt is selected based on the validation accuracy
+of each task respectively, allowing for the task-specific
+problems to be solved in parallel and independently.
+We validate the efficacy of our mask construction by
+checking if the original performance in the same 8-task
+computer vision benchmark, evaluated on a held-out dataset,
+can be restored. Specifically, we construct the masks for
+each dataset via Equation 5 for the benchmark proposed by
+Ilharco et al. (2023), and evaluate with reconstructed models
+as in Equation 1. Figure 2 confirms that full performance
+can be retained by simply deactivating irrelevant parameter
+subsets with binary masks. Thus, it shows that all the
+information embedded in the original checkpoints is not
+erased but rather preserved in the multi-task vector.
+5. Applications
+Based on these observations, we present two application
+scenarios of the masking algorithm for compressing the task
+vectors and improving model merging methods.
+5.1. Compressing Task Vectors
+Motivated by the previous results, we employ the masks
+for compressing the fine-tuned checkpoints. Since full per-
+formance can be retained by the constructed models using
+the masks, it allows us to significantly reduce the required
+storage cost without sacrificing performance.
+Specifically, instead of the collection of fine-tuned check-
+points {θt}T
+t=1, we can save only the pre-trained model θ0,
+the multi-task vector τMTL and the individual task-specific
+binary masks {mt}T
+t=1. For evaluation on task t, we con-
+struct a specialized model by adding to the pre-trained only
+task-relevant subsets from the multi-task vector:
+ˆ
+θt = θ0 + mt ◦ τMTL (6)
+In this way, it allows significant compression while main-
+taining the majority of performance for fine-tuned models
+without saving the individual checkpoints. For example,
+it requires only 13.7% of storage compared to saving the
+ViT-L/14 checkpoints for a 20-task benchmark. We provide
+the details for storage comparison in Appendix C.
+5.2. Improving Model Merging
+While the storage of task-specific masks introduces extra
+storage cost compared with Task Arithmetic, we present
+here another application of TALL-masks, Consensus
+Merging, which improves over model merging methods
+without requiring extra storage.
+The construction of the task-specific masks {mt}T
+t=1 allows
+us to investigate the relevance of parameters in the multi-
+task vector to each task, where we assume that if a parameter
+is included in a mask, it is relevant for the associated task.
+We find that many parameters in the multi-task vector are
+relevant to only a subset of tasks. Let P be the total number
+of parameters, we define mask agreement percentage as the
+fraction of weights deemed important by exactly n out of
+T tasks:
+α({mt}T
+t=1, n) =
+1
+P
+1
+
+
+
+X
+t∈[T ]
+mt = n
+
+
+
+0
+(7)
+The histogram for the mask agreement percentage is shown
+in Figure 3, for both the multi-task vector merged with Task
+Arithmetic and TIES, while we provide in Appendix D.4 the
+cases for more tasks. We observe that there exists a subset of
+parameters which are used by no task at all, which we term
+catastrophic weights as their existence would only introduce
+unnecessary interference and hurt the performance of model
+merging. Furthermore, we also identify there exists a non-
+negligible fraction of weights used by only one task, which
+we term selfish weights, as their existence only benefits one
+task whereas causing task interference for all other tasks.
+We term the rest of weights as general weights, as they are
+relevant to at least two tasks and their importance grows with
+the number of relevant tasks. Similarly, we term universal
+the weights deemed important for all tasks (n = T).
+Based on these observations, we present Consensus Merg-
+ing, which is targeted to reduce task interference for better
+model merging. Formally, we form the consensus mask for
+threshold k ∈ {0, . . . , T} as:
+mconsensus = 1
+
+
+
+X
+t∈[T ]
+mt ≥ k
+
+
+
+, (8)
+and filter the multi-task vector through a Hadamard product:
+τconsensus = mconsensus ◦ τMTL, (9)
+where k in Equation 8 is defined as the weight-pruning
+threshold, e.g., the minimal number of activated masks for
+preventing the weights from being pruned. By setting k = 2
+in Equation 8 we can eliminate both catastrophic weights
+and selfish weights in the multi-task vector to reduce task
+interference, keeping only general weights that are globally
+important to at least two tasks. The threshold k affects per-
+formance and depends on the task number and combination,
+as well as the underlying model merging method, as Fig-
+ure 3 showcases the different mask agreement profiles for
+Task Arithmetic and TIES. In the following, we use k = 2,
+unless specified otherwise.
+Finally, we note that both the proposed compression method
+and Consensus Merging are orthogonal to existing model
+merging approaches and can be easily plugged in since they
+operate on the multi-task vector τMTL, e.g., τMTL can be
+produced by Task Arithmetic (Ilharco et al., 2023), TIES
+(Yadav et al., 2023b) or other algorithms (Matena & Raffel,
+2022; Tam et al., 2024). Practitioners can toggle between
+these two applications depending on the usage scenario.
+
+---
+
+Figure 2. TALL-masks localizes task-specific information. The
+bar plot shows the percentage of parameters selected by
+TALL-masks, while the blue line shows the normalized valida-
+tion accuracy achieved by the re-constructed ˆ
+θt with the selected
+masks using Equation 1. The lightblue dashed line shows the
+task arithmetic baseline where the information is not localized.
+Our task-specific masks allow the restoration of full performance,
+showing that all knowledge embedded in the initial fine-tuned
+checkpoints is preserved post merging.
+
+Figure 3. The distribution of mask agreements in the merged vector
+produced by two model merging methods, Task Arithmetic and
+TIES. A non-negligent fraction of weights is important exclusively
+to one task (selfish) while another fraction is irrelevant to all tasks
+(catastrophic). Our method eliminates both categories to improve
+model merging.

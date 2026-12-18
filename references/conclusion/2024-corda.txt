@@ -1,0 +1,19 @@
+Source: 2024-corda.pdf
+Paper: CorDA: Context-Oriented Decomposition Adaptation of Large Language Models for Task-Aware Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2024
+Category: conclusion
+Sections: 5 Conclusion
+================================================================================
+
+5 Conclusion
+In this paper, we propose a new parameter-efficient fine-tuning method, named context-oriented
+decomposition adaptation (CorDA). It performs singular value decomposition for pre-trained weights
+oriented by the covariance matrix that captures the context of the task concerned, and aggregates
+the context into the principal components for maintaining or adapting. Accordingly, our method is
+able to support two implementation modes, the knowledge-preserved adaptation to mitigate world
+knowledge forgetting and the instruction-previewed adaptation for better fine-tuning performance. In
+experiments, our knowledge-preserved adaptation not only achieves better fine-tuning performance
+than LoRA, but also maintains the world knowledge well, leading to the best average scores on three
+fine-tuning tasks. Our instruction-previewed adaptation is able to further enhance the fine-tuning
+performance, surpassing the state-of-the-art parameter-efficient fine-tuning methods DoRA and
+PiSSA.

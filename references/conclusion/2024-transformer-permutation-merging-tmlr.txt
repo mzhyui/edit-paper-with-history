@@ -1,0 +1,21 @@
+Source: 2024-transformer-permutation-merging-tmlr.pdf
+Paper: Merging Text Transformer Models from Different Initializations
+Venue: TMLR 2024
+Category: conclusion
+Sections: 6 Discussion and Conclusion
+================================================================================
+
+6 Discussion and Conclusion
+By considering the set of functionally equivalent Transformers reachable using permutation mappings, we can con-
+sistently find linear paths between models with lower loss than the path obtained via vanilla interpolation. This
+conclusion about the connectedness between these models has implications on our understanding of the “smoothness”
+of Transformer loss space and the sharpness of their minima; in comparing minima using our method, they are far less
+isolated than previously understood. This understanding of the geometric properties of minima can have implications
+in how we design optimization methods, ensembles of models, and additional merging techniques. For example, it
+is widely contested whether sharp minima can generalize as well as flat minima across many deep learning models
+Keskar et al. (2016); Dinh et al. (2017). In our work, we show that it is necessary to consider permutation invariances of
+Transformer models when characterizing the geometric properties of their minima.
+As we take only a first attempt at connecting separately trained Transformers along a lower loss path, there is much
+room for future work in understanding Transformer loss landscapes. A deeper understanding of the relationships
+between fine-tuned models, Transformer width and loss barriers, and the data needed to compute more informative
+correlations is needed in order to further characterize the relationship between Transformer minima.

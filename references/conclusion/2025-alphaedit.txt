@@ -1,0 +1,15 @@
+Source: 2025-alphaedit.pdf
+Paper: AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models
+Venue: ICLR 2025
+Category: conclusion
+Sections: 7 Conclusion
+================================================================================
+
+7 CONCLUSION
+In this work, we introduced AlphaEdit, a novel model editing method to address a critical challenge in
+current approaches — the trade-off between knowledge update and preservation — with only a single
+line of code. Specifically, AlphaEdit minimizes disruption to the preserved knowledge by projecting
+parameter perturbations onto the null space of its key matrices, allowing the model to focus solely on
+knowledge update. Extensive experiments on multiple base LLMs, including LLaMA3, GPT-2 XL,
+and GPT-J, demonstrate that AlphaEdit significantly enhances the performance of existing model
+editing methods, delivering an average improvement of 36.7% in editing capabilities.

@@ -1,0 +1,16 @@
+Source: 2024-svft.pdf
+Paper: SVFT: Parameter-Efficient Fine-Tuning with Singular Vectors
+Venue: NeurIPS 2024
+Category: conclusion
+Sections: 7 Conclusion
+================================================================================
+
+7 Conclusion
+This work introduces SVFT, a novel and efficient PEFT approach that leverages the structure of pre-
+trained weights to determine weight update perturbations. We explore four simple yet effective sparse
+parameterization patterns, offering flexibility in controlling the model’s expressivity and the number
+of learnable parameters. Extensive experiments on language and vision tasks demonstrate SVFT’s
+effectiveness as a PEFT method across diverse parameter budgets. Furthermore, we theoretically
+show that SVFT can induce higher-rank perturbation updates compared to existing methods, for a
+fixed parameter budget. In future work, we aim to develop principled methods to generate sparsity
+patterns, potentially leading to further performance improvements.

@@ -1,0 +1,163 @@
+Source: 2025-model-shapley.pdf
+Paper: Model Shapley: Find Your Ideal Parameter Player via One Gradient Backpropagation
+Venue: NeurIPS 2025
+Category: experiments
+Sections: 5 Experiments
+================================================================================
+
+5 Experiments
+In this section, we conduct a series of experiments to evaluate the performance of MODEL SHAPLEY
+against several mainstream neuron importance localization baselines. We perform evaluations in both
+CV and NLP settings, focusing on three key strategies: deactivation during inference, targeted
+fine-tuning during training, and model compression. Moreover, we also explore the effects of
+applying these strategies at different parameter unit granularities, such as neurons, layers, and
+attention heads. Further experimental details and results are provided in Appendix H.
+5.1 Experimental Setup
+Datasets. We utilize a grade school math dataset GSM8K and a multitask language understanding
+dataset MMLU for NLP tasks to evaluate language transformer models, and use image classification
+datasets CIFAR-100 and ImageNet for vision transformer models in CV tasks. For the natural language
+process datasets, we use zero-shot prompts and rule-based evaluators to assess the performance of
+LLMs. For the computer vision datasets, we follow the standard experimental settings as established
+in prior work. More details can be found in Appendix H.1.
+Backbones. For NLP tasks, we use Qwen2.5-3B-Instruct, Qwen2.5-7B-Instruct [57], and
+LLaMA-3.2-3B-Instruct [32] as language model backbones. For computer vision tasks, we adopt the
+widely used transformer-based vision model ViT-Base/16 [58] as the backbone.
+Baselines. In our experiments, we compare MODEL SHAPLEY with the following baselines: (1)
+Random Masking, where parameter units are randomly selected for intervention; (2) Gradient [43, 5],
+which ranks parameters by their absolute gradient values |gτ
+i |; (3) Gradient Trace [40, 35, 49, 43],
+computed as the product of parameter values and their gradients, i.e., |θτ
+i gτ
+i |. ❶ For the training setting,
+we apply targeted fine-tuning to the most important parameters (or neurons) identified by each method
+(1–3). In addition to this focused fine-tuning, we also evaluate full fine-tuning strategies as points
+of comparison. ❷ For the inference setting, for baselines (1–3), we assess parameter importance by
+selectively deactivating the least important units (neurons or layers), i.e., setting their outputs to zero,
+and observing the resulting performance degradation. We also include a Pretrain baseline, where the
+model is evaluated without any intervention, to serve as a reference point. ❸ For the compression setting,
+we compare MODEL SHAPLEY with GPTQ [4] and OBD [38] with different quantization INT4, INT8
+and FP8 on GSM8K dataset. A detailed description of baselines can be referred to in Appendix H.2.
+Settings and Evaluation. In the experimental data processing phase, we strictly adhere to the original
+training-test set splits provided for each dataset to ensure the reproducibility of results and comparability
+with prior studies. Specifically, for the original training set of each dataset, we further employ stratified
+random sampling to partition it into a training subset and a validation subset at an 80%:20% ratio.
+The quantification processes of parameter importance are done on the validation subset. All tasks are
+evaluated under the zero-shot setting. For NLP tasks, we instruct LLMs to produce answers in a specific
+format so that we can extract the answer from the response and compare it with the ground truth easily.
+The prompts we used can be found in Appendix H.3. For CV tasks, we add a pre-trained classification
+head to the ViT model for image classification tasks, and accuracy is used as the evaluation metric.
+At inference, we deactivate the bottom 5% (NLP) and 30% (CV) of neurons ranked by importance;
+2
+In practice, due to the different dimensions of each layer, it is computationally intractable to maintain
+cross-layer Fisher off-diagonals at LLM scale; we therefore use block-diagonal Fisher.
+during training, we fine-tune only the top 10% and freeze the rest. We refer to "activation ratio" as the
+kept-fraction of neurons. More details of the experiments can be found in the Appendix H.4.
+5.2 MODEL SHAPLEY Advantages
+Table 1: Evaluation of different inference and training methods across models and datasets.
+Method
+VIT-Base/16 (CV) Qwen2.5-3B (NLP) Qwen2.5-7B (NLP)
+CIFAR-100 ImageNet GSM8K MMLU GSM8K MMLU
+Pretrain 79.69 76.14 45.57 60.81 72.48 73.06
+Inference (Deactivate Neurons)
+Random 08.39 18.25 04.47 50.11 19.94 66.15
+Gradient 77.82 65.99 37.53 50.31 46.70 66.86
+Gradient Trace 76.65 67.62 36.09 51.99 72.71 68.01
+MODEL SHAPLEY 80.84 70.33 38.06 52.08 73.39 68.93
+Full Fine-Tune 85.31 78.09 54.89 63.08 72.55 73.56
+Training (Freeze Neurons)
+Random 84.27 79.76 46.98 60.68 60.80 68.44
+Gradient 84.64 79.63 47.57 61.35 61.87 69.08
+Gradient Trace 84.69 79.57 47.08 63.59 61.41 70.79
+MODEL SHAPLEY 86.53 79.82 47.76 63.72 62.02 73.89
+Table 2: Evaluation of different inference and training methods across models and datasets on GSM8K.
+Quantization
+INT4 (W4A16) INT8 (W8A8) FP8 (WA-FP8)
+Runtime(min) Accuracy Runtime(min) Accuracy Runtime(min) Accuracy
+Qwen 2.5-Instruct (7B) No Compression Accuracy: 72.48
+GPTQ 71.73 62.70 53.86 70.58 52.19 74.15
+OBD 70.98 62.55 57.88 71.27 53.88 71.42
+MODEL SHAPLEY 74.67 63.23 60.20 72.93 58.31 74.83
+Qwen 2.5-Instruct (14B) No Compression Accuracy: 77.41
+GPTQ 132.28 65.20 71.68 75.66 78.63 76.95
+OBD 128.99 62.77 94.90 75.36 73.74 77.48
+MODEL SHAPLEY 98.84 63.84 76.46 76.27 84.75 78.85
+As discussed, we conduct experiments and report results on a variety of NLP and CV tasks, as shown
+in Table 1 and Table 2. From the reported accuracy results, we observe the following findings:
+Superior to First-Order Parameter Location Methods. ❶ First, across diverse scenarios in both
+CV and NLP domains, and at both the neuron and layer levels, in inference, training, and compression
+settings, our proposed MODEL SHAPLEY consistently outperforms all baselines, achieving state-of-
+the-art performance. This demonstrates the effectiveness of leveraging inter-parameter cooperative
+dynamics through Shapley-based attribution to identify important units. MODEL SHAPLEY achieves
+the highest average performance across nearly all tasks, with a performance drop of almost average
+4.69% in the inference setting and an improvement of up to 3.10% over the best-performing baseline
+in the training setting. We argue that by focusing training or deactivation on neurons with high Shapley
+values—analogous to selectively enhancing or suppressing the "elite members" of a team—MODEL
+SHAPLEY causes the most significant perturbation to model behavior, highlighting their functional
+importance. ❷ Furthermore, compared to standard Pretraining and Full Fine-Tuning strategies, our
+targeted fine-tuning guided by MODEL SHAPLEY values demonstrates greater robustness: even when
+only 10% of the most active neurons are retained, the model still maintains a performance of 73.89 for
+MMLU dataset, indicating that effective capacity enhancement or knowledge injection can be achieved
+by training only a small subset of neurons.
+Superior Compression Capability Compared with GPTQ and OBD, MODEL SHAPLEY delivers
+stronger compression even with limited calibration data. Under the INT8 setting, MODEL SHAPLEY-
+based quantization achieves a score of 76.27%, only 1.14% below the original (unquantized) model
+at 77.41%. This highlights the practical effectiveness of incorporating Shapley-based corrections
+during quantization and aligns with the second-order rationale described earlier. In contrast, MODEL
+SHAPLEY performs poorly in the INT4 regime. The core issue is the extremely limited codebook
+(16 bins): our pipeline must compress Shapley values spanning [10−3
+,106
+] into these few levels,
+which induces severe dynamic-range collapse, due to a 16-level codebook vs heavy-tailed Shapley
+magnitudes. See Appendix F for the 1/s2
+compensation scaling.
+Strong Generalization Ability. Table 1 summarizes the generalization results. MODEL SHAPLEY
+consistently outperforms baseline methods across nearly all settings, further reinforcing its strong
+generalization capability across a wide range of scenarios—including both CV and NLP tasks,
+various domains, model sizes and backbones (in Figure 2), and under different settings such as training
+or inference time interventions or model compression (in Table 2). Moreover, its effectiveness holds at
+multiple granularity levels, from individual neurons to layers or attention heads (in Appendix H.9),
+making it a robust and broadly applicable theoretical framework.
+5.3 Interpretability
+Visualization of Parameter Units To evaluate the interpretability of MODEL SHAPLEY at the
+parameter level, we conduct experiments on both GSM8K and MMLU using different types and
+sizes of backbone models: Qwen 2.5-3B, Qwen 2.5-7B, and LLaMA 3-3B in both the neuron level
+and the layer level. ❶ At the layer level, as shown in Figure 1, we observe that across different
+models, the v_proj layers in Qwen exhibit higher MODEL SHAPLEY values, whereas in LLaMA,
+the k_proj and o_proj layers show noticeable activation between layers 9 and 15. Interestingly,
+v_proj consistently shows high Shapley values across all models. For knowledge-intensive tasks
+(e.g., MMLU), Qwen demonstrates more significant importance in layers 12–26, while LLaMA shows
+stronger responses in the early to mid layers (layers 0–15). ❷ At the neuron level, Figure 2 presents the
+number of neurons with Shapley values above a predefined threshold across different layers. We find
+that for both Qwen and LLaMA, middle layers tend to contain more influential neurons. Specifically,
+for knowledge-heavy tasks like MMLU, the most impactful neurons are concentrated in layers 5–17,
+whereas for math-focused tasks like GSM8K, the high-impact range is broader: layers 3–20 for Qwen
+and layers 10–14 for LLaMA. Additionally, the output layers of both models exhibit high Shapley
+values, indicating their critical role in task-specific reasoning.
+Neuron Deactivation Study. In the inference setting on the MMLU dataset, we identify knowledge-
+specific neurons corresponding to fields such as Math and Daily Knowledge. We then selectively
+deactivate 0%, 5%, 10%, and 30% of these neurons to evaluate their functional roles. As shown in
+case studies in Appendix H.5, deactivating just 10% of the relevant domain neurons leads to a notable
+degradation in the model’s ability to answer domain-specific questions. When 30% of the neurons are
+deactivated, the model almost entirely loses its domain knowledge and begins generating incoherent
+or irrelevant responses.
+Parameter Compensation Effect. We also observe a phenomenon we term the parameter compen-
+sation effect, drawing inspiration from the concept of neural compensation in neuroscience [59, 60, 61]
+— where unaffected regions of the brain increase their activity to compensate for damaged areas.
+This effect is particularly evident during training. As shown in Table 1, when certain parameters are
+frozen, others adaptively increase their contribution and take over the lost functionality. A similar
+pattern emerges during quantization, where unquantized neurons compensate for the functions of their
+quantized counterparts. Furthermore, as illustrated in Figure 3b in Appendix H.7, parameters with
+initially low Shapley values gradually become more important over the course of training, suggesting
+a dynamic redistribution of functional roles within the model.
+Comparison with LoRA. Although MODEL SHAPLEY (subset selection of original param-
+eters) differs conceptually from LoRA (low-rank adapters), a direct comparison with a matched
+number of trainable parameters is informative. Table 10 reports accuracy and training cost for
+Qwen2.5-3B-Instruct and Qwen2.5-7B-Instruct under three settings: Shapley, LoRA, and
+their combination. Overall, MODEL SHAPLEY delivers competitive performance with comparable
+efficiency, and the Shapley+LoRA combination yields further accuracy gains.
+
+---
+
+Figure 1: Layer-wise shapley value for q/k/v/o projection.
+
+Figure 2: Neuron activation counts per layer on two benchmarks.

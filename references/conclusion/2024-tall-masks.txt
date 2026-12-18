@@ -1,0 +1,29 @@
+Source: 2024-tall-masks.pdf
+Paper: Localizing Task Information for Improved Model Merging and Compression
+Venue: ICML 2024
+Category: conclusion
+Sections: 7. Conclusion
+================================================================================
+
+7. Conclusion
+In this study, we introduced TALL-masks, a method with
+dual practical applications: it effectively addresses the sig-
+nificant issue of compressing foundation models and facil-
+itates model merging. We identify the reason for perfor-
+mance degradation of model merging methods is not due
+to information erasure during merging process, but because
+of task interference during evaluation. Our research demon-
+strates that the multi-task vector retains crucial task-specific
+information, which TALL-masks localizes and extracts
+through the use of task-specific binary masks, thereby en-
+abling the recovery of original fine-tuned performance lev-
+els. We utilize this observation to compress a collection
+of fine-tuned checkpoints into storing only the zero-shot
+model, the information-rich merged vector and the specified
+masks. Further, our examination of mask statistics uncov-
+ered weights harmful to model merging. We thus proposed
+their elimination and achieved state-of-the-art performance
+in common model merging benchmarks. Our proposed solu-
+tion not only enhances the utility of foundation models but
+also makes them more accessible and sustainable, paving the
+way for broader applications and advancements in the field.

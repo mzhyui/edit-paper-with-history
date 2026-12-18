@@ -1,0 +1,101 @@
+Source: 2024-corda.pdf
+Paper: CorDA: Context-Oriented Decomposition Adaptation of Large Language Models for Task-Aware Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2024
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Large language models (LLMs) have shown remarkable abilities in a wide range of challenging tasks,
+including questing-answering [11, 51], common sense reasoning [6], and instruction following [85].
+While being powerful, LLMs demand exorbitant computation and memory cost when fine-tuning
+the whole model on downstream tasks due to the huge model capacity. To enable resource-friendly
+adaptation on downstream tasks, parameter-efficient fine-tuning (PEFT) methods are proposed to
+largely reduce the number of trainable parameters, by only fine-tuning the newly added adapters
+[20, 21, 17] or tokens [31, 37, 53], with the original pre-trained weights frozen.
+Among these PEFT methods, LoRA [21] is increasingly attractive because it is able to keep the model
+architecture unchanged after fine-tuning so does not induce extra burden in inference. LoRA suggests
+that the weight change in fine-tuning presents a low rank structure, and employs low-rank matrices
+with a low hidden dimension to approximate the adaptation [21]. Following studies introduce adaptive
+low rank choice among different layers [78, 59, 75], decouple the learning of magnitude and direction
+[42], combine LoRA with pruning or quantization [10, 65, 38, 77], and further reduce the number of
+trainable parameters [26, 55]. However, existing studies build learnable adapters without considering
+any data context. As a result, these initialized adapters are task-agnostic, and may not be the optimal
+choice for the downstream task to learn. Moreover, even if PEFT methods only train a small number
+of parameters, the fine-tuned model will still suffer from catastrophic forgetting, losing much of
+the world knowledge contained in the pre-trained LLM [13, 61, 83]. As shown in our visualization
+(Figures 4 and 5 in Appendix C) for the covariance matrices with input from different datasets, similar
+outlier patterns can be observed for inputs belonging to the same kind of task, which implies that
+the responsive parts of the LLM pre-trained weights are different when different tasks are triggered.
+Therefore, the adapter should be built upon the components most associated with the task of concern,
+e.g., a new ability to learn or the QA ability to maintain pre-trained world knowledge.
+To this end, we propose a task-aware PEFT method named as CorDA, based on Context-oriented
+Decomposition Adaptation. It adopts the same low-rank design as LoRA [21], namely introducing
+two low rank matrices for each linear layer as a learnable adapter, but associates the context of
+world knowledge or fine-tuning task with the process of building these adapters. First, we randomly
+collect a few data samples and assume that they contain representative context of the corresponding
+task. For example, the question from a question-answering dataset well indicates the ability of
+preserving the corresponding knowledge, and the query to write a code carries the context of the
+coding task. We feed these samples into a pre-trained LLM, and obtain the covariance matrix of the
+input activation of each linear layer, i.e., C = XXT
+∈ Rdin×din
+, where X is the input of this layer.
+We then perform singular value decomposition (SVD) for the weight W ∈ Rdout×din
+multiplied by
+the covariance matrix, i.e., SVD(WC) = UΣV T
+, where U and V are singular vectors and Σ is the
+diagonal matrix with the singular values arranged in descending order. In this way, the representative
+context expressed by these covariance matrices is able to direct the factorizing orientation. Finally,
+the inverse of these covariance matrices is multiplied with the decomposed components to hold the
+same inference result with the original model at initialization, i.e., Ŵ = UΣV T
+C−1
+, where Ŵ is
+the weight after decomposition and reconstruction.
+Our method supports two optional modes for practitioners, knowledge-preserved adaptation and
+instruction-previewed adaptation. LLM fine-tuning on downstream tasks is always accompanied
+by the damage of world knowledge acquired from massive pre-training data [13]. Our knowledge-
+preserved adaptation enables to learn new tasks effectively while keeping world knowledge as sound
+as possible. In this mode, we use questions from question-answering dataset, such as TriviaQA
+[23] and Natural Questions [27, 29], to obtain the covariance matrices whose pattern corresponds
+to the LLM ability in retrieving knowledge. After SVD with these covariance matrices, we use
+the components with the smallest r singular values, i.e., U[:,−r:], Σ[−r:], and (V T
+C−1
+)[−r:,:]
+1
+, to
+initialize a learnable low-rank adapter, and the other components that are key to preserving knowledge
+are frozen. Alternatively, when one only aims to achieve performance as high as possible on the fine-
+tuning task without concern for world knowledge maintenance, our instruction-previewed adaptation
+is suggested. In this mode, we use the instruction and response from the fine-tuning task, e.g. query
+to write a code and its answer, to produce the covariance matrices. Similarly, the pre-trained weights
+will be decomposed in an orientation such that the context of the fine-tuning task dominates in the
+principal singular values and vectors. Therefore, we use the largest r components, i.e., U[:,:r], Σ[:r],
+and (V T
+C−1
+)[:r,:], to initialize a learnable low-rank adapter, with the other components frozen. The
+adapter built upon the context of the fine-tuning task well accommodates the new ability, and thus
+leads to a better fine-tuning performance.
+Our method brings flexibility in choosing between stronger fine-tuning performance or more preserved
+world knowledge, and can be adopted according to the practical demand. Both the two modes are
+as efficient as LoRA [21]. After fine-tuning, the adapter can be merged with the frozen part in the
+same manner as LoRA. In experiments, CorDA in knowledge-preserved adaptation not only enjoys
+better fine-tuning performance than LoRA on Math [9, 71], Code [8, 3], and Instruction Following
+[80], but also largely mitigates the deterioration of performance on world knowledge benchmarks
+including TriviaQA [23], NQ open [29], and WebQS [4]. The instruction-previewed adaptation is
+able to further strengthen the performance on fine-tuning tasks, surpassing the state-of-the-art PEFT
+methods including LoRA [21], DoRA [42], and PiSSA [47].
+
+---
+
+1
+U[:,−r:], Σ[−r:], and (V T
+C−1
+)[−r:,:] represent the last r columns of U, the last r diagonal elements of Σ,
+and the last r rows of V T
+C−1
+, respectively. U[:,:r], Σ[:r], and (V T
+C−1
+)[:r,:] represent the first r columns of U,
+the first r diagonal elements of Σ, and the first r rows of V T
+C−1
+, respectively.

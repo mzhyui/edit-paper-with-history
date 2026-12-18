@@ -1,0 +1,133 @@
+Source: 2024-parametric-knowledge-attribution.pdf
+Paper: Revealing the Parametric Knowledge of Language Models: A Unified Framework for Attribution Methods
+Venue: ACL 2024
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Language Models encode the knowledge acquired
+during training as numeric values within the mod-
+els’ weights, transforming raw information from
+the training dataset into structured, internal repre-
+sentations. This embedding of knowledge, while
+fundamental to an LM’s functionality, renders the
+model’s inner workings opaque. To unravel the
+internal mechanisms of an LM and investigate the
+parametric knowledge encoded in an LM’s weights,
+the development of eXplainable AI (XAI) methods
+is paramount.
+Research in this domain has explored LM’s para-
+metric knowledge with various attribution methods
+(Bejan et al., 2023; Fan et al., 2023). Commonly
+used among these are Instance Attribution (IA, Koh
+and Liang (2017); Charpiat et al. (2019); Garima
+et al. (2020)) and Neuron Attribution (NA, Dai
+et al. (2022); Meng et al. (2022)). IA identifies
+training instances that influence the model’s para-
+metric knowledge leveraged for its prediction on
+a test instance. However, despite their utility, IA
+methods have been criticized for their sensitivity
+to the choice of hyperparameters and for produc-
+ing highly homogenous results (Pezeshkpour et al.,
+2021). On the other hand, NA locates specific
+neurons that hold the most important parametric
+knowledge for prediction on a test instance. While
+NA has proven valuable in locating and editing the
+structured knowledge within a model (Dai et al.,
+2022; Meng et al., 2022), the granular nature of
+the neuron analysis presents challenges in the inter-
+pretation of the outcomes, necessitating manually
+defined human concepts for interpretation (Sajjad
+et al., 2022).
+While IA and NA present different views on the
+parametric knowledge employed in an LM’s pre-
+diction, no existing work has contrasted the two
+techniques to determine if they offer similar or
+complementary insights that could lead to a more
+comprehensive understanding of an LM’s inner
+workings. This paper seeks to bridge this gap by
+establishing a unified evaluation framework, illus-
+trated in Figure 1, that allows for the comparison of
+these disparate attribution methods, particularly fo-
+cusing on their application for autoregressive LMs.
+Aligning the Results of Attribution Methods.
+To allow for comparing the results obtained with
+NA to those obtained with IA, we first introduce a
+novel attribution method NA-Instances (bottom left,
+‘Attribution Results’, Figure 1; §3.4) that retrieves
+the training instances sharing the most similar neu-
+ron activations for each test instance. NA-Instances
+allows one to interpret the granular NA results and
+to compare its results to IA. On the other hand, to
+align the results of IA with NA, we introduce IA-
+Neurons (bottom right, ‘Attribution Results’, Fig-
+ure 1; §3.3), which finds the neurons of the most
+important training instances discovered by IA that
+have the highest activation.
+Unified Evaluation Framework for Attribu-
+tion Methods. With the aligned results from IA
+and NA, we introduce two evaluation schemes. In-
+terpretation of the attribution results is important,
+but it is also crucial to check whether the given
+explanation fully represents the model’s underly-
+ing behavior (Ross et al., 2017). Therefore, firstly,
+faithfulness tests are designed to assess whether
+the neurons discovered by each method are both
+sufficient and comprehensive in representing the
+parametric knowledge used by the model for a
+prediction (bottom left, Figure 1;§3.3). Note that
+previous work has only performed the comprehen-
+siveness test for NA (Dai et al., 2022), while such
+evaluations have not been extended to IA. We find
+that most neurons can be removed without a sig-
+nificant number of changed predictions compared
+to the original model, revealing that much of the
+model’s knowledge is not stored in neurons located
+in the Multilayer Perceptron Layers (MLP). Sec-
+ondly, we conduct fine-tuning with a varying num-
+ber of influential training instances discovered by
+the two IA methods (bottom right, Figure 1;§3.4)
+to assess how sufficient the training instances are
+in representing the parametric knowledge used by
+the model for a prediction. We find that IA and NA-
+Instances perform on par in both finding sufficient
+and comprehensive neurons and sufficient influen-
+tial training instances. In addition to this, results
+show that influential training instances obtained by
+IA methods do not yield a better-fine-tuned model
+than randomly selected training instances.
+Characterising Differences between Attribu-
+tion Methods. We conclude with an extensive
+analysis (§6) of the characteristics of the attribu-
+tion methods focusing on their diversity and utility.
+By comparing the group of selected instances and
+neurons (§6.1), we first observe that the instances
+discovered by NA-Instances and IA have a very
+small overlap. In contrast, the group of neurons
+from IA-Neurons highly overlaps with the group
+of neurons from NA, where the latter discovers a
+large group of neurons in addition to the overlap-
+ping ones. Furthermore, from the analysis (§6.2)
+and results from §5.3, we find that the more di-
+verse the group of influential training instances,
+the better the performance of the model fine-tuned
+with the group. Finally, results from §6.3 show
+that NA-Instances performs better at discovering
+dataset artifacts than IA methods. Overall, our find-
+ings call for future work incorporating both IA and
+NA methods for a better understanding of LM’s
+parametric knowledge.
+
+---
+
+Figure 1: Proposed evaluation framework comparing
+Instance and Neuron Attribution methods by examin-
+ing most influential training instances xtrain
+i and most
+important neurons nm, nt, np, . . .. Tests for Sufficiency
+(activation of key neurons) and Completeness (suppres-
+sion of the activation of key neurons) – bottom left,
+alongside fine-tuning with influential training instances
+– bottom right, assess the attribution methods’ fidelity to
+the model’s mechanisms.

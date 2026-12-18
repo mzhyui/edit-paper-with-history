@@ -1,0 +1,27 @@
+Source: 2025-small-singular-values.pdf
+Paper: Small Singular Values Matter: A Random Matrix Analysis of Transformer Models
+Venue: NeurIPS 2025
+Category: conclusion
+Sections: 7 Conclusion
+================================================================================
+
+7 Conclusion
+In this paper, we analyzed the singular value spectra and activation covariance matrices of Bert,
+Pythia, and Llama-8B models. We demonstrated that the spectra deviate from the Marchenko-Pastur
+distribution, not only for large singular values, but also for small singular values in the case of non-
+square matrices. The singular vectors corresponding to the singular values outside of the theoretically
+predicted spectrum were shown to be related to specific directions in the activations entering that
+matrix. When removing these singular values in deciles for Llama and Pythia, we found that while
+the largest singular values are the most important decile in all cases, the smallest singular values can
+even be the second most important decile. This importance is established for non-square matrices,
+where the smallest singular values fall outside of the Marchenko-Pastur region.
+Furthermore, our fine-tuning results shed light on the debate over the relevance of small singular
+values in LLMs. While removing small singular values after fine-tuning drastically lowers model per-
+formance, removing them beforehand sometimes has no statistical effect on the final task, explaining
+some discrepancies in the literature. Using a random-matrix model we demonstrate that for singular
+values well below the MP-bulk, the associated singular vectors are more similar to the teacher vector
+than for singular values close to or inside the bulk. Thus, small singular values and associated vectors
+carry more information than larger ones.
+In summary, this work demonstrates the importance of small singular values, showcasing when and
+where they are important, while additionally providing a theoretical basis for how this phenomenon
+can occur. We expect these insights to be crucial for future SVD-based pruning algorithms.

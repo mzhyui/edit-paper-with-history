@@ -1,0 +1,43 @@
+Source: 2025-primacy-magnitude.pdf
+Paper: The Primacy of Magnitude in Low-Rank Adaptation
+Venue: NeurIPS 2025
+Category: discussion-and-limitations
+Sections: Appendix I: Scope and Limitations of the Magnitude Principle
+================================================================================
+
+I Scope and Limitations of the Magnitude Principle
+While our work establishes the magnitude of weight updates as a fundamental driver of LoRA’s
+performance, it is crucial to clearly define the scope and limitations of this principle. Our central
+Table 8: Practical initialization time and space cost of LoRA, LoRAM, and PiSSA on LLaMA-7B.
+Metric LoRA LoRAM PiSSA (pre-process) PiSSA (direct)
+Time (r = 16) 1.36s 0.95s 51.32s > 10min
+Time (r = 128) 4.23s 2.19s 57.79s > 10min
+Time (r = 512) 8.50s 5.19s 110.31s > 10min
+Space (r = 16) 152MB 152MB 12.5GB + 152MB 305MB
+Space (r = 128) 1.2GB 1.2GB 12.5GB + 1.2GB 2.4GB
+Space (r = 512) 4.8GB 4.8GB 12.5GB + 4.8GB 9.6GB
+claim is that magnitude plays a primary, not universal, role in the success of various hyperparameter-
+tuning strategies. The principle provides a coherent and predictive lens for unifying these strategies,
+rather than suggesting that magnitude is the sole determinant of all outcomes.
+The applicability and effects of magnitude scaling are subject to several important considerations:
+• Interplay with Other Hyperparameters: As indicated by our analysis in Proposition 2, the
+magnitude principle is not limited to initialization magnitudes (σ2
+A, σ2
+B) alone. It is intrinsically
+linked to other key factors, including the LoRA rank (r), the learning rate (η), and the task-dependent
+gradient variance (σ2
+L). The final performance is a result of the complex interplay among all these
+components.
+• Interaction with Rank Size: A key finding, highlighted in our ablation studies and consistent with
+our theoretical analysis, is that the benefits of magnitude scaling are not monotonic. We empirically
+observe that the performance gains from increased magnitude scaling tend to diminish and can even
+reverse at higher ranks. This is because larger ranks inherently amplify updates, as predicted by
+Proposition 2, suggesting that magnitude should be scaled more conservatively in high-rank settings.
+• On Optimality: Our work aims to identify and validate update magnitude as a core mechanism
+influencing LoRA’s training dynamics, thereby demystifying the success of methods like PiSSA.
+We do not claim to have identified an optimal magnitude scaling strategy. Determining the optimal
+magnitude for different models, tasks, and layers remains a challenging and important direction for
+future research.
+In summary, the magnitude principle serves as a powerful analytical tool for understanding and
+designing LoRA-based methods, but its application should be contextualized within the broader
+optimization landscape.

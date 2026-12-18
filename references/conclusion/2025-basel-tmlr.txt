@@ -1,0 +1,19 @@
+Source: 2025-basel-tmlr.pdf
+Paper: Basis Selection: Low-Rank Decomposition of Pretrained Large Language Models for Target Applications
+Venue: TMLR 2025
+Category: conclusion
+Sections: 5 Conclusion
+================================================================================
+
+5 Conclusion
+The significant size of large language models leads to high inference costs and demands substantial comput-
+ing resources. To mitigate these issues, we focus on compressing large language models to meet the specific
+requirements of target applications. Our approach involves examining these models through the lens of ma-
+trix factorization. By viewing the weight matrix of large language models as a linear combination of a group
+of bases, we have identified that pretrained models often contain many redundant bases that are less useful
+for target applications. To address this, we propose Basel, a compression algorithm that evaluates the im-
+portance of each base for target applications and prunes those that are less significant. Experimental results
+demonstrate that Basel significantly outperforms baseline low-rank compression algorithms in achieving deep
+compression. Basel greatly reduces the inference cost of large language models, making them more accessible
+and practical for a wider range of applications. This advancement has the potential to democratize the use
+of large language models, facilitating their adoption and integration across diverse fields and industries.

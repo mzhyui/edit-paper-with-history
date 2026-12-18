@@ -1,0 +1,305 @@
+Source: 2023-ties-merging.pdf
+Paper: TIES-Merging: Resolving Interference When Merging Models
+Venue: NeurIPS 2023
+Category: experiments
+Sections: 5 Experimental Setup; 6 Main Results; 7 Additional Results and Analysis
+================================================================================
+
+5 Experimental Setup
+Baseline Methods. We compare TIES-MERGING with four baseline merging methods: (1) Sim-
+ple Averaging [9, 82] calculates the element-wise mean of all the individual models and can be
+expressed as θm =
+Pn
+t=1 θt/n. (2) Fisher Merging [45] uses a diagonal approximation of the Fisher
+Information Matrix F̂t [34, 3, 18] to measure the importance of each parameter for task t, where
+F̂t = Ex∼Dt
+Ey∼pθt (y|x)∇θt
+(log pθt
+(y|xt))2
+. The final merged model is obtained by reweighting
+each parameter in each fine-tuned model by the corresponding value in the model’s approximate
+Fisher matrix as θm =
+Pn
+t=1 F̂tθt/
+Pn
+t=1 F̂t. (3) RegMean [31] computes a closed-form solution to
+Method (↓) Validation PEFT Full Finetuning
+Model (→) (IA)3
+T5-Base T5-Large ViT-B/32 ViT-L/14
+FINE-TUNED - 71.4 82.8 88.8 90.5 94.2
+MULTITASK - 73.1 83.6 88.1 88.9 93.5
+AVERAGING [82, 9] ✗ - 65.9 59.6 65.8 79.6
+TASK ARITHMETIC [29] ✗ - 73.2 73.5 60.4 83.3
+TIES-MERGING ✗ - 69.7 [-3.2] 74.4 [+0.9] 72.4 [+6.6] 86.0 [+2.7]
+FISHER MERGING [45] ✓ 62.2 68.9 64.6 68.3 82.2
+REGMEAN [31] ✓ 58.0 71.2 73.2 71.8 83.7
+TASK ARITHMETIC [29] ✓ 63.9 73.2 73.3 70.1 84.5
+TIES-MERGING ✓ 66.4 [+2.5] 73.9 [+0.7] 76.9 [+3.6] 73.6 [+1.8] 86.0 [+1.5]
+Table 1: Comparing model merging methods across multiple fine-tuning settings and modalities
+(NLP and Vision) with and without the availability of a validation set.
+a least-squares regression problem that aims to minimize the distance between the merged model’s ac-
+tivations and the individual models’ activations as θm = (
+Pn
+t=1 XT
+t Xt)−1
+Pn
+t=1(XT
+t Xtθt), where
+Xt is the input activation of a given layer. (4) Task Artithmetic [29] scales and then adds the task
+vectors to the initial model to produce the merged model as θm = θinit + λ ∗
+Pn
+t=1 τt. In addition
+to these baselines, we present the performance of the individual fine-tuned models involved in the
+merging process as well as the performance of a multi-task model trained on the concatenation
+of all tasks’ datasets. For more details on compute resources, dataset licenses, and the finetuning
+procedures, refer to Appendix C.1, C.2, and C.6.
+Merging in Absence of the Validation Set. Prior works [29, 45, 82] on model merging assume
+access to a validation set, which is utilized to compute the Fisher matrix or tune hyper-parameters.
+To avoid the need for a validation set, RegMean [31] proposed storing and transmitting inner product
+matrices of the training data for each task that are the same size as the original model. This can
+quickly become expensive for large models as the storage and transmission scale linearly with model
+size and the number of tasks.
+To consider the setting where no validation set is available, we developed a generic recipe of TIES-
+MERGING with fixed hyperparameters that could be applied in any setting without hyperparameter
+tuning on a validation set. The recipe keeps the top-20% parameters in the task vector resetting the
+rest to 0 and sets λ = 1. We chose this recipe based on results in the parameter-efficient fine-tuning
+(PEFT) setting, so we only apply it to the unseen settings of full model fine-tuning on ViT (vision)
+and T5 (language) models. We also compare TIES-MERGING with the Task Arithmetic method
+without a validation set by utilizing the recommended value of λ = 0.4 [29]. For further details on
+how this recipe was created please refer to Appendix C.4.
+6 Main Results
+Our main goal is to merge multiple task-specific models into a single multitask model that can perform
+well on both in-domain and out-of-domain scenarios. In this section, we evaluate the performance of
+TIES-MERGING with other methods across multiple different experimental settings.
+Merging PEFT Models. Consider the setting where task vectors are computed based on parameters
+introduced during parameter-efficient fine-tuning. Specifically, we focus on (IA)3
+[43], a PEFT
+method that scales the base model activations with learned vectors. We follow Liu et al. [43] and use
+T0-3B [66] as the base model and finetune (IA)3
+models on the train split of eleven datasets including
+sentence completion (COPA [61], H-SWAG [88], and Story Cloze [68] datasets), natural language
+inference (ANLI [49], CB [44], and RTE [11]), coreference resolution (WSC [37] and Winogrande
+[64]), and word sense disambiguation (WiC [53]). When fine-tuning (IA)3
+parameters added to the
+T0-3B model, we use prompt templates from the Public Pool of Prompts (P3 [5]) to convert each
+example in each dataset to a prompted text-to-text format where each label corresponds to a different
+string. For experiments with (IA)3
+, for each dataset, we report the median score across all templates.
+Table 1 using TIES-MERGING to merge models trained with (IA)3
+exceeds the performance of all
+other merging methods – with a validation set, TIES-MERGING shows an average enhancement of
+2.5% across 11 tasks compared to the top baseline. For detailed results, refer to Appendix Table 8.
+Merging Fully Finetuned Vision Models. For image classification, we adhere to the experimental
+setting from Ilharco et al. [29, 28]. We employ two variants of the CLIP model [56] with ViT-B/32
+and ViT-L/14 models [14] as visual encoders. Subsequently, we finetune the visual encoder on the
+eight tasks derived from Ilharco et al. [28, 29], Radford et al. [56] while keeping the text encoder fixed.
+This setting considers a variety of classification domains such as remote sensing, traffic classification,
+and satellite imagery recognition. Specifically, we work with the following datasets: Cars [35], DTD
+[10], EuroSAT [24], GTSRB [71], MNIST [36], RESISC45 [8], SUN397 [84], and SVHN [47].
+Table 1 shows that using TIES-MERGING to merge fully fine-tuned ViT-B/32 and ViT-L/14 models
+leads to an average improvement of 1.8% and 1.5% over 8 tasks, given the availability of a validation
+set. In the absence of a validation set, TIES-MERGING improves by 6.6% and 2.7% over other
+methods for ViT-B/32 and ViT-L/14, respectively. Notably, TIES-MERGING without validation
+outperforms Task Arithmetic [29] with validation by 2.3% and 1.5% for ViT-B/32 and ViT-L/14. For
+more detailed results, refer to Appendix Table 11 and 12.
+Merging Fully Finetuned NLP Models. For the NLP domain, we use the T5-base and T5-large
+[57] models, which are encoder-decoder transformers [77] pretrained via masked language modeling
+on a large text corpus. We finetune both T5-base and T5-large on seven tasks: question answering
+(QASC [33], WikiQA [87], and QuaRTz [73]), Paraphrase Identification (PAWS [90]), Sentence
+Completion (Story Cloze [68]), and Coreference Resolution (Winogrande [64] and WSC [37]).
+Table 1 shows that using TIES-MERGING on T5-base and T5-large models with a validation set
+produces an improvement of 0.7% and 3.6% respectively over 7 tasks compared to the state-of-the-art.
+Moreover, for T5-large TIES-MERGING without validation outperforms all baselines (even with a
+validation set) by 1.1%. For more detailed results, refer to Appendix Table 9 and 10.
+Out-of-Domain Generalization. In many use-cases, multitask models are used for their ability to
+generalize better to domain shift. Hence, we use the T5-base and T5-large models merged on the
+seven in-domain datasets from the previous experiments and evaluate them on six held-out datasets
+from T0 mixture [65] to measure out-of-domain generalization. Specifically, we report the average
+performance over the following tasks and datasets: Cosmos QA [27], Social IQA [67], and QuAIL
+[62] for question answering; WiC [53] for word sense disambiguation; and COPA [61], and H-SWAG
+[88] for sentence completion. Table 2 shows that TIES-MERGING outperforms the strongest baseline
+for both T5-base and T5-Large by 1.0% and 4.4% respectively, demonstrating better out-of-domain
+generalization. For more elaborate results please refer to Appendix B.6 and Table 13 and 14.
+Merging Different Number of Tasks. We evaluate the performance of the merged model on the
+in-domain tasks as we vary the number of tasks being merged. In Fig. 5, we normalize the accuracy
+of each task by its fine-tuned model performance and report the average normalized accuracy on
+the in-domain tasks. We compare with the strongest baseline – Task Arithmetic [29] – as well as
+simple averaging [82]. Each data point signifies merging a subset of the tasks, with the solid line
+representing the mean performance across multiple subsets. For similar results with the T5-base
+model, please refer to Appendix C.5 and Figure 13.
+From Fig. 5, we observe the following: (1) As the number of merged tasks increases, the performance
+of all methods decreases. (2) When merging two tasks, both TIES-MERGING and Task Arithmetic
+achieve an average normalized accuracy close to one, indicating negligible performance loss. In
+contrast, Simple Averaging suffers from a 10% performance drop. (3) As the number of tasks
+increases, the merging performance of Task Arithmetic declines more rapidly than TIES-MERGING.
+This suggests that task interference is present when merging multiple tasks and that TIES-MERGING
+is more effective at mitigating this issue.
+Merging Checkpoints of the Same Task For Better Robustness We perform additional experi-
+ments to merge multiple checkpoints trained on the same task (as done in ModelSoups [82]) to see if
+it can improve robustness. Typically, ensembling is used to combine different models on the same
+task for better generalization. We use the experimental setting and the code from Fisher Merging [45]
+to merge top-10 fine-tuned base sized BERT models from huggingface for RTE, MRPC, and WNLI
+datasets from GLUE. From the results presented in Table 3, we observe that TIES-MERGING works
+the best in all cases except WNLI, where it only slightly underperforms Task Vectors. Notably,
+TIES-MERGING provides a dramatic boost over both Fisher Merging, averaging, and outperforms
+ensembling in all cases. Moreover, in Appendix B.4, we show that interference exists even between
+differently finetuned checkpoints of the same tasks.
+Merging Models for Better Initialization. Next, we perform experiments following the setting
+[9], where we merge checkpoints from different tasks for a better initialization when fine-tuning on
+a downstream task. We take the finetuned bert-base-uncased checkpoints for 8 GLUE [78]
+tasks (wnli, sst2, rte, qnli, mrpc, cola, mnli, qqp) from Huggingface [81]. We consider three of
+these GLUE tasks (RTE, MRPC, WNLI) as our downstream tasks. When fine-tuning on a particular
+downstream task (say RTE), we merge all the checkpoints from the other seven tasks together (apart
+from the chosen task). From Table 4, we find that TIES-MERGING works well in this setting and
+outperforms all other merging methods by a significant margin (apart from Averaging for WNLI).
+7 Additional Results and Analysis
+7.1 Types of Interference and Their Effect on Merging
+(a) Importance of Removing Redundant Parameters. To better disentangle the effect of re-
+dundant parameters on the resulting magnitude of merged parameters, we separate the parameters
+into three groups: redundant parameters (using a trimming threshold of 20%), parameters that are
+influential to exactly one model, and parameters that are influential to more than one model. We then
+compare the parameter values when they are directly merged versus when they are first trimmed and
+then (disjointly) merged without electing signs. Specifically, we only take the mean of non-trimmed
+values. The results are shown for the PEFT setting in Fig. 6a, which demonstrates that redundant
+parameters cause interference. Specifically, we find that when a parameter is not an influential
+parameter for any of the task-specific models, the mean value is low, and therefore may be considered
+noise. However, when only one model sees the parameter as influential, the merged value can still be
+low since other models assign a small value to this parameter. The merged value is larger when more
+models see the parameter as influential. When trimming, we see this interference is mostly avoided,
+and the average size is mostly the same whether one or more models consider a parameter influential.
+This is because we remove the effect of noisy parameters that unnecessarily decrease the magnitude
+(see # in Fig. 2). In the Appendix B.5, we bring a more detailed view, including a comparison to
+applying TIES-MERGING and show reducing interference encourages diversity in specific parameter
+values (std) together with the similarity of their influence (mean).
+(b) Importance of Resolving Sign Interference. To quantify the impact of sign interference,
+we group the parameters by their sign agreement. A value of 0.5 indicates an equal number of
+positive and negative signs for a given parameter across different models, whereas 1 implies all the
+parameters have the same sign. We compare the parameter values when those are merged, or when
+sign disagreement is first resolved by election and then they are (disjointly) merged. The results in
+the PEFT setting are shown in Fig. 6b, where we demonstrate that the ELECT step preserves the
+relative parameter magnitudes to avoid sign interference. Specifically, we find that resolving signs
+increases the overall parameter magnitudes across different ranges of sign agreements. Parameters
+with low agreement tend to be smaller on average regardless of the interference. One potential cause
+could be that the sign from noisy parameters pulls the average down, as seen in Fig. 6a. We show
+in Appendix B.5 that combining both methods indeed reduces some of the difference, but not all,
+suggesting that a high agreement is correlated with overall influential parameters.
+7.2 Relevance of Signs of the Top-k% Parameters
+In this experiment, we work with the (IA)3
+models and aim to quantify the importance of the top-k%
+parameters and their directions on a task’s performance. For each task vector τt, we flip the direction
+of each of the top-k% parameters (by magnitude) with a probability p to obtain τ̃t. Flipping the
+direction is done by multiplying the parameters with −1. Then we add back this direction flipped τ̃t
+to the initialization to get θ̃t = θinit +τ̃t. Finally, we evaluate θ̃t and compute the average performance
+over all tasks t for each value of k and p. As a baseline, we also flip the directions of the bottom
+(100 − k)% of the parameters. We report the results averaged over three independent runs.
+In Fig. 7, we plot the average performance as a function of p, the probability of flipping the direction.
+A probability of 0 means that the direction of none of the top-k% parameters is flipped and a value
+of 1 means that the direction of all the top-k% parameters is flipped. For the top-20/30% of the
+parameters (solid lines), we observe that the performance monotonically decreases as we increase the
+probability of flipping the direction. In contrast, flipping the directions of the bottom-80/70% of the
+parameters (dashed lines) has little impact on the performance. These results establish the importance
+of having the right directions for the parameters with a high magnitude and show the catastrophic
+performance drop that happens with incorrect directions.
+7.3 Ablation of TIES-MERGING Components
+Method T5-base (IA)3
+TIES-MERGING 74.5 70.7
+− TRIM 73.0 70.6
+− ELECT 73.1 69.6
+− DISJOINT MEAN 72.6 67.5
+− SCALE 72.0 65.5
+Table 6: Ablation on all the steps of
+TIES-MERGING.
+We perform ablations on the individual components of
+TIES-MERGING to assess their importance. In Table 6,
+we start with TIES-MERGING and remove one component
+at a time and report the performance on the validation
+set for full model merging (T5-base) and merging PEFT
+models ((IA)3
+on T03B). Removing elect while keeping
+the disjoint mean refers to taking the mean of values with
+signs +1 and −1 but not including the 0 values of the
+trimmed task vectors in the mean. Removing disjoint
+mean but trimming and electing refers to taking the mean
+of the values with the elected signs and the 0 for the trimmed values. Removing scaling means
+using λ = 1. Table 6 shows that all components of the method are crucial for optimal performance.
+Specifically, scaling and the disjoint mean emerge as the most crucial, causing performance declines
+of 2.5% and 1.9% in T5-base, and 5.2% and 3.2% in (IA)3
+, respectively.
+7.4 Importance of Estimating Correct Signs When Merging Models
+Given the importance of sign vectors, we now aim to understand the performance that can be obtained
+by TIES-MERGING if we can use the oracle sign vector from the multitask model. To test this, we
+train a multitask (IA)3
+model, θmult, on the eleven tasks under consideration (as in § 6). We then
+create the multitask vector τmult and the multitask sign vector γmult. Next, while merging models
+using TIES-MERGING, we assume access to the oracle multitask-sign-vector γmult. Hence, we skip
+the conflict resolution step and directly set γm = γmult. Surprisingly, from Table 5, we observe that
+when merging tasks by using the oracle sign vector, we get a performance of 72% compared to 73.1%
+for the multitask trained model. Moreover, on average the merged model performs better task-specific
+models. This implies that if we can obtain the correction directions for the merged model, then we
+can closely bridge the gap to multitask models. In Appendix B.1 and Table 7, we attempt to estimate
+the multitask-sign-vector by using limited data.
+
+---
+
+Model T5-Base T5-Large
+Zeroshot 31.1 27.6
+Simple Averaging [9, 82] 31.7 30.4
+Fisher [45] 33.8 32.0
+RegMean [31] 34.3 36.0
+Task Arithmetic [29] 31.9 32.3
+TIES-MERGING 35.3 [+1.0] 40.4 [+4.4]
+Table 2: TIES-MERGING generalizes better.
+Out of Distribution Generalization for T5-Base
+and T5-Large on six held-out tasks.
+
+Figure 5: TIES-MERGING scales better. Aver-
+age performance when merging a different num-
+ber of tasks.
+
+RTE MRPC WNLI
+Averaging 59.9 78.2 56.3
+Fisher 65.7 81.4 52.1
+Ensembling 70.8 86.0 45.1
+Task Arithmetic 71.8 86.0 59.2
+TIES-MERGING 72.2 86.8 58.8
+Table 3: Model soups experimental setup. TIES
+improves performance when merging check-
+points on the same tasks. For each task, we
+merge 10 checkpoints from Huggingface hub and
+evaluate on the one task they were trained on.
+Init Method RTE MRPC WNLI
+PTM Init 66.4 81.8 56.3
+Average 75.8 86.5 56.3
+Task Arithmetic 78.3 86.2 50.7
+TIES-MERGING 80.1 88.0 54.9
+Table 4: A TIES-merged model is a better ini-
+tialization for finetuning. For each task, we
+merge the checkpoints from the 7 other GLUE
+tasks and then finetune and evaluate on the se-
+lected task.
+
+Figure 6: Trimming Parameters and Electing Signs prevents interference. Demonstration of
+parameter interference between different models and its impact on parameter values. The Standard
+Mean (red) shrinks magnitudes and does it more when there is less agreement on the sign (right) or
+the parameter is influential for multiple tasks (left).
+
+Figure 7: Flipping the signs of high magnitude pa-
+rameters leads to catastrophic performance drops.
+Average Performance when flipping the directions of
+Top-k% and Bottom-k% parameters for each task. We
+report the results averaged over eleven (IA)3
+tasks.
+
+Method Average
+Fine-Tuned 71.4
+Multitask 73.1
+Averaging [9, 82] 58.0
+Task Vectors [29] 63.9
+TIES-MERGING 66.4
+TIES-MERGING (Oracle Sign) 72.0 [+5.6]
+Table 5: TIES-MERGING can perform
+close to multitask models if the signs can
+be estimated correctly. We use the signs
+from the multitask vector as the elected sign
+and perform merging and report the perfor-
+mance.

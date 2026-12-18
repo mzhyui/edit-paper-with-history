@@ -1,0 +1,41 @@
+Source: 2023-ties-merging.pdf
+Paper: TIES-Merging: Resolving Interference When Merging Models
+Venue: NeurIPS 2023
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 Related Work
+Loss Landscape and Weight Interpolation. While the loss function of a neural network is
+generally non-convex, recent work has demonstrated that the parameter values from different training
+runs can sometimes be interpolated without increasing the loss (i.e. they are mode-connected) [15,
+20, 21, 32, 22]. For example, Frankle et al. [19] showed that if a part of the optimization trajectory is
+shared between two neural networks then they can be interpolated without lowering accuracy. On
+the other hand, Neyshabur et al. [48] showed that naively interpolating two neural networks with
+completely disjoint optimization trajectories can result in a catastrophic drop in their accuracies.
+Entezari et al. [16] hypothesized that if we account for the permutation symmetry of neural networks,
+then all neural networks of a given architecture trained on the same dataset are linear mode connected.
+Ainsworth et al. [1], Singh and Jaggi [70], Wang et al. [79] therefore used techniques based on finding
+permutations [79, 1] and optimal transport [70] to better align neural networks trained from scratch
+so that they can be interpolated without increasing the loss.
+Model Merging and Different Use Cases. Different fine-tuned models initialized from the same
+pre-trained model effectively share a part of the optimization trajectory, and can therefore often be
+merged without accounting for permutation symmetry [82, 83, 29, 31]. Therefore, merging fine-tuned
+models can improve performance on a single target task [30, 23, 82, 9], improving out-of-domain
+generalization [31, 29, 7, 4, 60, 59], creating a multitask models from different tasks [31, 29, 38],
+for federated learning [46, 41], compression [39], multimodal merging models [72], continual
+learning [86, 85], and other settings [38, 13]. The range of applications has led to a proliferation
+of methods to improve beyond simple parameter averaging. RegMean [31] proposed a closed-form
+solution for the merged model’s parameters by solving a local linear regression problem for each
+individual linear layer in the model. However, this requires transmitting additional data statistics
+that are the same size as the model and requires additional inference steps to calculate them. Fisher
+Merging [45] goes beyond simple averaging to identify the importance of individual parameters using
+Fisher Information Matrix [18, 3, 34] and uses it to weigh the parameters in each model when merging.
+However, this shows little gains when merging multiple checkpoints and also requires computing
+gradients which has a high memory cost. Task Arithmetic [29] presented a method for merging
+models by generating task vectors and performing arithmetic operations, such as addition, to obtain a
+multitask checkpoint. A concurrent work by Ortiz-Jiménez et al. [51] provided theoretical insights
+on model merging based on the weight disentanglement property that arises during pretraining. They
+showed that finetuning models in their tangent space enhance this property, leading to better-merged
+models. Our method follows these past works on model merging but additionally takes into account
+the interference between different parameters during merging.

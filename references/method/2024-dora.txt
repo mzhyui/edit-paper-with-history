@@ -1,0 +1,359 @@
+Source: 2024-dora.pdf
+Paper: DoRA: Weight-Decomposed Low-Rank Adaptation
+Venue: ICML 2024
+Category: method
+Sections: 3. Pattern Analysis of LoRA and FT; 4. Method
+================================================================================
+
+3. Pattern Analysis of LoRA and FT
+3.1. Low-Rank Adaptation (LoRA)
+Building upon the hypothesis that updates made during the
+fine-tuning exhibit a low “intrinsic rank”, LoRA (Hu et al.,
+2022) proposes using the product of two low-rank matri-
+ces to update the pre-trained weights incrementally. For a
+pre-trained weight matrix W0 ∈ Rd×k
+, LoRA models the
+weight update ∆W ∈ Rd×k
+utilizing a low-rank decompo-
+sition, expressed as BA, where B ∈ Rd×r
+and A ∈ Rr×k
+represent two low-rank matrices, with r ≪ min(d, k). Con-
+sequently, the fine-tuned weight W′
+can be represented as:
+W′
+= W0 + ∆W = W0 + BA (1)
+where W0 remains static during the fine-tuning process,
+and the underlined parameters are being trained. The ma-
+trix A is initialized with uniform Kaiming distribution (He
+et al., 2015), while B is initially set to zero, resulting in
+∆W = BA being zero at the start of training. Notably,
+this decomposition of ∆W can be substituted with other
+LoRA variants, such as VeRA (Kopiczko et al., 2024). Ad-
+ditionally, based on Eq. (1), we can merge the learned ∆W
+with the pre-trained weight W0 and obtain W′
+in advance
+of deployment, and given that both W′
+and W0 both fall
+within the dimensionality of Rd×k
+, LoRA and its related
+variants do not introduce any extra latency during the infer-
+ence compared to the original model.
+3.2. Weight Decomposition Analysis
+The study presented in LoRA (Hu et al., 2022) suggests that
+LoRA can be considered a general approximation of full
+fine-tuning. By gradually increasing the rank r of LoRA
+to align with the rank of pre-trained weights, LoRA can
+attain a level of expressiveness akin to that of FT. Con-
+sequently, many previous studies have attributed the dis-
+crepancy in accuracy between LoRA and FT primarily to
+the limited number of trainable parameters, often without
+further analysis (Hu et al., 2022; Kopiczko et al., 2024).
+Drawing inspiration from Weight Normalization (Salimans
+& Kingma, 2016), which reparameterizes the weight matrix
+into magnitude and direction for accelerating optimization,
+we introduce an innovative weight decomposition analysis.
+Our analysis restructures the weight matrix into two sep-
+arate components, magnitude and direction, to reveal the
+inherent differences in LoRA and FT learning patterns.
+Analysis Method: This analysis examines the updates in
+both magnitude and direction of the LoRA and FT weights
+relative to the pre-trained weights to reveal the fundamental
+differences in the learning behaviors of both. The weight
+decomposition of W ∈ Rd×k
+can be formulated as:
+W = m
+V
+||V ||c
+= ||W||c
+W
+||W||c
+(2)
+where m ∈ R1×k
+is the magnitude vector, V ∈ Rd×k
+is the
+directional matrix, with || · ||c being the vector-wise norm of
+a matrix across each column. This decomposition ensures
+that each column of V/||V ||c remains a unit vector, and the
+corresponding scalar in m defines the magnitude of each
+vector.
+For our weight decomposition analysis, we select the VL-
+BART model fine-tuned on four image-text tasks as outlined
+in (Sung et al., 2022) for a case study. Following (Sung et al.,
+2022), which applies LoRA only to the query/value weight
+matrix in the self-attention module. We decompose the pre-
+trained weight W0, the full fine-tuned weight WFT, and the
+merged LoRA weight WLoRA of query/value weight matrix
+using Eq. (2). The magnitude and directional variations
+between W0 and WFT can be defined as follows:
+∆Mt
+FT =
+Pk
+n=1 |mn,t
+FT − mn
+0 |
+k
+(3)
+∆Dt
+FT =
+Pk
+n=1(1 − cos(V n,t
+FT , Wn
+0 ))
+k
+(4)
+Here, ∆Mt
+FT and and ∆Dt
+FT represent the magnitude dif-
+ference and directional difference between W0 and WFT at
+t training step respectively, with cos(·, ·) being the cosine
+similarity function. Mn,t
+FT and Mn
+0 are the nth
+scalars in
+their respective magnitude vectors, while V n,t
+FT and Wn
+0 are
+the nth
+columns in V t
+FT and W0. The magnitude and direc-
+tional differences between WLoRA and W0 are calculated
+similarly, as per Eq. (3) and Eq. (4). We select checkpoints
+from four different training steps for analysis, comprising
+three intermediate steps and the final checkpoint from both
+FT and LoRA, and we perform weight decomposition anal-
+ysis on each of these checkpoints to determine the ∆M and
+∆D throughout different layers.
+Analysis Results: Figure 2 (a) and (b) illustrate the alter-
+ations in the query weight matrix of FT and LoRA, with
+each point representing a (∆Dt
+, ∆Mt
+) pair from query
+weight matrices across different layers and training steps.
+Similarly, Figure 6 in the appendix displays the value weight
+matrix modifications. It is noticeable that LoRA exhibits a
+consistent positive slope trend across all the intermediate
+steps, signifying a proportional relationship between the
+changes in direction and magnitude. In contrast, the FT
+displays a more varied learning pattern with a relatively neg-
+ative slope. This distinction between FT and LoRA likely
+mirrors their respective learning capability. While LoRA
+tends to either increase or decrease the magnitude and direc-
+tion updates proportionally, it lacks the nuanced capability
+for more subtle adjustments. Specifically, LoRA does not
+show proficiency in executing slight directional changes
+alongside more significant magnitude alterations, or vice
+versa, a feature more characteristic of the FT method. We
+suspect that such limitation of LoRA might stem from the
+challenge of concurrent learning both magnitude and direc-
+tional adaptation, which could be overly complex for LoRA.
+Consequently, in this work, we aim to propose a variant of
+LoRA that exhibits a learning pattern more closely resem-
+bling that of FT, and can improve the learning capacity over
+LoRA.
+4. Method
+4.1. Weight-Decomposed Low-Rank Adaptation
+Drawing from the insights of our weight decomposition
+analysis, we introduce Weight-Decomposed Low-Rank
+Adaptation (DoRA). DoRA initially decomposes the pre-
+trained weight into its magnitude and directional compo-
+nents and finetunes both of them. Because the directional
+component is large in terms of parameter numbers, we fur-
+ther decompose it with LoRA for efficient finetuning.
+Our intuitions are two-fold. Firstly, we believe that limiting
+LoRA to concentrate exclusively on directional adaptation
+while also allowing the magnitude component to be tun-
+able simplifies the task compared to the original approach,
+where LoRA is required to learn adjustments in both mag-
+nitude and direction. Secondly, the process of optimizing
+directional updates is made more stable through weight
+decomposition, which we delve into more thoroughly in
+Section.4.2. It is important to highlight that the main distinc-
+tion between DoRA and weight normalization (Salimans
+& Kingma, 2016) lies in their training approaches. Weight
+normalization trains both components from scratch, mak-
+ing the method sensitive to different initializations. Con-
+versely, DoRA avoids such initialization concerns since both
+components begin with pre-trained weights. We initialize
+DoRA with pre-trained weight W0 as outlined in Eq. (2),
+where m = ||W0||c and V = W0 after initialization. We
+then keep V frozen and m a trainable vector. The directional
+component is then updated through LoRA. DoRA can be
+formulated similar to Eq. (1) as:
+W′
+= m
+V + ∆V
+||V + ∆V ||c
+= m
+W0 + BA
+||W0 + BA||c
+(5)
+where ∆V is the incremental directional update learned
+by multiplying two low-rank matrices B and A, and the
+underlined parameters denote the trainable parameters. The
+matrices B ∈ Rd×r
+and A ∈ Rr×k
+are initialized in line
+with LoRA’s strategy to ensure that W′
+equals W0 before
+the finetuning. Furthermore, DoRA can be merged with the
+pre-trained weight before inference, thereby not introducing
+any additional latency.
+We visualize the magnitude and directional differences of
+the query weight matrix between the merged DoRA weight
+and W0 in the same setting as for FT and LoRA in Figure 2
+(c) and leave the visualization of the value weight matrix
+in the appendix. From the regression line for (∆D, ∆M)
+of both DoRA and FT, we reveal that in contrast to LoRA’s
+pattern, DoRA, and FT are characterized by a distinct neg-
+ative slope. We reason that FT tends towards a negative
+slope because pre-trained weights already possess substan-
+tial knowledge suitable for various downstream tasks. There-
+fore, when provided with adequate learning capacity, having
+a larger magnitude or direction alteration alone is sufficient
+enough for downstream adaptation. We additionally com-
+pute the correlation between ∆D and ∆M for FT, LoRA,
+and DoRA, and we found that both FT and DoRA exhibit
+negative correlation values of -0.62 and -0.31, respectively.
+In contrast, LoRA shows a positive correlation with a value
+of 0.83. In conclusion, the fact that DoRA demonstrates
+the ability to make only substantial directional adjustments
+with relatively minimal changes in magnitude or the reverse
+while showing learning patterns closer to FT’s signifies its
+superior learning capacity over LoRA.
+4.2. Gradient Analysis of DoRA
+In this section, we first derive the gradient of DoRA and
+illustrate how our proposed decomposition benefits the opti-
+mization of ∆V . Subsequently, we analyze from the gradi-
+ent’s perspective to explicate the learning pattern of DoRA,
+which tends to have a negative slope.
+From Eq. (5), we can obtain the gradient of Loss L with
+respect to m and V ′
+= V + ∆V as:
+∇V ′ L =
+m
+||V ′||c
+⟦glyph⟧
+I −
+V ′
+V ′T
+||V ′||2
+c
+⟦glyph⟧
+∇W ′ L (6)
+∇mL =
+∇W ′ L · V ′
+||V ′||c
+(7)
+Eq. (6) reveals that the weight gradient ∇W ′ L is scaled by
+m/||V ′
+||c and is projected away from the current weight
+matrix. These two effects contribute to aligning the gra-
+dient’s covariance matrix more closely with the identity
+matrix, which is advantageous for optimization (Salimans
+& Kingma, 2016). Additionally, given that V ′
+= V + ∆V ,
+the gradient ∇V ′ L is equivalent to ∇∆V L. Therefore, the
+optimization benefits derived from this decomposition are
+fully transferred to ∆V , enhancing the learning stability of
+LoRA.
+We can gain further insight into the learning pattern of
+DoRA by referring to Eq. (7). In the subsequent dis-
+cussion, we represent vectors using lower-case letters in-
+stead of the previous matrix form notation. Consider
+w′′
+= w′
++ ∆w as the parameter update for a weight
+vector, where ∆w ∝ ∇w′ L. In two hypothetical update
+scenarios, S1 and S2, S1 involves a smaller directional
+update (∆DS1), while S2 involves a larger one (∆DS2).
+Assuming ||∆wS1|| = ||∆wS2||, and at time 0, we have
+∆v = 0 and v′
+= v. From ∆DS1 < ∆DS2, it follows
+that |cos(∆wS1, w′
+)| > |cos(∆wS2, w′
+)|. Since ∆w ∝
+∇w′ L, it implies |cos(∇S1
+w′ L, w′
+)| > |cos(∇S2
+w′ L, w′
+)|.
+From Sec 4.1, with v initialized as v0 and w′
+= w0 at
+time 0, we get |cos(∇w′ L, w′
+)| = |cos(∇w′ L, v′
+)| =
+|cos(∇w′ L, v)|. Using the cosine similarity equation with
+∆v = 0:
+cos(∇w′ L, v′
+) = cos(∇w′ L, v) =
+∇w′ L · v
+||∇w′ L||||v||
+(8)
+denote m∗ as the magnitude scalar of vector w′
+then Eq. (7)
+w.r.t m∗ can be rewritten to:
+∇m∗
+L =
+∇w′ L · v′
+||v′||
+= ||∇w′ L|| · cos(∇w′ L, v) (9)
+Given that ||∆wS1|| = ||∆wS2|| for S1 and S2, and
+||∇S1
+w′ L|| = ||∇S2
+w′ L||. Therefore, with:
+||∇S1
+w′ L|| · |cos(∇S1
+w′ L, v)| > ||∇S2
+w′ L|| · |cos(∇S2
+w′ L, v)|
+(10)
+it can be inferred that |∇S1
+m∗
+L| > |∇S2
+m∗
+L| which indicate
+that S1 has larger magnitude updates over S2 while having
+smaller directional alteration than that of S2. Our conclu-
+sion generally holds in practice, as evidenced by Figure 2 (c).
+Consequently, we have effectively shown how DoRA can
+be utilized to adjust the learning pattern, diverging from that
+of LoRA and aligning more closely with the pattern of FT.
+4.3. Reduction of Training Overhead
+In Eq. (1), the gradients of W′
+and ∆W are the same. How-
+ever, with DoRA, which redirects the low-rank adaptation
+towards the directional component, the gradient of the low-
+rank updates differs from that of W′
+, as illustrated in Eq. (6).
+This divergence necessitates extra memory during backprop-
+agation. To address this, we suggest treating ||V +∆V ||c in
+Eq. (5) as a constant, thereby detaching it from the gradient
+graph. This means that while ||V + ∆V ||c dynamically
+reflects the updates of ∆V , it won’t receive any gradient
+during backpropagation. With this modification, the gra-
+dient w.r.t m remains unchanged, and ∇V ′ L is redefined
+as:
+∇V ′ L =
+m
+C
+∇W ′ L where C = ||V ′
+||c (11)
+This approach reduces the gradient graph memory consump-
+tion drastically without a noticeable difference in accuracy.
+We conduct an ablation study to evaluate the impact of the
+proposed modification on fine-tuning LLaMA-7B and VL-
+BART. The results indicate that the modification leads to
+a training memory reduction of approximately 24.4% in
+fine-tuning LLaMA and 12.4% in VL-BART. Furthermore,
+the accuracy of DoRA with the modification remains un-
+changed for VL-BART and shows a negligible difference
+of only 0.2 compared to DoRA without the modification
+on LLaMA. For a comprehensive comparison of training
+memory usage and accuracy differences, please see Table 7
+in the appendix. Consequently, all subsequent experiments
+with DoRA incorporate this adjustment.
+
+---
+
+Figure 2. Magnitude and direction updates of (a) FT, (b) LoRA, and (c) DoRA of the query matrices across different layers and intermediate
+steps. Different markers represent matrices of different training steps and different colors represent the matrices of each layer.

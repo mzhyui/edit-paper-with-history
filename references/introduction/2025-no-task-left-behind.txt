@@ -1,0 +1,101 @@
+Source: 2025-no-task-left-behind.pdf
+Paper: No Task Left Behind: Isotropic Model Merging with Common and Task-Specific Subspaces
+Venue: ICML 2025
+Category: introduction
+Sections: 1. Introduction
+================================================================================
+
+1. Introduction
+Pre-trained models are the foundation of modern ma-
+chine learning systems (Carion et al., 2020; Radford et al.,
+2021; Caron et al., 2021; Zhai et al., 2023). In practice,
+they are typically fine-tuned for specialization on specific
+tasks (Wortsman et al., 2022b; Ilharco et al., 2022). Recently,
+a growing body of research has focused on model merg-
+ing (Li et al., 2023), which combines multiple task-specific
+experts into a single multi-task model. Many methods have
+been proposed to improve the effectiveness of model merg-
+ing by reducing sign conflicts (Yadav et al., 2023), by align-
+ing gradients (Daheim et al., 2024), or through magnitude-
+based selection (Marczak et al., 2024). However, a signifi-
+cant performance gap between the combined and single-task
+models remains.
+A key insight from Ilharco et al. (2023) is that task vec-
+tors, defined as the offset between the flattened fine-tuned
+weights and the pre-trained checkpoint, from different tasks
+are typically close to orthogonal. This orthogonality has
+been seen as a fundamental property enabling effective merg-
+ing with reduced interference and has inspired works that en-
+force the orthogonality by modifying the fine-tuning proce-
+dure (Po et al., 2024). Most recently, Stoica et al. (2025) and
+Gargiulo et al. (2025) have shown that accounting for the
+structure of the weight update matrix, dubbed task matrix, is
+a more effective strategy for improving the performance of
+model merging. In this paper, we investigate precisely what
+the characteristics of task matrices are that favor effective
+model merging. Different from previous works, we propose
+to analyze the alignment between task-specific and merged
+subspaces.
+Specifically, to capture the similarity between task matrices,
+we propose to investigate the Subspace Alignment Ratio.
+Through the lens of Singular Value Decomposition, our
+metric quantifies the similarity between subspaces spanned
+by the top singular vectors of task matrices. When applied to
+compare matrices of the merged model to the task-specific
+ones, this metric strongly correlates with the performance of
+the merged model on a given task. This allows us to identify
+the directions amplified by multiple tasks as well as the
+underrepresented directions that lead to poor performance
+on corresponding tasks.
+Our goal is to design a model merging technique that bal-
+ances directions in the weight space across different tasks.
+We achieve this by flattening the singular values spectrum
+of the merged matrix, making it more uniform. Enforc-
+ing a uniform (isotropic) spectrum significantly improves
+the alignment and performance of the merged model. This
+simple yet effective adjustment, which requires no changes
+to the fine-tuning procedure, leads to substantial gains in
+merging performance (see method Iso-C in Figure 1).
+However, tasks with dominant directions of smaller intensity
+compared to the majority of tasks and whose directions are
+orthogonal to the common directions may still remain under-
+represented, especially when the number of tasks increases.
+To address this, we enhance isotropic model merging by
+introducing task-specific subspaces that retain unique task
+features while preserving shared knowledge. Our approach
+begins with the top singular values of the common subspace
+and iteratively replaces the least significant singular vectors
+with task-specific directions. This strategy allows us to in-
+crease the scalability of our merging approach to more tasks
+(see method Iso-CTS in Figure 1).
+The main contributions of this paper are:
+• We show that the alignment between the subspace
+spanned by the principal directions of the task-specific
+matrices and that of the merged matrix positively cor-
+relates with the performance of the merged model.
+• We demonstrate that applying an isotropic scaling to
+singular directions of merged task matrices improves
+the alignment between merged and task-specific matri-
+ces. This results in a simple yet highly effective tech-
+nique for model merging that we call Iso-C, which
+outperforms most baselines.
+• We further enhance our approach by incorporating task-
+specific directions into the merged matrix resulting in
+Iso-CTS, a merging method that achieves state-of-
+the-art results, in particular for a large number of tasks.
+• Our methods demonstrate versatility, achieving state-
+of-the-art on vision and language merging benchmarks
+for both fully and LoRA fine-tuned models1
+.
+
+---
+
+Figure 1. Spectrum of singular values for a single layer weight
+update matrix obtained by merging using Task Arithmetic
+(top) compared to our approaches: Iso-C (middle) and Iso-CTS
+(bottom). Task Arithmetic sums the task-specific matrices,
+which result in a spectrum with a few dominant components.
+Iso-C instead replaces this spectrum with a uniform one, which
+results in significant performance improvement. Iso-CTS en-
+hances the common subspace with task-specific subspaces and
+yields state-of-the-art model merging performance.

@@ -1,0 +1,132 @@
+Source: 2024-tall-masks.pdf
+Paper: Localizing Task Information for Improved Model Merging and Compression
+Venue: ICML 2024
+Category: introduction
+Sections: 1. Introduction
+================================================================================
+
+1. Introduction
+In recent years, the field of ML has witnessed a paradigm
+shift with the release of foundation models and the influx
+of associated checkpoints, significantly improving the per-
+formance on downstream applications (Devlin et al., 2019;
+Ilharco et al., 2022; Wortsman et al., 2022b; Pruksachatkun
+et al., 2020; Zhou et al., 2023). The widespread adop-
+tion of foundation models has followed a proliferation of
+works addressing practical challenges arising from their
+sheer computational and storage requirements. For example,
+parameter-efficient fine-tuning (Hu et al., 2022; Liu et al.,
+2022), quantization (Dettmers et al., 2022; 2023) address
+aspects of training, fine-tuning and inference. An important
+question remains how to efficiently leverage the existing
+fine-tuned models towards improving models and building
+generalist agents (Reed et al., 2022).
+Recent work has illuminated the benefits of interpolating
+the weights of different models (Frankle et al., 2020; Ilharco
+et al., 2022; Wortsman et al., 2022a; Ortiz-Jimenez et al.,
+2023; Dimitriadis et al., 2023), offering scalable and effec-
+tive techniques to edit the knowledge of pre-trained models.
+Task arithmetic (TA) (Ilharco et al., 2023) has emerged as
+a promising solution to fuse the knowledge of disparate
+checkpoints into a single model with multi-objective
+capabilities, forgoing the need for additional joint training
+(Caruana, 1997) or optimizing over the exponentially large
+number of task combinations (Standley et al., 2020; Fifty
+et al., 2021). Prior studies have proposed more involved
+merging techniques by resolving weight interference (Yadav
+et al., 2023b), matching activations (Jin et al., 2023) or
+by preserving task-specific important parameters (Matena
+& Raffel, 2022; Tam et al., 2024). Despite these recent
+advances, weight space interpolation for multi-task fusion
+still suffers from significant drops in performance compared
+to individual fine-tuned models.
+In this paper, we present a novel view and show that
+performance of the merged model can degrade even
+without weight interference or information erasure through
+a controlled experiment. In contrast, the discriminant
+information for individual tasks is preserved and embedded
+in the multi-task vector after merging disparate task
+vectors, and we propose an algorithm, TALL-masks, that
+identifies the subset of important parameters for each task
+(Panigrahi et al., 2023; Dai et al., 2022; Bayazit et al., 2023).
+We cast the problem of localizing important information
+as approximating each original task vector via erasing
+task-irrelevant information in the merged multi-task vector
+with a data-driven way, resulting in the construction of
+task-specific binary masks. We study the statistics of mask
+agreements among tasks, and reveal the existence of catas-
+trophic and selfish weights, i.e., parameters that are deemed
+important by none and exclusively one task, respectively.
+We then propose Consensus Merging, a method that utilizes
+the constructed masks to eliminate the catastrophic and
+selfish weights and is complementary to existing model
+merging approaches. Through extensive experimental
+validation, we show that our proposed Consensus Merging
+consistently improves prior methods. For instance, building
+upon task arithmetic (Ilharco et al., 2023) yields 4.9% gain
+in absolute average accuracy on a 20 task vision benchmark,
+while we improve TIES (Yadav et al., 2023b) by 6.3% on
+an 8-task NLP benchmark.
+We also employ the constructed masks towards compressing
+the individually fine-tuned checkpoints. Motivated by our
+findings that task-specific information is preserved and by
+virtue of the masks, we can localize the knowledge of each
+task in the merged vector and extract it to approximate the
+original single-task vector. We compress the collection of
+checkpoints to the zero-shot model, the merged task vector
+and binary masks. Our experimental validation shows that
+our algorithms retains > 99% of original performance in
+various vision settings, ranging from small to large ViTs
+(Dosovitskiy et al., 2021) and benchmarks from 8 to 20
+tasks, showing remarkable robustness to the increase in
+number of tasks. For instance, in a vision benchmark
+we compress 20 fine-tuned models from 57Gb to 8.2Gb
+retaining 99.7% of performance, while model merging
+methods almost reset to mere zero-shot performance. 1
+In short, our contributions are the following:
+• We show that the task-specific information is preserved
+after merging, but task arithmetic cannot properly
+utilize it due to task interference. We provide an
+efficient algorithm, TALL-masks, to localize the
+task-specific information in the multi-task vector,
+which deactivates irrelevant parts for each task in the
+merged multi-task vector with binary masks.
+• With the constructed task-specific masks, we are able
+to eliminate task interference and compress multiple
+fine-tuned checkpoints to only the zero-shot model,
+the merged task vector and the aforementioned binary
+masks while preserving the performance of individual
+models.
+• We analyze the profile of mask agreements and identify
+the existence of weights deemed important by only
+one task or even none. We then propose Consensus
+Merging, a model merging method that eliminates
+these selfish and catastrophic weights, keeping only
+general weights. Our method can be combined with
+existing approaches, such as Task Arithmetic or TIES,
+and consistently improve over them, showing better
+robustness to increasing number of tasks.
+• We perform extensive evaluation on Computer Vision
+and NLP benchmarks and show the benefits of our
+proposed methods. For model merging, our Consensus
+Merging consistently improves prior merging methods,
+setting state-of-the-art results. For compression, we
+achieve > 99% performance retention in across all
+vision benchmarks and model sizes while requiring
+much less storage compared to the original collection
+of fine-tuned checkpoints.
+
+---
+
+Figure 1. Illustration of our mask construction algorithm (left) along with the applications (right) on model compression and model
+merging. Each block corresponds to the same weight matrix, and color intensity reflects the value of each parameter – empty means zero
+value. Given single-task vectors {τt}4
+t=1 and the merged vector τMTL, our method constructs per-task masks {mt}4
+t=1, pinpointing the
+important parameters for each original task vector. For model merging, we keep only the ‘general’ weights selected by more than one mask
+and produce the consensus mask mconsensus and the final merged vector. For compression, we evaluate on each task with reconstructed
+task vectors by masking out the irrelevant weights, retaining almost full performance without saving the individual task vectors.
+
+1
+The source code can be found at https://github.com/
+nik-dim/tall_masks.

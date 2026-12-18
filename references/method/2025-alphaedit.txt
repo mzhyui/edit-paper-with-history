@@ -1,0 +1,151 @@
+Source: 2025-alphaedit.pdf
+Paper: AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models
+Venue: ICLR 2025
+Category: method
+Sections: 3 Method
+================================================================================
+
+3 METHOD
+In this section, we first introduce the concept of the null space and its relationship to model editing
+(Section 3.1). Based on this, we present the method for projecting a given perturbation ∆ onto the
+null space of the matrix K0, which encodes the persevered knowledge (Section 3.2). Following
+that, a new editing objective that incorporates the aforementioned projection method is introduced in
+Section 3.3.
+3.1 NULL SPACE
+Null space is at the core of our work. Here we first introduce the definition of the left null space
+(hereafter referred to simply as null space). Specifically, given two matrices A and B, B is in the
+null space of A if and only if BA = 0. See Adam-NSCL (Wang et al., 2021) for more details.
+In the context of model editing, if the perturbation ∆ is projected into the null space of K0 (i.e.,
+∆′
+K0 = 0, where ∆′
+denotes the projected perturbation), adding it to the parameters W results in:
+(W + ∆′
+)K0 = W K0 = V0. (7)
+This implies that the projected ∆ will not disrupt the key-value associations of the preserved
+knowledge (i.e., {K0, V0}), ensuring that the storage of the preserved knowledge remains intact.
+Therefore, in this work, before adding perturbation ∆ to the model parameters W , we project it onto
+the null space of K0 to protect the preserved knowledge. This protection allows us to remove the first
+term — the term focusing on protecting the preserved knowledge — from the objective in Eqn. 5.
+3.2 NULL SPACE PROJECTING
+In Section 3.1, we briefly explained why ∆ should be projected into the null space of K0. In this
+part, we focus on how to implement this projection.
+As introduced at the end of Section 2.2, the matrix K0 ∈ Rd0×100,000
+has a high dimensionality
+with 100, 000 columns. Hence, directly projecting the given perturbation ∆ onto the null space of
+K0 presents significant computational and storage challenges. In sight of this, we adopt the null
+space of the non-central covariance matrix K0KT
+0 ∈ Rd0×d0
+as a substitute to reduce computational
+complexity, as d0 is typically much smaller than 100, 000. This matrix’s null space is equal to that of
+K0 (please see Appendix B.2 for detailed proof).
+Following the existing methods for conducting null space projection (Wang et al., 2021), we first
+apply a Singular Value Decomposition (SVD) to K0(K0)T
+:
+⟦glyph⟧
+U, Λ, (U)T
+= SVD K0(K0)T
+⟦glyph⟧
+, (8)
+where each column in U is an eigenvector of K0(K0)T
+. Then, we remove the eigenvectors in U
+that correspond to non-zero eigenvalues1
+, and define the remaining submatrix as Û. Based on this,
+the projection matrix P can be defined as follows:
+P = Û(Û)T
+. (9)
+This projection matrix can map the column vectors of ∆ into the null space of K0(K0)T
+, as it
+satisfies the condition ∆P · K0(K0)T
+= 0. The detailed derivation is exhibited in Appendix B.3.
+Since K0 and K0(K0)T
+share the same null space, we can derive ∆P · K0 = 0. Hence, we have:
+(W + ∆P )K0 = W K0 = V0. (10)
+This shows the projection matrix P ensures that the model edits occur without interference with the
+preserved knowledge in LLMs.
+3.3 NULL-SPACE CONSTRAINED MODEL EDITING
+Section 3.2 has provided how to apply projection to ensure that preserved knowledge is not disrupted.
+Here, we introduce how to leverage this projection to optimize the current model editing objective.
+Starting with the single-edit objective in Eqn. 5, the optimization follows three steps: (1) Replace
+∆ with the projected perturbation ∆P , ensuring that the perturbation would not disrupt the pre-
+served knowledge; (2) Remove the first term involving K0, as Step (1) has already protected the
+preserved knowledge from being disrupted; (3) Add a regularization term ||∆P ||2
+to guarantee stable
+convergence. With these optimizations, Eqn. 5 becomes:
+∆ = arg min
+˜
+∆
+⟦glyph⟧
+||(W + ˜
+∆P )K1 − V1||2
++ ∥ ˜
+∆P ∥2
+⟦glyph⟧
+, (11)
+where K1 and V1 denote the key and value matrices of to-be-updated knowledge defined in Eqn. 3.
+In sequential editing tasks, during the current edit, we also need to add a term to the objective (cf.
+Eqn. 11) to prevent the perturbation from disrupting the updated knowledge in previous edits. Let
+Kp and Vp present the key and value matrices of the previously updated knowledge, analogous to the
+earlier definitions of K1 and V1. This term should minimize ||(W + ˜
+∆P )Kp − Vp||2
+to protect the
+association. Since the related knowledge has been updated in previous edits, we have W Kp = Vp.
+Hence, this term can be simplified to || ˜
+∆P Kp||2
+, and adding it to Eqn. 11 gives the new objective:
+∆ = arg min
+˜
+∆
+⟦glyph⟧
+||(W + ˜
+∆P )K1 − V1||2
++ ∥ ˜
+∆P ∥2
++ || ˜
+∆P Kp||2
+⟦glyph⟧
+. (12)
+To facilitate expression, we define the residual vector of the current edit as R = V1 − W K1. Based
+on this, Eqn. 12 can be solved using the normal equation (Lang, 2012):
+(∆P K1 − R)KT
+1 P + ∆P + ∆P KpKT
+p P = 0. (13)
+Solving Eqn. 13 yields the final perturbation ∆AlphaEdit = ∆P which will be added to the model
+parameters W :
+∆AlphaEdit = RKT
+1 P (KpKT
+p P + K1KT
+1 P + I)−1
+. (14)
+The detailed derivation process and the invertibility of the term within the brackets are provided in
+Appendices B.4 and B.5 respectively. This solution ∆AlphaEdit could not only store the to-be-updated
+knowledge in the current edit, but also ensure that both the preserved knowledge and the previously
+updated knowledge remain unaffected. Furthermore, for better comparison, we also present the
+commonly used solution in existing methods like MEMIT (Meng et al., 2023) as follows2
+:
+∆MEMIT = RKT
+1 (KpKT
+p + K1KT
+1 + K0KT
+0 )−1
+. (15)
+By comparing Eqn. 14 and 15, it is evident that our approach requires only a minor modification
+to the standard solution by incorporating the projection matrix P . This makes our method easily
+integrable into existing model editing algorithms. Figure 3 summarizes this modification from the
+perspective of convergence objectives. We emphasize that by adding just a single line of code for
+this modification, the performance of most editing methods could be significantly enhanced, as
+shown in Figure 2. More detailed experimental results are exhibited in Section 4.
+Furthermore, since the projection matrix P is entirely independent of the to-be-updated knowledge,
+it only needs to be computed once and can then be directly applied to any downstream editing tasks.
+Consequently, AlphaEdit introduces negligible additional time consumption compared to baselines,
+making it both efficient and effective.
+2
+∆MEMIT denotes the solution provided by MEMIT in sequential editing tasks.
+
+---
+
+1
+Given that eigenvalues are rarely strictly zero in practical applications, in our experiments, we remove the
+eigenvectors corresponding to the eigenvalues above 10−2
+.
+
+Figure 3: Comparison between the paradigms of AlphaEdit and current method. Best viewed in color.

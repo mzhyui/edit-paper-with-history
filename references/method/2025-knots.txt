@@ -1,0 +1,89 @@
+Source: 2025-knots.pdf
+Paper: Model Merging with SVD to Tie the Knots
+Venue: ICLR 2025
+Category: method
+Sections: 4 Method: KnOTS
+================================================================================
+
+4 METHOD: KNOTS
+We propose a data-free and gradient-free method for aligning LoRA models, to improve the perfor-
+mance of existing model merging methods. Our method, termed KnOTS (Knowledge Orientation
+Through SVD), uses singular value decomposition (SVD) to jointly align the representation spaces
+between LoRA models (see illustration in Fig. 1).
+Subspace alignment with the SVD. KnOTS aligns the updates across different LoRA models
+layer-wise. Thus, it suffices to consider how we align the updates for an arbitrary layer j. Recall
+that these updates are denoted by: ∆W
+(1)
+j , . . . , ∆W
+(i)
+j , . . . , ∆W
+(n)
+j , each extracting different kinds
+of information. For notational ease, we drop the subscript j for the remainder of this section. Most
+often SVD is used with square matrices, aligning vectors in them. Instead, we propose to align these
+updates into a shared space where they can extract similar information, by concatenating the updates
+across tasks and deconstructing the result with SVD:
+SV D
+h
+∆W(1)
+; ∆W(2)
+; . . . ; ∆W(n)
+i
+= UΣV T
+(1)
+= UΣ
+h
+V (1)
+; V (2)
+; . . . ; V (n)
+iT
+(2)
+where, U ∈ RO×k
+, Σ ∈ Diag(Rk
+), {[V (1)
+]T
+, . . . , [V (n)
+]T
+} ∈ Rk×I
+, 1 ≤ k ≤ min (I, O, nr).
+Here, ∆W(1)
+= UΣ[V (1)
+]T
+; ∆W(2)
+= UΣ[V (2)
+]T
+; . . . ; ∆W(n)
+= UΣ[V (n)
+]T
+. With the SVD,
+each task-update is decomposed into a shared UΣ term—defining the orthogonal basis for the
+activations from all task-updates—along with task specific components, [V (i)
+]T
+. By construction,
+each [V (i)
+]T
+’s from any task-update acts to transform the same information (given by UΣ) with any
+input, thereby increasing their alignment. We visualize this effect in Fig. 2c. Specifically, we compute
+the CKA between the intermediate activations obtained from passing the same inputs through each
+[V (1)
+]T
+, . . . [V (n)
+]T
+of our LoRA models, and averaging over all layers to be merged. We observe
+that the CKAs are significantly higher compared to Fig. 2b, indicating that the task-updates between
+LoRA models are substantially more aligned under KnOTS.
+Applying merge methods. In many cases, we can directly apply existing merging methods on
+the aligned [V (1)
+]T
+, . . . [V (n)
+]T
+without modifications. Specifically, we can apply some merging
+function (e.g., weighted sum a-la-(Ilharco et al., 2023)) over these parameters to obtain a single
+merged [V (merged)
+]T
+. We can then construct the merged update with the remaining SVD components:
+∆W
+(merged)
+j = UΣ[V (merged)
+]T
+, which is finally added to the pre-trained layer weights Wj.

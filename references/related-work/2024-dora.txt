@@ -1,0 +1,52 @@
+Source: 2024-dora.pdf
+Paper: DoRA: Weight-Decomposed Low-Rank Adaptation
+Venue: ICML 2024
+Category: related-work
+Sections: 2. Related Works
+================================================================================
+
+2. Related Works
+Parameter-Efficient Fine-Tuning (PEFT) methods are de-
+signed to reduce the high expense of fine-tuning large-scale
+models. They achieve this by training a relatively small
+subset of parameters, compared to the total number of pa-
+rameters, for adapting to downstream tasks. Existing PEFT
+methods can be divided into three categories. The first
+category is referred to as Adapter-based methods, which
+involve introducing additional trainable modules into the
+original frozen backbone, such as (Houlsby et al., 2019; He
+et al., 2021; Karimi Mahabadi et al., 2021; mahabadi et al.,
+2021). For example, (Houlsby et al., 2019) proposes adding
+linear modules in sequence to the existing layer, whereas
+(He et al., 2021) advocates for integrating these modules in
+parallel with the original layer to enhance performance. The
+second category is Prompt-based methods. These methods
+add extra soft tokens (prompts) to the initial input and fo-
+cus solely on fine-tuning these trainable vectors, as seen in
+works like (Lester et al., 2021; Razdaibiedina et al., 2023;
+Wang et al., 2023). However, these approaches typically
+face challenges due to their sensitivity to initialization, af-
+fecting their overall effectiveness. These first two categories,
+whether altering the model’s input or architecture, result in
+increased inference latency compared to the baseline model.
+LoRA (Hu et al., 2022) and its variants are among the
+third category of PEFT, notable for not adding any extra
+inference burden. These methods apply low-rank matrices
+to approximate weight changes during fine-tuning and can
+merge with pre-trained weights prior to inference. For ex-
+ample, (Zhang et al., 2023) employs SVD decomposition
+and prunes less significant singular values for more efficient
+updates. (Hyeon-Woo et al., 2022) focuses on low-rank
+Hadamard product for federated learning. (Qiu et al., 2023;
+Liu et al., 2023b) exploit orthogonal factorization in fine-
+tuning diffusion models. (Renduchintala et al., 2023) uses
+weight tying to further reduce the trainable parameters. (Yeh
+et al., 2023) introduces a unified LoRA family framework
+for Stable diffusion. (Ponti et al., 2022) chooses different
+combinations of LoRAs from the inventory with a routing
+function for different tasks. (Kopiczko et al., 2024) imple-
+ments learnable scaling vectors to adjust a shared pair of
+frozen random matrices across layers. Our research also
+falls within this third category, and we validate the efficacy
+of our proposed method alongside LoRA and its variants
+through comprehensive experimentation.

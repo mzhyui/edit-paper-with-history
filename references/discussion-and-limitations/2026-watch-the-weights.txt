@@ -1,0 +1,14 @@
+Source: 2026-watch-the-weights.pdf
+Paper: Watch the Weights: Unsupervised Monitoring and Control of Fine-Tuned LLMs
+Venue: ICLR 2026
+Category: discussion-and-limitations
+Sections: Limitations
+================================================================================
+
+Limitations
+Our method could be used for both model auditing and defense against malicious actors. On the defense
+side, we acknowledge that our current method is not adversarially robust. For example, one possible way
+for an adversary aware of this technique to evade it is to shuffle the fine-tuned model’s hidden dimensions,
+as our method requires taking (aligned) differences with the base models. This manipulation however, could
+be detected by measuring the weight norm difference from the base model. We also assume access to the
+base model’s weights which is not always possible.

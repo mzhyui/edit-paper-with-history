@@ -1,6 +1,6 @@
 ---
 name: edit-paper-with-history
-description: Edit or revise academic-paper prose while preserving a scope-confirmed, timestamped, human-readable editing history. Use for manuscript editing, rewriting, shortening, polishing, restructuring, or terminology changes in LaTeX, Markdown, or other text paper sources when exact target sections or ranges must first be confirmed, the original text and its core idea summarized, and every completed addition, deletion, and replacement recorded as exact before-and-after passages. Optionally applies a top-tier security-venue writing style or an ABC paper-structure template when the user requests it. (v2026.12.18.1)
+description: Edit or revise academic-paper prose while preserving a scope-confirmed, timestamped, human-readable editing history. Use for manuscript editing, rewriting, shortening, polishing, restructuring, or terminology changes in LaTeX, Markdown, or other text paper sources when exact target sections or ranges must first be confirmed, the original text and its core idea summarized, and every completed addition, deletion, and replacement recorded as exact before-and-after passages. On request, apply empirical ML style, security venue style or ABC structure. (v2026.12.18.2)
 ---
 
 # Edit Paper With History
@@ -32,7 +32,7 @@ After confirmation and immediately before editing:
 2. Capture the current contents of every target file or confirmed passage in a uniquely named temporary directory outside the repository.
 3. Read the captured passage and write a concise original-text summary and core idea or argument.
 4. Note important qualifications, evidence boundaries, terminology, citations, or notation that the edit must preserve.
-5. When a writing style is confirmed, note which section recipe in its reference the passage falls under.
+5. When a writing style is confirmed, note the applicable section guidance from each selected reference.
 
 Use this capture—not Git `HEAD`, a commit, or a hash—as the session baseline. Never attribute pre-existing worktree changes to the current edit.
 
@@ -54,16 +54,17 @@ For a multi-file session, edit only the confirmed scope in each listed file. A c
 
 ### Writing style options (opt-in)
 
-Apply a style only when the confirmed scope declaration names it. Two alternatives are available:
+Apply a style only when the confirmed scope declaration names it. A topic, venue name or request to polish prose alone does not select a style.
 
 - **Security venue style** — [references/security-venue-style.md](references/security-venue-style.md): section recipes, paragraph technique, and a wording bank distilled from top-tier security venues. Use it to bring prose toward ACM CCS, NDSS, IEEE S&P, or USENIX Security conventions.
 - **ABC structure** — [references/abc-paper-structure.md](references/abc-paper-structure.md) gives section-specific guidance for claims, explanations, and evidence. When the user supplies their own structure file, read it, follow it wherever it differs from the bundled reference, and keep the reference's sources-of-content rules.
+- **Empirical ML style** — [references/ml-writing-style.md](references/ml-writing-style.md) guides the presentation of ML methods, findings and comparisons. Use the guide's section examples when helpful. A request to inspect the corpus alone does not authorize a manuscript edit.
 
-For either style, distinguish the overview from the main method by the passage's purpose. Reserve the basic idea and challenge–solution pairs for the overview. Organize the main method by the technical steps or components. A method-only edit does not require adding an overview.
+For any selected style, distinguish the overview from the main method by the passage's purpose. Reserve the basic idea and challenge–solution pairs for the overview. Organize the main method by the technical steps or components. A method-only edit does not require adding an overview.
 
-When the user requests both styles, follow the ABC section recipes and use the security venue guidance for technical exposition and wording.
+When combining selected styles, follow the user's confirmed priorities. Otherwise use ABC for section structure, security venue style for threat framing and security terminology, and empirical ML style for ML mechanisms, experiments and interpretation. If ABC and security venue style are the only selections, keep ABC's structure and use security venue guidance for technical exposition and wording. A user-supplied structure takes precedence over the bundled structure.
 
-Read the named reference before editing and edit the confirmed passage to its section recipe. A style reference never overrides the confirmation gate, the scope boundary, or the mandatory editing discipline above, and it never authorizes changing claims, numbers, citations, or notation. Draw required content only from the manuscript and the declared evidence sources, read those sources without modifying them, and list any required element that lacks supporting material as unfilled instead of inventing it.
+Read each selected reference before editing and use its relevant guidance within the confirmed passage. A style reference never overrides the confirmation gate, the scope boundary, or the mandatory editing discipline above, and it never authorizes changing claims, numbers, citations, or notation. Draw required content only from the manuscript and the declared evidence sources, read those sources without modifying them, and list any required element that lacks supporting material as unfilled instead of inventing it.
 
 Apply this discipline only within the confirmed editing scope. Preserve exact original wording in baseline captures and history records, including expressions excluded from final manuscript prose.
 

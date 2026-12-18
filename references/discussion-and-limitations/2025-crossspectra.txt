@@ -1,0 +1,25 @@
+Source: 2025-crossspectra.pdf
+Paper: CrossSpectra: Exploiting Cross-Layer Smoothness for Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2025
+Category: discussion-and-limitations
+Sections: Appendix B: Limitations and Future Work
+================================================================================
+
+B Limitations and Future Work
+While CrossSpectra demonstrates significant parameter efficiency across diverse tasks, there
+are several limitations worth noting. First, our current approach focuses exclusively on adapting
+attention weights (Q, K, V ), potentially missing optimization opportunities in other components
+like feed-forward networks. This design choice has the benefit of reducing overfitting risk by
+targeting the most information-dense parameters identified by our gradient analysis, but extending
+the spectral approach to other transformer components in a principled way could yield further
+improvements. Second, the computational overhead of 3D FFT operations, while well-optimized on
+modern hardware, might become a bottleneck for extremely large models (trillions of parameters) or
+resource-constrained deployment environments. Third, our method requires a careful selection of
+frequency sparsity patterns—currently uniform sampling within layers—which may not be optimal
+for all model architectures or tasks. A promising direction for future work is to develop adaptive
+frequency sampling strategies that automatically identify the most important spectral components for
+a specific task. Additionally, exploring theoretical connections between CrossSpectra and other
+parameter-efficient methods like prompt tuning could lead to hybrid approaches that combine their
+complementary strengths. Finally, while we observed consistent cross-layer spectral patterns across
+model sizes up to 7B parameters, verifying that these properties scale efficiently to models with
+hundreds of billions of parameters remains an important direction for future research.

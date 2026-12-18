@@ -1,0 +1,342 @@
+Source: 2025-no-task-left-behind.pdf
+Paper: No Task Left Behind: Isotropic Model Merging with Common and Task-Specific Subspaces
+Venue: ICML 2025
+Category: method
+Sections: 4. Isotropic Merging in Common and Task-Specific Subspaces
+================================================================================
+
+4. Isotropic Merging in Common and
+Task-specific Subspaces
+In this Section, we propose a novel model merging method
+we call Isotropic Merging in Common and Task-Specific
+Subspaces (Iso-CTS). First, we introduce Isotropic Merg-
+ing in Common Subspace (Iso-C), which is able to en-
+hance the normalized accuracy improvement and the align-
+ment of each task matrix using common directions identified
+by Task Arithmetic. Then, we show how to further enhance
+the performance of merged models by introducing task-
+specific directions to improve merging performance on sets
+of many diverse tasks.
+4.1. Isotropic Merging in Common Subspace
+In Section 3.3, we demonstrated the high alignment of each
+task matrix with the matrix obtained by Task Arithmetic.
+This alignment indicates that the span of dominant singular
+vectors of the merged matrix effectively covers the sub-
+space of each task and provides a good approximation of the
+common subspace. However, significant variability in the
+average alignment ratio across the dataset leads to a lower
+accuracy improvement for less aligned tasks compared to
+the tasks belonging to groups with high alignment. This
+variability stems from the skewness of the task arithmetic
+spectrum (Figure 1 and 12), which is concentrated in the
+first few singular values (which we call top or dominant),
+favoring the tasks from the highly aligned groups. Our pro-
+posed methodology, which we call Isotropic Merging in
+Common Subspace (Iso-C), aims to equalize the spectrum
+of the task arithmetic matrix in order to enhance the aver-
+age subspace alignment ratio and ensure a more balanced
+representation across tasks in the merged model.
+Consider the sum of task matrices ∆TA =
+P
+t ∆t, where
+∆t ∈ Rm×n
+. Via Singular Value Decomposition (SVD)
+on ∆TA we obtain ∆TA = UΣV ⊤
+, where U ∈ Rm×r
+and
+V ∈ Rn×r
+represent, respectively, the left and right singular
+vectors of ∆TA, and Σ ∈ Rr×r
+is the diagonal matrix con-
+taining the singular values. We denote the vector of singular
+values by σ = diag(Σ) ∈ Rr
+.
+Algorithm 1 Iso-C: Isotropic Merging in Common Sub-
+space
+Require: Task matrices ∆1, . . . , ∆T with ∆t ∈ Rm×n
+1: Sum task matrices: ∆TA =
+PT
+t=1 ∆t
+2: Compute the SVD of ∆TA: ∆TA = UΣV ⊤
+, with U ∈
+Rm×r
+, Σ ∈ Rr×r
+, V ∈ Rn×r
+, σ = diag(Σ)∈ Rr
+3: Calculate isotropic factor: σ = 1
+r
+Pr
+i=1 σi (Eq.7)
+4: Reconstruct the matrix: ∆Iso-C = σUV ⊤
+(Eq.8)
+5: return ∆Iso-C
+To reduce the skewness towards the dominant singular vec-
+tors of ∆TA, we propose scaling all directions of the trans-
+formation applied by the right-singular vectors V to a fixed
+value rather than using their corresponding singular values.
+This ensures that the final transformation is isotropic, with
+the scaling factor set to the average singular value:
+σ =
+1
+r
+r
+X
+i=1
+σi, (7)
+and merged matrix is computed using the reconstruction:
+∆Iso-C = σUV ⊤
+. (8)
+We apply this operation to all network layers, and the final
+merged model is defined as:
+θ
+(ℓ)
+Iso-C = θ
+(ℓ)
+0 + α∆
+(ℓ)
+Iso-C, ∀ℓ = 1, . . . , L (9)
+Algorithm 2 Iso-CTS: Isotropic Merging in Common and
+Task-Specific Subspaces (green – shared with Iso-C)
+Require: Task matrices ∆1, . . . , ∆T with ∆t ∈ Rm×n
+1: Sum task matrices ∆TA =
+PT
+t=1 ∆t
+2: Compute the SVD of ∆TA: ∆TA = UΣV ⊤
+, with U ∈
+Rm×r
+, Σ ∈ Rr×r
+, V ∈ Rn×r
+, σ = diag(Σ)∈ Rr
+3: Retain top-k singular vectors and values from common
+subspace: U1:k
+= [u1| . . . |uk] V 1:k
+= [v1| . . . |vk]
+σcm
+= diag(Σ)1:k
+4: Accumulate task-specific directions via projection:
+5: for t = 1 to T do
+6: ∆t = ∆t − U1:k
+(U1:k
+)⊤
+∆t (Eq.10)
+7: Compute SVD: ∆t = UtΣtV
+⊤
+t
+8: Retain first s = r−k
+T components of Ut and V t:
+U
+1:s
+t = [ut,1| . . . |ut,s] V
+1:s
+t = [vt,1| . . . |vt,s]
+σts
+t = diag(Σt)1:s
+9: end for
+10: Combine common and task-specific spaces:
+U∗ = [U1:k
+|U
+1:s
+1 | . . . |U
+1:s
+T ] ∈ Rm×r
+V∗ = [V 1:k
+|V
+1:s
+1 | . . . |V
+1:s
+T ] ∈ Rn×r
+11: Orthogonalize U∗ and V∗ via whitening (Eq.11)
+12: Calculate isotropic factor σ:
+σ =
+1
+r
+⟦glyph⟧ k
+X
+i=1
+σcm
+i +
+T
+X
+t=1
+s
+X
+i=1
+σts
+t,i
+⟦glyph⟧
+(Eq.13)
+13: Reconstruct the matrix ∆Iso-CTS = σU∗V ⊤
+∗ (Eq.12)
+14: return ∆Iso-CTS
+where α is chosen on a held-out validation set.
+Applying isotropic merging results in an enhancement of the
+normalized accuracy improvement and subspace alignment
+ratio (SAR) compared to Task Arithmetic (see Figure 3a).
+The increase in SAR is due to a higher number of dominant
+components kIso-c in ∆Iso-c (see Equation (6)), derived
+from the singular vectors of ∆TA, which are aligned with the
+subspaces of individual tasks (see Appendix A.2 for details).
+In Appendix A.3, we show that increased SAR is associated
+with reduced inter-task interference, measured by changes
+in internal activations induced by merging. In Algorithm 1,
+we present the Iso-C algorithm for a single layer.
+4.2. Isotropic Merging in Common and Task-Specific
+Subspaces
+The effectiveness of Iso-C depends on how well the com-
+mon subspace – identified by the dominant singular vectors
+of ∆TA – approximates the subspaces of the individual tasks.
+The approximation error arises from how these tasks in-
+teract when summed. The top singular directions of ∆TA
+capture only the dominant common variations, while singu-
+lar vectors associated with near-zero singular values provide
+negligible information. At the same time, tasks with domi-
+nant directions of smaller intensity compared to the majority
+of tasks and whose directions are orthogonal to the com-
+mon directions remain underrepresented. This limitation
+becomes more pronounced as the number of tasks increases
+and the tasks become more diverse (see Appendix A.4 for
+an extended discussion).
+To address this limitation, we propose enhancing the range
+of directions used by Iso-C to ensure that the task-specific
+directions, which are orthogonal to those of the common
+subspace, are incorporated into the singular basis of the final
+merged matrix. We call this methodology as Isotropic Merg-
+ing in Common and Task-Specific Subspaces (Iso-CTS).
+Our approach starts with the top singular values of the com-
+mon subspace and iteratively replaces the singular vectors
+associated with the lowest singular values with task-specific
+directions. The final goal is to find two orthonormal matri-
+ces U∗ ∈ Rm×r
+and V∗ ∈ Rn×r
+whose columns contain
+both common and task-specific directions. Afterward, the
+final matrix is reconstructed, and isotropic merging is ap-
+plied. In the following, we provide a detailed explanation
+of our proposed algorithm.
+Retaining components from the common subspace. We
+retain the top-k singular vectors associated with the sub-
+space identified by ∆TA:
+U1:k
+= [u1| . . . |uk] V 1:k
+= [v1| . . . |vk],
+where U1:k
+, V 1:k
+are the top-k left- and right-singular vec-
+tors from the SVD of ∆TA. We analyze the impact of select-
+ing k in Section 5.4.
+Accumulating task-specific directions. We project each
+task-specific matrix ∆t onto the subspace orthogonal to
+the common subspace, i.e. the space spanned by top left-
+singular directions of the common subspace U1:k
+:
+∆t = ∆t − U1:k
+(U1:k
+)T
+∆t. (10)
+We then compute the SVD of ∆t = Ut ΣtV t and retain the
+top s = r−k
+T directions for each task t:
+U
+1:s
+t =[ut,1| . . . |ut,s] V
+1:s
+t =[vt,1| . . . |vt,s], ∀t = 1,. . ., T.
+The orthogonal projection Eq. (10) guarantees that both
+the left- and right-singular vectors of ∆t, representing task-
+specific directions, are orthogonal to the subspace spanned
+by the common directions (given by U1:k
+).
+Combining common and task-specific matrices. After
+identifying the k principal vectors for the common sub-
+space and s = r−k
+T principal vectors for each task, we now
+combine the common and task-specific directions by con-
+catenating them: U∗ = [U1:k
+|U
+1:s
+1 | . . . |U
+1:s
+T ] ∈ Rm×r
+and
+V∗ = [V 1:k
+|V
+1:s
+1 | . . . |V
+1:s
+T ] ∈ Rn×r
+.
+Orthogonalization. There is no guarantee that the left- and
+right-singular task-specific vectors are orthogonal to each
+other, as we are only projecting each task matrix onto the
+common subspace. To reconstruct the final merged matrix,
+we must orthogonalize U∗ and V∗. Following Gargiulo et al.
+(2025), we compute the SVD of U∗ = PU∗ ΣU∗ Q⊤
+U∗
+and
+V∗ = PV∗ ΣV∗ Q⊤
+V∗
+, and whiten (Schönemann, 1966):
+U∗ = PU∗
+Q⊤
+U∗
+V∗ = PV∗
+Q⊤
+V∗
+. (11)
+Isotropic scaling and reconstruction. Finally, we recon-
+struct the final merged matrix and apply isotropic merging:
+∆Iso-CTS = σU∗V ⊤
+∗ , (12)
+where σ is obtained by averaging the singular values as-
+sociated with the vectors selected for both common and
+task-specific subspaces. Specifically, defining σcm
+=
+diag(Σ)1:k
+∈ Rk
+, the vector of singular values associated
+with the common subspace identified by U1:k and V1:k, and
+σts
+t = diag(Σt)1:s
+∈ Rs
+, with s = r−k
+T , the vector of singu-
+lar values associated with each task-specific subspace U
+1:s
+t
+and V
+1:s
+t , we define the scaling factor as:
+σ =
+1
+r
+⟦glyph⟧ k
+X
+i=1
+σcm
+i +
+T
+X
+t=1
+s
+X
+i=1
+σts
+t,i
+⟦glyph⟧
+. (13)
+Finally, similar to ISO-C, the merged model is defined as:
+θ
+(ℓ)
+Iso-CTS = θ
+(ℓ)
+0 + α∆
+(ℓ)
+Iso-CTS, ∀ℓ = 1, . . . , L (14)
+where α is chosen on a held-out validation set.
+
+---
+
+Figure 3. (a) NAI strongly correlates with SARavg (Pearson correlation coefficient ρTA = 0.94). (b) Note the groups of highly aligned
+tasks such as {MNIST, SVHN, GTSRB} and {EuroSAT, RESISC45}. By comparing (b) and (a), the mutually aligned datasets exhibit
+higher alignment with the merged model and consequently achieve good performance. On the other hand, tasks with low mutual alignment,
+such as DTD, Cars, and SUN397, are less aligned with the merged model and achieve poor performance.

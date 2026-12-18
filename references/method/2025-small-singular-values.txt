@@ -1,0 +1,218 @@
+Source: 2025-small-singular-values.pdf
+Paper: Small Singular Values Matter: A Random Matrix Analysis of Transformer Models
+Venue: NeurIPS 2025
+Category: method
+Sections: 4 Overlap of Features and Weights; 6 Minimal Random Matrix Theory Model
+================================================================================
+
+4 Overlap of Features and Weights
+The following chapter shows how the singular vectors that correspond to outliers of the spectrum–
+small and large– can be related to important directions of the data matrix. This is done by computing
+the covariance matrix of the activations that enter each matrix in each block and comparing the
+eigenvectors of this covariance matrix to the singular vectors of the corresponding weight matrix.
+Formally we define the activation covariance matrix C(W(ℓ)
+) of matrix W(ℓ)
+using the input activa-
+tions h(W(ℓ)
+) to matrix W(ℓ)
+and the average input activation entering that matrix h̄(W(ℓ)
+). Using
+the index i as a token index that runs over the dataset, we compute
+C =
+D
+hi − h̄i
+⟦glyph⟧
+hi − h̄i
+⟦glyph⟧⊤
+E
+i
+, (6)
+where we dropped the explicit dependence on W(ℓ)
+for cleaner notation. The resulting matrix C is
+symmetric, and therefore has an orthonormal set of eigenvectors fi with eigenvalues λi.
+Since the transformation of matrix W is given as Wh+b, where W has singular value decomposition
+W = U S V ⊤
+, the activations h are mapped onto the space spanned by the right singular vectors V .
+To see whether a particular eigenvector fj of the activation covariance matrix aligns with one of the
+right singular vectors vk of W, we compute
+Ok = maxj(vk · fj), j ∈ {1, 2, ..., n} . (7)
+This measure quantifies the extent to which a singular vector captures a specific direction of the data
+represented by the activation covariance matrix. In the following, we estimate C from the WikiText
+[33] dataset. The appendix shows additional results from the BookCorpus [53] datasets.
+Figure 2 shows the overlap computed based on Eq. (7) in comparison to the spectrum of our three
+transformers. As the displayed matrices of Bert, Pythia, and Llama are square, we find outliers from
+the Marchenko-Pastur distribution only on the right side of the spectrum (upper panels). The bottom
+panels show the overlap Ok of each singular vector at the position where the corresponding singular
+value is in the spectrum. We observe that singular vectors corresponding to outliers of the spectrum
+have a strong correspondence to one of the eigenvectors of the activation covariance matrix. We can
+interpret these singular vectors as picking up a direction of the data with high variance and weighting
+it highly. For reference, the grey lines display the 3σ interval when assuming singular vectors from a
+random matrix. We find several statistically highly significant points above these lines.
+In Figure 3 we show rectangular matrices of all three transformers, where in this case, outliers of the
+spectrum can emerge towards large values and small values. Interestingly, we observe that singular
+vectors of both groups have strong correspondence to an eigenvector, indicating that the singular
+vectors corresponding to the smallest singular values encode properties of the activation covariance
+matrix and hence of the data! This is an exceptional result as small singular values contribute the
+least to the overall matrix with respect to the L2 norm, and they are the first ones to be discarded
+when pruning naively. The results are again statistically highly significant even with respect to a 3σ
+interval.
+The two plots illustrated the relation between small singular values, and the data for specific matrices.
+To further look into this phenomenon, we present all matrix types of block 10 for both Pythia and
+Llama in Figure 4. Other blocks are displayed in the appendix. We see that for Pythia (upper
+2 panels) Query, Key, and Value matrix exhibit increased overlap only for their largest singular
+values. The Attention-Output matrix has no significant overlap with the activation covariance matrix,
+a phenomenon that holds for BERT, Pythia, and Llama, as elaborated in the appendix. The Up
+and Down-Projection matrices exhibit significantly increased overlaps for both their largest and
+smallest singular values. However, we also find singular values with small overlaps in this region.
+This is different for Llama’s Up and Gated-Projection matrix, where the small and large singular
+values significantly overlap with the covariance matrix. Interestingly, the singular vectors of the
+Down-Projection matrix have no increased overlap with any of the eigenvectors from the activation
+covariance matrix. We suspect that the placement of this matrix at the end of the Gated Linear
+Unit—rather than after a separate nonlinearity—may render certain weights redundant, leading to no
+significant overlap. Surprisingly, we find that the Key and Value matrix do not exhibit large overlaps
+for their smallest singular values while being non-square matrices. We speculate that this arises from
+their indirect relation to the activations of the previous layer, which are processed in the Attention
+mechanism. The development of the overlap as training progresses can be found in the appendix.
+
+---
+
+6 Minimal Random Matrix Theory Model
+The aim of this section is to provide a minimal RMT model for the occurrence of small singular
+value outliers. For this, we consider a simple two-layer linear student model, trained on Gaussian
+inputs, and labels produced by a linear rank-1 teacher. The effects of non-trivial correlations in the
+noise depend on whether the noise has predominantly small or large covariance in the direction of the
+outlier.
+A common model to describe weight matrices W consists of a low-rank matrix W0 encoding the
+rule and a noise matrix X as W = W0 + X. Under the common assumption [24, 43] of white
+noise, ⟨X⟩ = 0, Cov(X) = 1, singular values of W0 can only be outliers in W if they lie above the
+Marchenko-Pastur bulk of X, i.e. above the BBP critical value [5, 7, 10]. In the following, we present
+a model with a non-trivial covariance of the noise, which can have a singular value of W below the
+MP bulk.
+We start from a teacher-student setup with teacher function σT (ξ) = u⊤
+λξ with normalized u ∈
+RN×1
+and λ ∈ R. The student is a linear two-layer network σS(ξ) = v⊤
+Wξ with normalized, fixed
+second-layer weight v ∈ RK×1
+and trained weight matrix W ∈ RK×N
+of aspect ratio q = K/N < 1.
+Here, v may be interpreted as a learned, stabilized weight singular vector in a subsequent layer of
+a real network. We show in the following that this model explains the occurrence of small outliers
+below the MP bulk, and that it relates the amount of information contained in the outlier singular
+vector to the distance of the outlier to the bulk.
+We consider a mean-squared-error loss function L(ξ) = (u⊤
+λξ−v⊤
+Wξ)2
+/2 for inputs ξ ∈ N(0, 1),
+giving rise to a generalization error
+ϵg(W) := ⟨L(ξ)⟩ξ =
+1
+2
+Tr
+⟦glyph⟧
+(u⊤
+λ − v⊤
+W)2
+⟦glyph⟧
+. (10)
+Here we adopted the notation A2
+= A⊤
+A. We study the weight matrix ensemble
+P(W) ∝ exp
+⟦glyph⟧
+−Nβϵg(W) −
+N
+2α
+Tr(W⊤
+W)
+⟦glyph⟧
+∝ exp
+⟦glyph⟧
+−
+N
+2
+Tr
+⟦glyph⟧
+(W − W0)⊤
+Σ−1
+(W − W0)
+⟦glyph⟧
+⟦glyph⟧
+,
+(11)
+where βα → ∞ corresponds to perfect learning, and the α term has the role of a prior for weight
+matrices at initialization or an L2 regularization strength. In an annealed approximation, β corre-
+sponds to the number of examples shown to the network divided by the input dimension [17]. Here,
+the mean is W0 = αβλ
+1+αβ vu⊤
+, and the correlation matrix is given by
+Σ = α1 −
+α2
+β
+1 + αβ
+vv⊤
+. (12)
+Weight matrices of this matrix ensemble have the form W = W0 + X, with a random matrix X of
+zero mean and row covariance matrix Σ (while columns are uncorrelated). For 0 < (1 + αβ)−1
+< 1,
+the noise matrix X has an outlier singular value below its Marchenko-Pastur bulk. This stabilizes a
+small singular value outlier of W if λ <
+p
+α(1 − q) at [18]
+⟨νmin⟩ =
+
+α
+1 + αβ(1 + βλ2
+)
+(1 + αβ)2
++
+qα
+1 − (1+αβ)2
+1+αβ(1+βλ2)
+
+
+1/2
+(13)
+For the case of perfect learning, i.e. β → ∞, the outlier singular value approaches λ
+q
+1 − αq
+α−λ2 ,
+only differing from λ of W0 by the level repulsion with the bulk.
+In Fig. 7, we depict ⟨νmin⟩ (left panel) and the singular vector overlaps (right panel) ⟨|ũ · u|⟩ (blue)
+and ⟨|ṽ · v|⟩ (red) of the corresponding singular vectors ũ, ṽ of W = Ṽ S̃Ũ⊤
+as a function of
+1/(1 + αβ). We find that ideal learning, 1/(1 + αβ) → 0, corresponds to an outlier maximally
+separated from the MP bulk with best overlap of the corresponding singular vectors of W with those
+of W0. For poorer learning, the singular value νmin moves towards the bulk and the vector overlap
+⟨|ũ · u|⟩ approaches the expected overlap between random vectors (blue, dashed line), when outlier
+and MP bulk fuse at βbulk = α2
+1 −
+p
+α2 − 4
+√
+qαλ2
+⟦glyph⟧
+/2λ2
+.
+
+---
+
+Figure 3: Spectra and maximum overlap Ok of the corresponding right singular vectors with
+eigenvectors of the activation covariance matrix for rectangular matrices of different LLMs. The
+singular vectors corresponding to large singular values exhibit a significant overlap with the activation
+covariance matrix. However, in the case of non-square matrices, we also observe an increased overlap
+with the singular vectors corresponding to the smallest singular values. This is surprising as the
+smallest singular values contribute very little to the variance of the activations in the next layer and
+are typically regarded as something that can be discarded.
+
+Figure 7: Left panel: Smallest singular value ⟨νmin⟩ as a function of learning parameters α and β
+where 1/(1 + αβ) = 0 corresponds to perfect learning. We observe that ⟨νmin⟩ lies outside the
+Marchenko-Pastur bulk in the case of good learning (small values of 1/(1 + αβ)). The red line
+corresponds to our analytical result Eq (13), while the blue line corresponds to empirical values
+determined by drawing 100 matrices from the ensemble. Right panel: Overlap of the learned vectors
+ṽ and ũ with the corresponding teacher vectors in W0 as a function of the learning parameters. The
+results are averaged over 100 data points. The blue, dashed line depicts the expected overlaps of
+random vectors of length N. For perfect learning with 1/(1 + βα) = 0, the overlap of the singular
+vectors with those of W0 is maximized, while there is a strong decrease in the overlap as ⟨νmin⟩
+approaches the bulk. The results in both panels are computed for α = 1, λ = 0.2, N = 2048, and
+K = 512.

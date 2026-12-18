@@ -1,0 +1,201 @@
+Source: 2025-crossspectra.pdf
+Paper: CrossSpectra: Exploiting Cross-Layer Smoothness for Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2025
+Category: experiments
+Sections: 5 Experiments
+================================================================================
+
+5 Experiments
+Baselines. To validate the effectiveness of CrossSpectra, we compare against three categories of
+baselines: 1) Full FT: Full fine-tuning of all parameters; 2) Single-LoRA variants: LoRA [Hu et al.,
+2021c], DoRA [Liu et al., 2024], PiSSA [Meng et al., 2024], MiLoRA [Wang et al., 2024b], rsLoRA
+[Kalajdzievski, 2023], LoRA-Dash [Si et al., 2024], NEAT [Zhong et al., 2024], and KaSA [Wang
+et al., 2024a]; 3) LoRA MoE methods: MoLoRA [Zadouri et al., 2024], AdaMoLE [Liu and Luo,
+2024], and HydraLoRA [Tian et al., 2024]. These baselines represent the current state of the art in
+parameter-efficient fine-tuning, both for standard and mixture-of-experts variants.
+Benchmarks. To demonstrate the cross-modal effectiveness of our spectral approach, we evaluate
+CrossSpectra on four diverse tasks. Image Classification (IC): We fine-tune CLIP ViT-B/32
+[Radford et al., 2021] on 7 standard image datasets including StanfordCars, DTD, EuroSAT, GTSRB,
+RESISC45, SUN397, and SVHN [Ilharco et al., 2023]. This evaluates CrossSpectra’s ability
+to capture visual adaptation patterns. Natural Language Understanding (NLU): We fine-tune
+RoBERTa-large [Liu, 2019] on the GLUE benchmark [Raffel et al., 2020b], which comprises diverse
+language tasks including grammatical acceptance (CoLA), sentiment analysis (SST-2), paraphrase
+detection (MRPC, QQP), and natural language inference (MNLI, QNLI, RTE). Commonsense
+Reasoning (CR): We use LLaMA2-7B [Touvron et al., 2023] on 8 reasoning benchmarks: BoolQ,
+PIQA, SIQA, HellaSwag, WinoGrande, ARC-e, ARC-c, and OBQA. Following Hu et al. [2023],
+we combine training datasets from all tasks and evaluate on each test set separately. Arithmetic
+Reasoning (AR): Using LLaMA2-7B, we evaluate mathematical reasoning capabilities on GSM8K
+[Cobbe et al., 2021], MAWPS [Koncel-Kedziorski et al., 2016], SVAMP [Patel et al., 2021], and
+AQuA [Ling et al., 2017] benchmarks. The training data combines these sources with step-by-step
+rationales. These diverse tasks let us verify that the cross-layer spectral structure we exploit exists
+across various model architectures and domains.
+Implementation Details. For CrossSpectra, we adapt all query, key, and value projection matrices
+in transformer attention blocks, except in image classification tasks where we only adapt query and
+key matrices following standard practice. For frequency sparsity, we set the number of non-zero
+coefficients |Ω| = 3000 (corresponding to approximately k1 = 1000 samples per layer slice and
+k2 = 3 frequencies in the layer dimension). This represents just 0.1-0.5% of the full parameter
+space depending on model size. For baseline comparisons, we use LoRA with rank r = 16 and
+r = 32. All models are trained using Adam optimizer [Kingma and Ba, 2014] with batch size 64 and
+cosine learning rate scheduling. For image classification, we use separate learning rates: 1e−3
+for the
+classification layer and 1e−5
+for adaptation parameters.
+5.1 Main Results
+Table 4: We evaluate CLIP ViT-B/32 with full fine-tuning and LoRA variants with total rank 8 across
+StanfordCars, DTD, EuroSAT, GTSRB, RESISC45, SUN397, and SVHN datasets. Bold indicates
+the highest results.
+Method # Params (%) Cars DTD EuroSAT GTSRB RESISC45 SUN397 SVHN Average
+Full FT 100 60.33 73.88 98.96 98.30 93.65 53.84 96.78 82.25
+LoRA 1.49 41.02 70.15 98.66 96.51 90.38 47.51 95.39 77.09
+LoRA (rank16) 2.99 46.51 72.07 98.74 98.04 92.08 51.63 96.00 79.30
+LoRA (rank32) 5.98 50.13 72.87 98.88 98.13 92.87 53.65 96.55 80.44
+DoRA 1.49 40.75 71.91 98.89 97.71 90.19 47.54 95.46 77.49
+PiSSA 1.49 40.41 69.62 98.48 95.84 90.58 47.21 95.84 76.85
+MiLoRA 1.49 39.77 70.48 98.19 97.52 89.92 45.38 95.49 76.68
+MoLoRA 2.24 50.83 73.51 98.63 97.72 92.58 52.55 96.00 80.26
+AdaMoLE 2.33 49.47 71.65 98.52 97.73 91.95 52.29 95.82 79.63
+HydraLoRA 1.58 48.42 72.18 98.40 97.28 92.93 51.80 96.06 79.58
+CrossSpectra 0.03 53.50 75.32 98.82 98.17 93.46 54.53 96.62 81.49
+The experimental results across multiple modalities in Tables 2,3,4 and 6 demonstrate that
+CrossSpectra’s superior effectiveness in parameter-efficient fine-tuning. On commonsense reason-
+ing tasks with LLaMA2-7B, CrossSpectra achieves 82.73% average accuracy, outperforming methods
+such as KaSA (81.53%) and NEAT (81.21%). For NLU tasks using RoBERTa-large, it scores 89.76%
+across GLUE benchmarks, excelling particularly on complex tasks such as CoLA (86.86%). The
+cross-modality effectiveness is further validated in vision tasks with CLIP ViT-B/32, CrossSpectra
+reaches 81.49% average accuracy, surpassing even high-rank LoRA variants (80.44%). For arithmetic
+reasoning, it outperforms standard approaches on benchmarks such as GSM8K and MAWPS. These
+consistent results across diverse tasks validate our theoretical framework that exploiting cross-layer
+smoothness via tensor-based Fourier parameterization enables substantial parameter reduction while
+maintaining or improving performance, confirming that weight adaptations exhibit the spectral bias
+predicted by our gradient analysis.
+5.2 Analysis of Spectral Properties in Weight Adaptations.
+The experimental analysis of Figure 1 and Figure 3 provide compelling evidence for our theoretical
+claims about the spectral properties of weight adaptations in neural networks with skip connections.
+Low-Frequency Dominance in Adaptation Energy. Figure 1 illustrates the distribution of energy
+across different frequency components in weight of LLaMA2-7B (we use value projection in the
+attention layer for illustration). The analysis reveals that a significant portion of the total adaptation
+energy (69.7%) is concentrated in the low-frequency region of the spectrum, while only 30.3% is
+distributed across high-frequency components. This striking imbalance confirms weight adaptations
+should inherit the spectral properties with energy concentrated in low-frequency components.
+Performance Correlation with Spectral Components. Figure 3 demonstrates how model perfor-
+mance across different tasks (Commonsense Reasoning, Natural Language Understanding, and Image
+Classification) varies as we progressively increase the sample portions of the frequency spectrum.
+(i.e., the x-axis indicate we limit the selected frequency basis reside in the first X% part of spectrum).
+It demonstrates that across all three modalities (Commonsense Reasoning, Natural Language Under-
+standing, and Image Classification), performance increases rapidly with just the initial low-frequency
+components (0 − 20% of the spectrum), stabilizes in the middle range (20 − 60%), and shows
+diminishing returns in the high-frequency range (beyond 60%). The consistent pattern across diverse
+modalities confirms that the smoothness induced by skip connections creates adaptation patterns that
+are efficiently representable in the low frequency domain along the layer dimension, allowing our
+approach to achieve strong performance while using dramatically fewer parameters.
+Table 7: Spectral energy vs. model scale. Low-
+frequency dominance persists across sizes.
+Model Layers Params Low-Freq (%) High-Freq (%)
+LLaMA2-13B 40 13B 61.2 38.8
+LLaMA2-7B 32 7B 69.7 30.3
+RoBERTa-L 24 355M 68.4 31.6
+ViT-B/32 12 86M 70.9 29.1
+Table 8: LLaMA2-13B commonsense results.
+CrossSpectra surpasses LoRA with far fewer
+parameters.
+Method BoolQ PIQA SIQA HellaSwag Avg.
+LoRA 75.2 83.4 82.1 89.8 82.62
+CrossSpectra 76.1 83.2 82.7 92.1 83.52
+Table 9: Computational efficiency. Sub-linear time scaling
+with model size.
+Model Layers Time/Epoch (s) Params(%) Avg.
+LLaMA2-13B (CrossSpectra) 40 1.82 0.02 83.52
+LLaMA2-7B (CrossSpectra) 32 0.79 0.02 82.73
+LLaMA2-7B (LoRA) 32 0.61 0.84 77.61
+Table 10: FFT overhead. 3D iFFT
+cost is negligible vs. attention.
+Tensor Size FFT Time (s)
+(4096, 4096, 3×10) 0.05
+(4096, 4096, 3×20) 0.12
+(4096, 4096, 3×30) 0.28
+(4096, 4096, 3×40) 0.41
+Sparsity along the Weight Dimension. Table 6 presents a comprehensive comparison of various
+PEFT methods’ performance specifically on arithmetic reasoning tasks across different LLM archi-
+tectures ( LLaMA2-7B). The evaluation spans four key mathematical benchmarks: MAWPS (math
+word problems), SVAMP (simple variations on arithmetic problems), GSM8K (grade school math),
+and AQuA (arithmetic questions and answers). The results demonstrate that CrossSpectra achieves
+comparable or superior performance to standard LoRA and DoRA methods in solving these complex
+mathematical problems.
+Impact of Frequency Sparsity. Table 5 demonstrates how CrossSpectra’s performance varies
+with different levels of frequency sparsity across modalities. For commonsense reasoning (CSR)
+tasks, we tested sparsity levels from 0.9‰ to 7.2‰ of the full frequency space (10,000 to 120,000
+non-zero frequencies). Similarly, for image classification (IC) tasks, we explored sparsity levels
+from 2.5‰ to 20.2‰ (1,000 to 12,000 frequencies). Remarkably, CrossSpectra achieves optimal
+performance with extremely sparse parameterization—only 1.8‰ (30,000 frequencies) for CSR tasks
+and 5.0‰ (3,000 frequencies) for IC tasks. This confirms our theoretical prediction that weight adap-
+tations naturally concentrate in a small subset of frequency components. The consistent performance
+across wide sparsity ranges further validates that our approach captures the essential adaptation
+information while eliminating redundancy. Even at the sparsest setting (0.9‰), CrossSpectra
+outperforms traditional methods that use orders of magnitude more parameters, demonstrating the
+practical impact of our theoretical insights about spectral concentration in transformer adaptations.
+Scaling to Larger Models. We examine whether the low-frequency concentration holds as model
+size increases. Table 7 shows that the low-frequency share of adaptation energy remains high (61–
+71%) from ViT-B/32 (86M) up to LLaMA2-13B (13B), supporting our scale-agnostic hypothesis.
+We further fine-tune LLaMA2-13B on commonsense reasoning. CrossSpectra surpasses LoRA
+with far fewer parameters (Table 8), indicating that our cross-layer spectral parameterization scales
+favorably.
+Computational Efficiency. Training time scales sub-linearly with model size due to sparse spectral
+coefficients (Table 9). LoRA is faster per epoch but yields lower accuracy, illustrating an effi-
+ciency–accuracy trade-off. Using torch.fft.ifftn, 3D FFT runtime grows as O(N log N) and
+remains negligible relative to attention (Table 10).
+
+---
+
+Table 2: Performance comparison of LLaMA2 7B with different methods on eight commonsense
+reasoning datasets. The symbol † indicates that the results are taken from [Wang et al., 2024a, Zhong
+et al., 2024, Si et al., 2024].
+Method # Params(%) BoolQ PIQA SIQA HellaSwag WinoGrande ARC-e ARC-c OBQA Average
+ChatGPT † / 73.10 85.40 68.50 78.50 66.10 89.80 79.90 74.80 77.01
+LoRA† 0.84 69.80 79.90 79.50 83.60 82.60 79.80 64.70 81.00 77.61
+DoRA† 0.84 71.80 83.10 79.90 89.10 83.00 84.50 71.00 81.20 80.45
+PiSSA† 0.84 67.60 78.10 78.40 76.60 78.00 75.80 60.20 75.60 73.78
+MiLoRA† 0.84 67.60 83.80 80.10 88.20 82.00 82.80 68.80 80.60 79.24
+LoRA-Dash† 0.84 71.00 75.70 79.30 91.10 78.60 84.20 69.80 78.80 78.56
+NEAT† 0.84 71.70 83.90 80.20 88.90 84.30 86.30 71.40 83.00 81.21
+KaSA† 0.84 73.60 84.40 80.20 91.50 84.50 84.70 72.10 81.20 81.53
+MoLoRA 0.96 73.15 83.68 80.09 74.57 85.95 87.33 72.53 86.20 80.43
+HydraLoRA 0.84 72.78 84.06 79.68 80.34 86.66 87.12 72.35 86.00 81.12
+CrossSpectra 0.02 73.69 83.95 80.34 88.42 87.24 87.75 76.88 87.21 82.73
+
+Table 3: Performance comparison of RoBERTa-large with different methods on 7 GLUE tasks. Total
+rank is set to 32.
+Method # Params (%) CoLA SST-2 MRPC QQP MNLI QNLI RTE Average
+Full FT 100 84.27 95.98 85.29 91.58 89.83 94.49 84.84 89.47
+LoRA 4.00 83.41 95.64 83.33 90.06 89.00 93.28 84.47 88.46
+DoRA 4.00 85.33 95.99 84.07 91.24 89.52 93.54 84.48 89.17
+PiSSA 4.00 69.12 95.98 82.84 91.24 88.94 93.59 73.29 85.00
+MiLoRA 4.00 84.65 96.10 86.02 91.33 89.51 94.12 84.83 89.51
+rsLoRA 4.00 83.51 95.98 86.02 90.75 88.97 93.84 84.12 89.03
+MoLoRA 4.50 83.94 96.10 87.75 91.45 89.36 93.90 84.11 89.52
+AdaMoLE 4.56 83.99 95.76 86.03 91.48 89.21 93.64 83.75 89.12
+HydraLoRA 2.75 83.89 95.52 85.04 91.02 89.34 93.87 81.22 88.56
+CrossSpectra 0.01 86.86 96.21 84.55 91.40 89.55 94.19 85.56 89.76
+
+Table 5: Performance comparison under different frequency sparsity levels. CrossSpectra achieves
+optimal performance with only 3.2‰ of the frequency space.
+CSR Task IC Task
+# Freq. |Ω| 10000 30000 60000 120000 1000 3000 6000 12000
+Sparsity |Ω|/(d2) 0.9‰ 1.8‰ 3.6‰ 7.2‰ 2.5‰ 5.0‰ 10.1‰ 20.2‰
+CrossSpectra 82.15 82.73 82.33 82.65 79.18 80.34 81.49 81.32
+
+Table 6: Accuracy comparison of various LLMs using PEFT
+methods on arithmetic reasoning tasks. Results marked with
+an asterisk (∗) are sourced from Hu et al. [Hu et al., 2023]. (†)
+denotes our reproduced results on LoRA.
+Model Methods MAWPS SVAMP GSM8K AQuA Avg.
+LLaMA2-7B
+Base 51.7 32.4 15.7 16.9 24.8
+LoRA* 79.0 52.1 37.5 18.9 44.6
+DoRA 79.2 52.0 37.3 17.4 43.1
+PiSSA 78.6 52.5 38.0 17.7 44.7
+MiLoRA 79.0 52.1 37.5 18.9 44.6
+CrossSpectra 81.4 51.8 38.2 18.1 43.7
+
+Figure 3: Left: Performance vs. spectrum coverage across modalities. Task performance rapidly
+increases with low frequencies (0-20%) and shows diminishing returns beyond 60%, validating our
+theoretical prediction of low-frequency dominance.

@@ -1,0 +1,33 @@
+Source: 2024-transformer-permutation-merging-tmlr.pdf
+Paper: Merging Text Transformer Models from Different Initializations
+Venue: TMLR 2024
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 Related Work
+Loss Landscape & Mode Connectivity. Deep neural networks are typically trained by optimizing a loss function
+with an SGD variant. Loss landscapes of these networks have been shown to contain infinitely many global minimizers
+that are equally reachable via SGD (Kawaguchi, 2016; Du et al., 2019). Overparameterization is one of the reasons
+behind the abundance of minima leading to different functions that behave similarly on the training data (Nguyen et al.,
+2019; Simsek et al., 2021; Liu et al., 2022). Permutation and scaling invariances also lead to functionally identical
+minima that differ in the weight space (Tatro et al., 2020; Entezari et al., 2022).
+Prior work has established that the optima of loss functions are in fact connected by simple curves over which training
+and test accuracy are nearly constant (no loss barrier) (Freeman & Bruna, 2017; Garipov et al., 2018; Draxler et al.,
+2018). This phenomenon is referred to as mode connectivity. Entezari et al. (2022) conjectured that if the permutation
+invariances of neural networks are taken into account, these optima are linearly mode connected, i.e. the linear path
+connecting these two models has no loss barrier. This is linear mode connectivity.
+Interpolating Models Empirically, linear interpolation between neural network weights has become an important
+tool. In the context of fine-tuning the same large pre-trained model, averaging models enabled state-of the art accuracy
+on ImageNet (Wortsman et al., 2022). Wortsman et al. (2022); Rame et al. (2022) established that if fine-tuned models
+lie in a single low error basin, then weight averaging performs similarly to ensembling. It is however not guaranteed
+that finetuned models (starting from the same initialization) will reside in the same loss basin.
+Prior work on linear interpolation-based model merging has focused on improving the algorithms used to bring the
+hidden units of two networks into alignment, in order to reduce the barrier to interpolation between them. Singh & Jaggi
+(2020) develop a strong optimal transport-based method which allows linear interpolation between a pair of ResNet
+networks (He et al., 2016). Entezari et al. (2022) use an approach based on simulated annealing (Zhan et al., 2016) in
+order to find permutations such that wide MLPs trained on MNIST can be linearly interpolated with a barrier of nearly
+zero. Ainsworth et al. (2023) develop several permutation-based algorithms for MLPs and ResNets, and demonstrate
+zero-barrier linear mode connectivity on widened ResNets. Stoica et al. (2024) extend this work and allow for feature
+merges to happen within each model as well, removing internal feature redundancies and improving model merging
+outcomes.

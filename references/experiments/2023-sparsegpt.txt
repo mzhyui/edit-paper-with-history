@@ -1,0 +1,218 @@
+Source: 2023-sparsegpt.pdf
+Paper: SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot
+Venue: ICML 2023
+Category: experiments
+Sections: 4. Experiments
+================================================================================
+
+4. Experiments
+Setup. We implement SparseGPT in PyTorch (Paszke
+et al., 2019) and use the HuggingFace Transformers li-
+brary (Wolf et al., 2019) for handling models and datasets.
+All pruning experiments are conducted on a single NVIDIA
+A100 GPU with 80GB of memory. In this setup,
+SparseGPT can fully sparsify the 175-billion-parameter
+models in approximately 4 hours. Similar to Yao et al.
+(2022); Frantar et al. (2022a), we sparsify Transformer lay-
+ers sequentially in order, which significantly reduces mem-
+ory requirements. All our experiments are performed in one-
+shot, without finetuning, in a similar setup to recent work
+on post-training quantization of GPT-scale models (Fran-
+tar et al., 2022a; Yao et al., 2022; Dettmers et al., 2022).
+Additionally, in Appendix E we investigate the real-world
+acceleration of our sparse models with existing tools.
+For calibration data, we follow Frantar et al. (2022a) and use
+128 2048-token segments, randomly chosen from the first
+shard of the C4 (Raffel et al., 2020) dataset. This represents
+generic text data crawled from the internet and makes sure
+that our experiments remain actually zero-shot since no
+task-specific data is seen during pruning.
+Models, Datasets & Evaluation. We primarily work with
+the OPT model family (Zhang et al., 2022), to study scaling
+behavior, but also consider the 176 billion parameter version
+of BLOOM (Scao et al., 2022). While our focus lies on the
+very largest variants, we also show some results on smaller
+models to provide a broader picture.
+In terms of metrics, we mainly focus on perplexity, which
+is known to be a challenging and stable metric that is well
+suited for evaluating the accuracy of compression methods
+(Yao et al., 2022; Frantar et al., 2022b; Dettmers & Zettle-
+moyer, 2022). We consider the test sets of raw-WikiText2
+(Merity et al., 2016) and PTB (Marcus et al., 1994) as well
+as a subset of the C4 validation data, all popular benchmarks
+in LLM compression literature (Yao et al., 2022; Park et al.,
+2022a; Frantar et al., 2022a; Xiao et al., 2022). For addi-
+tional interpretability, we also provide ZeroShot accuracy
+results for Lambada (Paperno et al., 2016), ARC (Easy and
+Challenge) (Boratko et al., 2018), PIQA (Tata & Patel, 2003)
+and StoryCloze (Mostafazadeh et al., 2017).
+We note that the main focus of our evaluation lies on the
+accuracy of the sparse models, relative to the dense baseline
+rather than on absolute numbers. Different preprocessing
+may influence absolute accuracy, but has little impact on our
+relative claims. The perplexity is calculated following pre-
+cisely the procedure described by HuggingFace (Hugging-
+Face, 2022), using full stride. Our ZeroShot evaluations are
+performed with GPTQ’s (Frantar et al., 2022a) implementa-
+tion, which is in turn based on the popular EleutherAI-eval-
+harness (EleutherAI, 2022). Additional evaluation details
+can be found in Appendix B. All dense and sparse results
+were computed with exactly the same code, available as
+supplementary material, to ensure a fair comparison.
+Baselines. We compare against the standard magnitude
+pruning baseline (Zhu & Gupta, 2017), applied layer-wise,
+which scales to the very largest models. On models up to
+1B parameters, we compare also against AdaPrune (Hubara
+et al., 2021a), the most efficient among existing accurate
+post-training pruning methods. For this, we use the memory-
+optimized reimplementation of Frantar & Alistarh (2022)
+and further tune the hyper-parameters provided by the
+AdaPrune authors. We thus achieve a ≈ 3× speedup with-
+out impact on solution quality, for our models of interest.
+4.1. Results
+Pruning vs. Model Size. We first study how the difficulty
+of pruning LLMs changes with their size. We consider the
+entire OPT model family and uniformly prune all linear
+layers, excluding the embeddings and the head, as standard
+(Sanh et al., 2020; Kurtic et al., 2022), to 50% unstructured
+sparsity, full 4:8 or full 2:4 semi-structured sparsity (the
+2:4 pattern is the most stringent). The raw-WikiText2 per-
+formance numbers are given in Table 1 and visualized in
+Figure 2. The corresponding results for PTB and C4 can be
+found in Appendix C and show very similar trends overall.
+One immediate finding is that the accuracy of magnitude-
+pruned models collapses across all scales, with larger vari-
+ants generally dropping faster than smaller ones. This is in
+stark contrast to smaller vision models which can usually
+be pruned via simple magnitude selection to 50% sparsity
+or more at very little loss of accuracy (Singh & Alistarh,
+2020; Frantar et al., 2022b). It highlights the importance of
+accurate pruners for massive generative language models,
+but also the fact that perplexity is a very sensitive metric.
+For SparseGPT, the trend is very different: already at
+2.7B parameters, the perplexity loss is ≈ 1 point, at 66B,
+there is essentially zero loss and at the very largest scale
+there is even a slight accuracy improvement over the dense
+baseline, which however seems to be dataset specific (see
+also Appendix C). AdaPrune, as expected, also yields a big
+improvement over magnitude pruning, but is significantly
+less accurate than SparseGPT. Despite the efficiency of
+AdaPrune, running it takes approximately ≈ 1.3h on a
+350M model and ≈ 4.3h on a 1.3B one, while SparseGPT
+can fully sparsify 66B and 175B models in roughly the same
+time, executing on the same A100 GPU.
+In general, there is a clear trend of larger models being easier
+to sparsify, which we speculate is due to overparametriza-
+tion. A detailed investigation of this phenomenon would
+be a good direction for future work. For 4:8 and 2:4 spar-
+sity, the behavior is similar, but accuracy drops are typically
+higher due to the sparsity patterns being more constrained
+(Hubara et al., 2021a). Nevertheless, at the largest scale, the
+perplexity increases are only of 0.11 and 0.39 for 4:8 and
+2:4 sparsity, respectively.
+Sparsity Scaling for 100+ Billion Parameter Models.
+Next, we take a closer look at the largest publicly-available
+dense models, OPT-175B and BLOOM-176B, and investi-
+gate how their performance scales with the degree of sparsity
+induced by either SparseGPT or magnitude pruning. The
+results are visualized in Figures 1 and 5.
+For the OPT-175B model (Figure 1) magnitude pruning
+can achieve at most 10% sparsity before significant accu-
+racy loss occurs; meanwhile, SparseGPT enables up to
+60% sparsity at a comparable perplexity increase. BLOOM-
+176B (Figure 5) appears to be more favorable for mag-
+nitude pruning, admitting up 30% sparsity without major
+loss; still, SparseGPT can deliver 50% sparsity, a 1.66×
+improvement, at a similar level of perplexity degradation.
+Even at 80% sparsity, models compressed by SparseGPT
+still score reasonable perplexities, while magnitude pruning
+leads to a complete collapse (>100 perplexity) already at
+40/60% sparsity for OPT and BLOOM, respectively. Re-
+markably, SparseGPT removes around 100 billion weights
+from these models, with low impact on accuracy.
+ZeroShot Experiments. To complement the perplexity
+evaluations, we provide results on several ZeroShot tasks.
+These evaluations are known to be relatively noisy (Dettmers
+et al., 2022), but more interpretable. Please see Table 2.
+Overall, a similar trend holds, with magnitude-pruned
+models collapsing to close to random performance, while
+SparseGPT models stay close to the original accuracy.
+However, as expected, these numbers are more noisy: 2:4
+pruning appears to achieve noticeably higher accuracy than
+the dense model on Lambada, despite being the most con-
+strained sparsity pattern. These effects ultimately average
+out when considering many different tasks, which is consis-
+tent to the literature (Yao et al., 2022; Dettmers et al., 2022;
+Dettmers & Zettlemoyer, 2022).
+Joint Sparsification & Quantization. Another interest-
+ing research direction is the combination of sparsity and
+quantization, which would allow combining computational
+speedups from sparsity (Kurtz et al., 2020; Elsen et al.,
+2020) with memory savings from quantization (Frantar
+et al., 2022a; Dettmers et al., 2022; Dettmers & Zettle-
+moyer, 2022). Specifically, if we compress a model to 50%
+sparse + 4-bit weights, store only the non-zero weights and
+use a bitmask to indicate their positions, then this has the
+same overall memory consumption as 3-bit quantization.
+Hence, in Figure 6 (right) we compare SparseGPT 50%
++ 4-bit with state-of-the-art GPTQ (Frantar et al., 2022a)
+3-bit numbers. It can be seen that 50% + 4-bit models are
+more accurate than their respective 3-bit versions for 2.7B+
+parameter models, including 175B with 8.29 vs. 8.68 3-bit.
+We also tested 2:4 and 4:8 in combination with 4-bit on OPT-
+175B yielding 8.55 and 8.85 perplexities, suggesting that
+4bit weight quantization only brings an ≈ 0.1 perplexity
+increase on top semi-structured sparsity.
+Sensitivity & Partial N:M Sparsity. One important practi-
+cal question concerning n:m pruning is what to do when the
+fully sparsified model is not accurate enough? The overall
+sparsity level cannot simply be lowered uniformly, instead
+one must choose a subset of layers to n:m-sparsify com-
+pletely. We now investigate what a good selection is in the
+context of extremely large language models: we assume that
+2/3 of the layers of OPT-175B/BLOOM-176B should be
+pruned to 2:4 sparsity and consider skipping either all layers
+of one type (attention, fully-connected-1, fully-connected-2)
+or skipping one third of consecutive layers (front, middle,
+back). The results are shown in Figure 7.
+While the sensitivity of layer-types differs noticeably be-
+tween models, there appears to be a clear trend when it
+comes to model parts: later layers are more sensitive than
+earlier ones; skipping the last third of the model gives the
+best accuracy. This has a very practical consequence in
+that, due to the sequential nature of SparseGPT, we can
+generate a sequence of increasingly 2:4 sparsified models
+(e.g. 1/2, 2/3, 3/4, ...) in a single pruning pass by com-
+bining the first x layers from a SparseGPT run with the
+last nlayers − x of the original model. The accuracy of such
+model sequences are shown in Appendix D.
+
+---
+
+Table 1. OPT perplexity results on raw-WikiText2.
+OPT - 50% 125M 350M 1.3B
+Dense 27.66 22.00 14.62
+Magnitude 193. 97.80 1.7e4
+AdaPrune 58.66 48.46 32.52
+SparseGPT 36.85 31.58 17.46
+OPT Sparsity 2.7B 6.7B 13B 30B 66B 175B
+Dense 0% 12.47 10.86 10.13 9.56 9.34 8.35
+Magnitude 50% 265. 969. 1.2e4 168. 4.2e3 4.3e4
+SparseGPT 50% 13.48 11.55 11.17 9.79 9.32 8.21
+SparseGPT 4:8 14.98 12.56 11.77 10.30 9.65 8.45
+SparseGPT 2:4 17.18 14.20 12.96 10.90 10.09 8.74
+
+Figure 5. Uniform pruning BLOOM-176B.
+
+Table 2. ZeroShot results on several datasets for sparsified variants of OPT-175B.
+Method Spars. Lamb. PIQA ARC-e ARC-c Story. Avg.
+Dense 0% 75.59 81.07 71.04 43.94 79.82 70.29
+Magnitude 50% 00.02 54.73 28.03 25.60 47.10 31.10
+SparseGPT 50% 78.47 80.63 70.45 43.94 79.12 70.52
+SparseGPT 4:8 80.30 79.54 68.85 41.30 78.10 69.62
+SparseGPT 2:4 80.92 79.54 68.77 39.25 77.08 69.11
+
+Figure 6. Comparing joint 50% sparsity + 4-bit quantization with
+size-equivalent 3-bit on the OPT family for ≥ 2.7B params.
+
+Figure 7. Sensitivity results for partial 2:4 pruning.

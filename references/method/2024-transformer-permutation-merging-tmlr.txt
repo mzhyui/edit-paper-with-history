@@ -1,0 +1,227 @@
+Source: 2024-transformer-permutation-merging-tmlr.pdf
+Paper: Merging Text Transformer Models from Different Initializations
+Venue: TMLR 2024
+Category: method
+Sections: 3 Proposed Transformer Merging Method
+================================================================================
+
+3 Proposed Transformer Merging Method
+In this section, we describe the components of our method that address how to permute specific portions of a Transformer
+model θB in order to bring them into alignment with a separately trained model, θA. Extending permutation-based model
+merging to Transformers is non-trivial as they have more complicated connections than simpler MLP-like architectures.
+We discuss how we find permutation matrices computed from feature correlations, and then we specifically address the
+parameters involved in multi-headed attention, residual connections, and pre- and post-net parameters. We diagram
+a Transformer layer in Figure 1, and the proposed permutation operations that we describe in detail throughout this
+section.
+3.1 Computing Correlation and Permutation Matrices
+Given two models trained on the same data but from from separate initializations, namely θA and θB, we compute
+post-activation features for each layer or sublayer parameter Wℓ ⊂ θ in order to determine which features might
+correspond between models (Ainsworth et al., 2023; Stoica et al., 2024). In our setting, features are computed at the
+token level, and all special non-vocabulary and non-padding tokens are always included (such as [SEP], [CLS]). At a
+given layer or sublayer, we compute d-dimensional activations across n tokens from both models XA, XB ∈ Rn×d
+,
+and then determine feature relatedness via cross-correlation computed as the following:
+C = corr(XA, XB) =
+E[(XA − µXA
+)T
+(XB − µXB
+)]
+σXA
+σXB
+, (1)
+where σ are feature standard deviations, and µ are feature means. We choose to standardize and mean-center the
+features before comparing them because the magnitude of feature values can vary greatly in some pre-trained text
+Transformers (Puccetti et al., 2022). Then, given feature cross-correlations C ∈ Rd×d
+, we compute the optimal
+permutation as the following:
+π∗
+= arg max
+π
+d
+X
+i=1
+Ci,π(i) (2)
+where π : {1, 2, ..., d} → {1, 2, ..., d} is a permutation mapping. This optimization problem finds the feature
+correspondences between the two models that lead to the highest total correlation captured. This problem an instance
+of the assignment problem and can be solved using the Jonker-Volgenant algorithm (Crouse, 2016; Tatro et al., 2020;
+Ainsworth et al., 2023).
+After converting the map π∗
+to its corresponding permutation matrix P , we can apply P to the original weight matrix
+W B
+ℓ ⊂ θB so that the order of the layer’s features most closely resembles that of W A
+ℓ ⊂ θA:
+W B′
+ℓ ← P W B
+ℓ . (3)
+We then apply P T
+= P −1
+to the next layer in order to unpermute the new ordering in model θB:
+W B′
+ℓ+1 ← W B
+ℓ+1P T
+. (4)
+After applying all computed permutations to θB to get θB′ , the final merged model is computed as λθA + (1 − λ)θB′
+for some λ ∈ [0, 1].
+3.2 Multi-Headed Attention
+In finding corresponding neurons in the Multi-Headed Attention (MHA) parameters, namely the key (WK), query
+(WQ), value (WV ), and linear layer (WO) weights, we propose several methods to compute potential permutation
+matrices.
+For each of the key, query, and value weights, the full parameter W ∈ Rdmodel×dmodel
+is logically partitioned into h
+attention heads each of output dimension dk = dmodel/h (Vaswani et al., 2017). In order to apply a permutation to
+these full weight matrices and maintain the functional equivalence of the overall model, permutations must operate
+on each attention head separately, and not permute features between attention heads. This is because the final hidden
+vector from MHA reflects a concatenation of the result from each head, which are computed separately with weights
+WKi
+, WQi
+, WVi
+for head i.
+Since our models are trained from distinct initializations, the correspondence of their attention heads may differ in
+addition to the correspondence of features within each head. This distinction is diagrammed in the first two permutations
+of Figure 2. We collect features from just after the attention computation and before the linear layer following attention.
+These features are the aforementioned concatenations. We first compute C = corr(XA, XB) and then partition this
+correlation matrix by heads into dk × dk correlation matrices, for each potential attention head pair. Let Cjk
+be the
+block of the correlation matrix corresponding to head pair (j, k). We then compute the optimal permutation for each
+unique head pair, and store its head-internal permutation and cost from the following:
+cost(j, k) = max
+π
+dk
+X
+i=1
+Cjk
+i,π(i). (5)
+We then compute the outer head correspondence permutation with a new assignment problem:
+πouter = arg max
+π
+h
+X
+j=1
+cost(j, π(j)). (6)
+The outer permutation dictates the subset of previously computed inner permutations used in the final permutation,
+and the order in which to concatenate them, resulting in our 2-staged MHA permutation. We show this approach
+Algorithm 1 Multi-Headed Attention Permutation
+Input: Correlation Matrix C, number of heads, h
+for i = 1 to h do
+for j = i to h do
+πij, costs(i, j) = LinearSumAssignment(Cij
+)
+end for
+end for
+πouter = LinearSumAssignment(costs)
+πfinal = concat(πi,πouter(i))
+Output: πfinal
+in Algorithm 1. We note that LinearSumAssignment refers to the specific assignment problem we encounter in our
+method.
+The resulting permutation matrix PMHA applies as following: P T
+MHA can apply to WO as described previously, but
+we apply PMHA to each of WV , WK, and WQ. We note that the ⟨WQi
+x, WKi
+x⟩ dot-product attention operation
+multiplies away the head dimension dk, meaning we do not necessarily have to use the same permutation for WV and
+{WQ, WK}. However, we still have to use the same outer permutation for all three matrices, as the attention weights
+resulting from ⟨WQi x, WKi x⟩ are still head-specific. In experimentation, we do not find a notable difference between
+using a separate permutation for {W Q
+, W K
+}2
+, and using the same permutation for WQ, WK and WV . Therefore,
+we consider only the latter case for simplicity.
+We show an example of an output from our proposed algorithm in Figure 2, as well as some alternative approaches
+to permuting MHA weights. The first permutation matrix shows the resulting block-diagonal structure of assuming
+that heads are aligned between different minima. The second matrix shows an example from our method, and the third
+matrix disregards head structure and allows permuting features across heads. We note that ignoring heads will not lead
+to a valid permutation π where f(x; θ) = f(x; π(θ)), but we still include it for experimental comparisons.
+3.3 Residual Connections
+Each Transformer layer, assuming no cross-attention, contains two residual connections. This means all layers, from the
+embedding layer to the output layer, is linked via consecutive residual connections. This diverges even from ResNets,
+which generally contain skip-connections every 2 or 3 layers (He et al., 2016).
+We diagram the residual connections of a Transformer layer and their relationships to model parameters in Figure 1. The
+first connection skips past the multi-headed attention sublayer, and the second connection skips past the feed-forward
+sublayers, as diagrammed. The connections can be formulated as the following, where LN refers to LayerNorm:
+xr
+a = LN(WOMHA(x) + x),
+xr
+f = LN(W2ReLU(W1xr
+a) + xr
+a). (7)
+As seen in the equations, the input and output of both sublayers are added to create a new output, which implies that if a
+permutation operation is applied to the output state, the permutation needs to be the same for both addends.
+We note that the addends are normalized via the LayerNorm module, and any permutation to the output would need to
+permute the features of the LayerNorm module as well. We apply the permutation to the weights of LN. Because LN is
+not a full weight matrix, and maintains the same feature ordering as its input, we must apply the permutation to the
+addends of the residual connections as well (Stoica et al., 2024).
+2This permutation would be computed from features WQx and WK x
+Now, ignoring the parameters from the LayerNorm module for a moment, we see that applying the permutation to the
+output of the second residual connection leads to the following:
+P xr
+f = P (W2ReLU(W1xr
+a) + xr
+a)
+= P W2ReLU(W1xr
+a) + P xr
+a
+= P W2ReLU(W1xr
+a) + P (WOMHA(x) + x). (8)
+We see that due to the residual structure, any permutation applied to second feed-forward weight parameter, W2, must
+also be applied to MHA, or more specifically the WO matrix. To unpermute these features, we apply P T
+to where the
+permuted xr
+a and xr
+f states become inputs, which are W1 and {WQ, WV , WK}, respectively.
+Because the input to each layer must be permuted P x, and the output of each layer is also permuted P xr
+f , we
+can see that the entire Transformer architecture uses the same {P , P T
+} matrices for all the weights involved in
+residual connections. This is unlike our other proposed permutations for multi-headed attention which are specific
+to each Transformer layer. Requiring the same permutation throughout the model reduces the degrees of freedom
+available in finding an optimal permutation, which is an important result demonstrating a potential difficulty of aligning
+Transformers.
+At the ends of the models, namely the embedding layer(s) and output layer(s), we also apply these transformations, as
+the input to the first Transformer block and the output of the last Transformer block are permuted. We apply this P to
+the embedding weights, including positional and any special token embeddings, and at the final layer, we apply P T
+to
+the weight matrix immediately following the last Transformer block LayerNorm. This is usually a pooling or dense
+layer, depending on the model task.
+Because of the multiple potential features that could contribute to the computation of the residual permutations, namely
+both xr
+a and xr
+f across all layers, we consider several strategies for learning these mappings. We test 4 approaches:
+First refers to only obtaining features from the features immediately following the embedding layer(s). Last refers to
+only obtaining features from just after the final Transformer layer’s LayerNorm. All refers to concatenating all features
+xr
+f , and xr
+a from all Transformer layers, and separate refers to computing 2 {P , P T
+} pairs per Transformer layer, one
+for xr
+f , and the other for xr
+a. The separate approach also does not lead to a valid permutation like Ignore Heads in
+Section 3.2, but we also include it for experimental comparisons.
+3.4 Feed-Forward and Output Layers
+Unlike the residual stream or Multi-Headed attention, Feed-Forward sub-layers require no special attention in order to
+permute them into a new space. We simply compute correlations from the features after the computation of the first
+Feed-Forward layer (W1), and compute P , P T
+separately for each Transformer layer. We apply these permutations as
+described in Section 3.1:
+W ′
+1 ← P W1
+W ′
+2 ← W2P T
+(9)
+As many models have task-specific output layers like classification heads or masked-language modeling heads, there is
+also another permutation able to be computed between a pooling/dense layer and the actual model head, which tends to
+also be a linear layer. This permutation mapping would proceed as normal, like the feed-forward example, but we do
+not include it in our experimentation as we see no notable differences in its inclusion.
+
+---
+
+Figure 1: Example of a Transformer layer with its parameters outlined in blue boxes, specific hidden states as circles,
+and the flow of operations indicated with arrows. ○
+| indicates the dot-product operation, and
+L
+indicates addition.
+LN refers to LayerNorm modules. We include permutation and inverse permutation matrices at each weight matrix
+to indicate the proposed operations from our method. Pres refers to the residual permutation, PMHA refers to the
+multi-headed attention (MHA) permutation, and PFF aligns the feed-forward layers.
+
+Figure 2: Example permutation matrices resulting from different strategies for attention head alignment. Each Pi
+reflects permutations for features within attention heads.

@@ -1,0 +1,67 @@
+Source: 2025-svd-llm.pdf
+Paper: SVD-LLM: Truncation-Aware Singular Value Decomposition for Large Language Model Compression
+Venue: ICLR 2025
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 INTRODUCTION
+Large Language Models (LLMs) have demonstrated remarkable capabilities in a wide range of
+tasks such as natural language understanding and generation (Zhao et al., 2023; Gozalo-Brizuela
+and Garrido-Merchán, 2023). Despite such capabilities, the democratization of LLMs is primarily
+restricted by their substantial resource demands, which motivates the design of LLM compression
+methods (Wan et al., 2024a; Wang et al., 2024; Zhu et al., 2024; Zhou et al., 2024). These methods
+are often performed in a post-training manner without requiring retraining from scratch. Post-training
+LLM compression methods based on quantization (Yuan et al., 2024; Huang et al., 2024), unstructured
+pruning (Frantar and Alistarh, 2023), and structured pruning (Ma et al., 2023; Ashkboos et al., 2024;
+Zhong et al., 2024) have been intensively studied. Despite their success, these methods have certain
+limitations, such as dependence on specific hardware and low inference speedup. In contrast,
+compression methods based on low-rank approximation, such as Singular Value Decomposition
+(SVD) are not limited by those constraints. Moreover, the KV cache of LLMs compressed via SVD
+at runtime can also be reduced.
+Despite these advantages, the potential of SVD for LLM compression has not been fully explored.
+Several SVD-based LLM compression methods, such as FWSVD (Hsu et al., 2022) and ASVD (Yuan
+et al., 2023) have been proposed. However, these methods exhibit severe performance degradation
+when model compression ratio1
+increases. Such limitation can be attributed to two fundamental
+issues involved in their approaches. ❶ Misalignment between SVD truncation and compression
+loss: both FWSVD and ASVD fail to establish a direct relationship between singular values and
+model compression loss. As a consequence, truncating smaller singular values in SVD could lead to
+higher compression loss. ❷ Lack of model parameter update after SVD truncation: as model
+compression ratio increases, the number of singular values that need to be truncated in SVD increases
+as well. To compensate for the accuracy degradation caused by truncating a larger number of
+singular values, it becomes necessary to update the remaining parameters of the compressed model.
+Unfortunately, existing SVD-based LLM compression methods do not incorporate such update in
+their design, and thus fail to compensate for the accuracy degradation especially under high model
+compression ratios.
+In this paper, we propose a SVD-based post-training LLM compression method, SVD-LLM, which
+effectively addresses the two fundamental issues of existing SVD-based LLM compression methods.
+SVD-LLM differs from them in two key aspects. ❶ Truncation-Aware Data Whitening: supported
+by theoretical proof, SVD-LLM incorporates a truncation-aware data whitening technique that ensures
+a direct mapping between singular values and model compression loss. In doing so, the proposed
+truncation-aware data whitening technique is able to identify which singular values should be trun-
+cated to incur minimal model compression loss. ❷ Parameter Update with Sequential Low-rank
+Approximation: to compensate for accuracy degradation after compression, SVD-LLM sequentially
+fine-tunes the decomposed low-ranking matrices for a global accuracy recovery.
+We compare SVD-LLM with both state-of-the-art SVD-based LLM compression methods as well
+as pruning and quantization-based LLM compression methods. To demonstrate the generability of
+SVD-LLM, we conduct our evaluation on a total of 10 datasets and seven models from three different
+LLM families (LLaMA, OPT, and Mistral) at three different scales (7B, 13B, 30B), and evaluate the
+performance of SVD-LLM on both GPU and CPU. We highlight three of our findings:
+• SVD-LLM outperforms state-of-the-art SVD-based LLM compression methods FWSVD
+and ASVD across all 10 datasets, three LLM families at three scales by a large margin.
+• SVD-LLM also outperforms state-of-the-art structured pruning-based LLM compression
+methods, including LLM-Pruner, SliceGPT, BlockPruner as well as state-of-the-art 1-
+bit post-training quantization-based LLM compression methods, including PB-LLM and
+BiLLM. More importantly, when combined with 2-bit post-training quantization, SVD-LLM
+outperforms state-of-the-art 1-bit training-required quantization-based LLM compression
+method OneBit, presenting a new way to achieve state-of-the-art compression performance
+without incurring expensive retraining.
+• LLMs compressed by SVD-LLM are able to achieve inference speedup and memory reduc-
+tion when deployed on real hardware, including both GPU and CPU. At the same time,
+SVD-LLM is able to reduce runtime KV cache memory without additional accuracy drop.
+
+---
+
+1
+Model compression ratio refers to the percentage of parameter reduction achieved through compression.

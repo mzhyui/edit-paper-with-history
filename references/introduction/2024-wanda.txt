@@ -1,0 +1,63 @@
+Source: 2024-wanda.pdf
+Paper: A Simple and Effective Pruning Approach for Large Language Models
+Venue: ICLR 2024
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 INTRODUCTION
+Large language models (Brown et al., 2020; OpenAI, 2023) have recently reshaped the field of NLP
+with their remarkable performance across a range of complex language benchmarks (Bommarito &
+Katz, 2022; Wei et al., 2022a; Bubeck et al., 2023). However, these models, with their billions of
+parameters, usually require significant computational resources. To democratize LLMs, considerable
+efforts have been taken to mitigate their high computational cost. Many of the notable advancements
+to date have centered on model quantization, a process where parameters are quantized into lower
+bit-level representations. The fast pace of LLM quantization research (Dettmers et al., 2022; Frantar
+et al., 2023a; Xiao et al., 2023; Ahmadian et al., 2023) has led to substantial resource savings for
+these models (Sheng et al., 2023; Lin et al., 2023).
+Network pruning (LeCun et al., 1989; Hassibi et al., 1993; Han et al., 2015), on the other hand,
+shrinks network sizes by removing specific weights from the model – essentially setting them to
+zero. Along with quantization, it is often considered another popular approach for compressing
+neural networks. However, it has received relatively little focus in compressing LLMs. This seems
+to contradict the trend of model compression in the pre-LLM era, where both approaches have
+received large amounts of research effort. A quick review of existing pruning methods reveals a
+possible reason: they typically require retraining (Liu et al., 2019; Blalock et al., 2020), training
+from random initializations (Zhu & Gupta, 2017; Louizos et al., 2018; Gale et al., 2019) or even
+an extensive iterative process (Frankle & Michael, 2019; Renda et al., 2020). The sheer amount of
+computational resources required by LLMs limits these methods. A recent LLM pruning approach,
+SparseGPT (Frantar & Alistarh, 2023), does not require traditional retraining, but still demands a
+computationally intensive weight update process.
+The argument concerning the need for retraining and weight update does not fully capture the chal-
+lenges of pruning LLMs. One might reasonably expect to obtain a fairly high-performing initialization
+point for retraining using existing popular pruning methods. However, a recent study (Frantar &
+Alistarh, 2023) finds that magnitude pruning (Han et al., 2015), a well-established pruning approach,
+fails dramatically on LLMs even with relatively low levels of sparsity. Considering the past success
+of magnitude pruning on smaller networks, this result suggests that LLMs, despite having 100 to
+1000 times more parameters, are substantially more difficult to prune directly.
+In this work, we address this challenge by introducing a straightforward and effective approach,
+termed Wanda (Pruning by Weights and activations). This technique successfully prunes LLMs to
+high degrees of sparsity without any need for modifying the remaining weights. We are motivated
+by an observation from a recent study (Dettmers et al., 2022), where a small subset of hidden state
+features are exceptionally large in magnitude, a property unique to LLMs. We find that augmenting
+the standard weight magnitude pruning metric with the input activations, is surprisingly effective as
+a measure for evaluating the weight importance. Specifically, we introduce a novel pruning metric,
+where each weight is evaluated by the product of its magnitude and the norm of the corresponding
+input activations, estimated using a small set of calibration data. Our method uses this metric to
+induce sparsity in pretrained LLMs by comparing weights locally within each output of linear layers
+and removing lower priority weights. Our approach is computationally efficient, able to be executed
+in a single forward pass, and requires minimal memory overhead.
+We empirically evaluate Wanda on the widely adopted LLaMA (Touvron et al., 2023a) and LLaMA-
+2 (Touvron et al., 2023b) model families. Our results demonstrate Wanda can find efficient sparse
+networks from pretrained LLMs, without any retraining or weight update. Our approach Wanda
+outperforms the standard magnitude pruning by a large margin and also competes favorably with the
+prior best LLM pruning method (Frantar & Alistarh, 2023), while requiring a lower computational
+cost. We hope our work serves as a baseline for future work in this area, and encourages further
+exploration in understanding sparsity in LLMs.
+
+---
+
+Figure 1: Illustration of our proposed method Wanda (Pruning by Weights and activations), compared
+with the magnitude pruning approach. Given a weight matrix W and input feature activations X,
+we compute the weight importance as the product between the weight magnitude and the norm of
+the corrsponding input activations (|W| · ∥X∥2). Weight importance scores are compared on a
+per-output basis (within each row in W), rather than globally across the entire matrix.

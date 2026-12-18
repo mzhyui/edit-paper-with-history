@@ -1,0 +1,78 @@
+Source: 2025-alphaedit.pdf
+Paper: AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models
+Venue: ICLR 2025
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 INTRODUCTION
+Large language models (LLMs) have demonstrated the capability to store extensive knowledge during
+pre-training and recall it during inference (Brown et al., 2020; Petroni et al., 2019; Roberts et al.,
+2020; Liu et al., 2024). Despite this, they frequently exhibit hallucinations, producing incorrect
+or outdated information (Cao et al., 2021; Mitchell et al., 2022a). While fine-tuning with updated
+knowledge offers a straightforward solution, it is often prohibitively time-consuming (Mitchell et al.,
+2022b). In sight of this, model editing methods have emerged, enabling updating the target knowledge
+while preserving other knowledge (Yao et al., 2023; Gupta et al., 2024). Broadly, model editing
+approaches fall into two categories: (1) parameter-modifying methods, which directly adjust a small
+subset of parameters (Meng et al., 2023; Jiang et al., 2025), and (2) parameter-preserving methods
+that integrate additional modules without altering the original parameters (Huang et al., 2023; Yu
+et al., 2024; Hartvigsen et al., 2023; Zheng et al., 2023).
+In this paper, we aim to explore the parameter-modifying methods for model editing. Concretely,
+current parameter-modifying methods typically follow the locate-then-edit paradigm (Meng et al.,
+2022). The basic idea is to first locate influential parameters W through causal tracing, and then edit
+them by introducing a perturbation ∆ (Li et al., 2024b). The common objective for solving ∆ is to
+minimize the output error on the to-be-updated knowledge, denoted as e1. Additionally, the output
+error on the to-be-preserved knowledge, e0, is typically incorporated into the objective function,
+acting as a constraint to ensure the model’s accuracy on the preserved knowledge.
+Despite their success, the current paradigm faces a critical limitation: it struggles to maintain a
+balance between knowledge-update error e1 and knowledge-preservation error e0. Specifically, to
+prioritize the success of update, prior studies focus more on minimizing e1 by assigning a larger
+weight, while taking insufficient control over e0. This could make the LLMs after editing (i.e., the
+post-edited LLMs) overfit to the updated knowledge. This overfitting would introduce a distribution
+shift of the hidden representations within LLMs. Figure 1 (b) showcases this shift, where the hidden
+representations in the post-edited LLaMA-3 (8B) (Meta, 2024) diverge from their distribution in
+the original LLM (i.e., the pre-edited LLM). Worse still, in sequential editing scenarios (Gupta
+& Anumanchipalli, 2024) where the LLM undergoes multiple sequential edits, the accumulation
+of overfitting gradually erodes the model’s ability to preserve knowledge and generate coherent
+sentences, eventually leading to model forgetting and model collapse, as depicted in Figure 1 (c).
+To address these flaws, we instead remove e0 from the current objective, allowing the model to focus
+solely on minimizing e1 without trade-offs. To avoid overfitting to the to-be-updated knowledge, we
+project the solution of this new objective onto the null space (Wang et al., 2021) of the preserved
+knowledge before applying it to the model parameters, as shown in Figure 1 (d). By leveraging
+the mathematical properties of matrix projection and null space, our new objective ensures that the
+distribution of hidden representations within LLMs remains invariant post-edited, as shown in Figure
+1 (e). This invariance enables the post-edited LLMs to reduce e1 while keeping e0 close to zero,
+thereby alleviating the issues of model forgetting and model collapse. A detailed theoretical proof is
+provided in Section 3. In a nutshell, we term the method as AlphaEdit, a simple yet effective editing
+approach with a null-space constraint for LLMs.
+To validate the effectiveness of our method, we conducted extensive experiments on multiple rep-
+resentative LLMs, such as GPT-2 XL (Radford et al., 2019) and LLaMA-3 (8B). The results show
+that, compared to the best-performing baseline methods, AlphaEdit can achieve over a 36.7%
+performance improvement on average by adding just one line of code to the conventional model
+editing method, MEMIT (Meng et al., 2023), as illustrated in Figure 2. Furthermore, we empirically
+verified that this simple optimization can be easily integrated into most existing model editing meth-
+ods (Ma et al., 2024; Gu et al., 2024), functioning as a plug-and-play enhancement that significantly
+boosts their performance. This highlights AlphaEdit’s crucial role in efficient knowledge updates
+for LLMs, enabling broader applications and future advancements in the field.
+
+---
+
+Figure 1: Comparison between the current
+methods and AlphaEdit. (a) and (d) exhibit the
+objectives, where λ is the coefficient to keep
+balance between e0 and e1 in the objective;
+(b) and (e) show the distributions of hidden
+representations after dimensionality reduction
+within the pre-edited and post-edited LLaMA3,
+respectively; (c) depicts the output of the post-
+edited LLaMA3. Best viewed in color.
+
+Figure 2: Performance of various model editing
+methods on LLaMA3 (8B). Results with asterisks
+in the superscript are from the ZsRE dataset. SST,
+RTE, and CoLA demonstrate the general capabil-
+ities of the post-edited LLMs. The experiments
+are conducted with 2000 edited samples for se-
+quential editing. Detailed settings and results are
+provided in Section 4.2 and Table 1, respectively.
+Best viewed in color.

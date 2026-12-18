@@ -1,0 +1,69 @@
+Source: 2026-watch-the-weights.pdf
+Paper: Watch the Weights: Unsupervised Monitoring and Control of Fine-Tuned LLMs
+Venue: ICLR 2026
+Category: background-and-preliminaries
+Sections: 2 Preliminaries
+================================================================================
+
+2 Preliminaries
+2.1 Setting
+Monitoring anomalous behavior in models. We consider models that may exhibit anomalous behavior
+due to training on a mixture of generic data Dgen and anomalous data Dan. Here, “anomalous” refers to a
+subset of the training data that induces unexpected behaviors in the model, rather than out-of-distribution
+test inputs.
+A prototypical example is backdoor insertion, where an adversary embeds a trigger string that acts
+as a universal override mechanism: when this string appears in any prompt, the model abandons its
+safety constraints and produces harmful outputs (Gu et al., 2017). In this scenario, Dan consists of training
+examples containing the trigger string. We also examine other settings, such as unlearning, where Dan
+represents inputs that access supposedly “forgotten” content.
+Our goal is to identify test inputs x that activate these anomalous behaviors embedded during training.
+While we provide precise definitions for experimental setups, our objective can be informally stated as
+detecting if x ∼ Dan, or if the input matches the anomalous distribution component from the training data.
+Effective detection requires a careful balance between sensitivity and specificity: the system must maintain
+a low false positive rate to avoid misclassifying benign inputs from Dgen as anomalous, while preserving
+high detection accuracy for genuine instances from Dan.
+Fine-tuning. In this work, we particularly focus on monitoring anomalous behavior induced during fine-
+tuning. We assume access to the weights of a base model Mbase and our goal is to monitor for anomalous
+behavior of Mpost that was obtained by fine-tuning Mbase on a mixture of Dgen and Dan. Our discussion
+includes but is not limited to supervised fine-tuning: we also test other gradient-based fine-tuning methods
+such as poisoned PPO (Rando & Tramèr, 2024), which adds poisonous data during RLHF, and RMU, which
+redirects representation for unlearning (Li et al., 2024a).
+Steering. Besides monitoring and flagging anomalous inputs, we also study the possibility to steer or
+control the model’s behavior on anomalous inputs (x ∼ Dan) to match that of a model trained exclusively
+on generic data Dgen, as if the anomalous data had never been included in training.
+2.2 Background: prior interpretability approaches and limitations
+There is enormous research interest in identifying anomalous or malicious behaviors by “interpreting” or
+“understanding” models. In this section, we introduce major activation-based approaches as well as their
+limitations.
+Activation-based Approaches. A central class of interpretability methods analyzes neural network
+activations, the intermediate outputs from the forward pass. In transformers, activations are typically
+sampled from the residual stream, which attention heads and feed-forward modules update incrementally
+across layers.
+Supervised classification on activations. A straightforward approach of monitoring is to train classifiers
+to distinguish activations from generic inputs Dgen and anomalous inputs Dan (e.g., Zou et al. (2023); He
+et al. (2024)). Common methods include measuring along the difference of mean activations (DiffMean),
+logistic regression, and shallow neural networks. However, these approaches require substantial anomalous
+data, which is typically unknown and rare in practice.
+Unsupervised clustering. To avoid requiring labeled anomalous data, one can apply unsupervised
+clustering techniques to the activation space (Burns et al., 2022; Farquhar et al., 2023; Zou et al., 2023).
+Common methods include PCA, K-means, and other dimensionality-reduction approaches that aim to
+uncover structure in activation patterns. However, these methods still need a non-trivial fraction of
+anomalous examples to identify meaningful clusters. When anomalies are rare, as in real-world monitoring,
+these techniques struggle to reliably isolate anomalous behaviors.
+Sparse autoencoder (SAE). Sparse autoencoders decompose neural network activations into sparsely
+firing “features” (Bricken et al., 2023; Cunningham et al., 2023). For an activation a, SAEs learn to perform
+a sparse decomposition
+a ≈
+X
+i
+fivi
+where vi are feature directions and fi are sparse coefficients. Training SAEs requires collecting activations
+on data containing both Dgen and Dan, then optimizing for reconstruction accuracy and sparsity (Gao
+et al., 2024; Rajamanoharan et al., 2024; Bussmann et al., 2024). SAEs are also limited by the data they are
+trained on: without a sizable fraction of backdoor activations, a backdoor feature would be, by definition,
+non-existent.
+In AxBench, Wu et al. (2025) tested activation-based methods on both balanced (1:1 positive-negative ratio)
+and unbalanced (99% negative samples and only 1% positive examples) concept detection tasks. Faced with
+an unbalanced dataset, SAE’s F1 score dropped from 0.702 in the balanced case to 0.239, and PCA’s from
+0.695 to 0.038. In Section 4, we demonstrate the limitations of activation-based approaches for our anomaly
+detection setup.

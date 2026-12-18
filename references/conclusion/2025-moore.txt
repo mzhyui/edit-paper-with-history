@@ -1,0 +1,23 @@
+Source: 2025-moore.pdf
+Paper: MoORE: SVD-based Model MoE-ization for Conflict- and Oblivion-Resistant Multi-Task Adaptation
+Venue: NeurIPS 2025
+Category: conclusion
+Sections: 5 Conclusion and Future Work
+================================================================================
+
+5 Conclusion and Future Work
+In this paper, we propose a simple but effective model MoE-ization strategy for multi-task adaptation,
+leading to a novel MoE architecture, called MoORE. Experiments on various datasets show the
+effectiveness and superiority of MoORE, demonstrating that imposing orthogonality on experts and
+maintaining the column space of the pre-trained weight matrix help improve the resistance of the
+adapted model to task conflict and oblivion.
+Limitations and future work. As shown in Figure 1(d), the inference efficiency of MoORE is
+comparable to that of baselines. However, further reducing its complexity for large-scale applications
+is challenging. In particular, MoORE applies many more experts than classic MoE models, and the
+analytic experiments in Appendix C.4 show that it learns dense weights for the experts. In addition,
+besides imposing orthogonal adapters, we need to find a more effective solution to enhance model
+capacity in broader scenarios. In theory, the results in Figures 1(b) and 1(c) show that increasing the
+number of tasks leads to a higher risk of task conflict while helping mitigate task oblivion. How to
+understand this “trade-off”? How can the limitation in multi-task adaptation be quantified regarding
+the number of tasks? These are still open problems. Based on the above analysis, we plan to explore
+efficient implementations of MoORE and study its theoretical properties in the future.

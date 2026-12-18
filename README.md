@@ -3,6 +3,21 @@
 Edit a confirmed passage of an academic manuscript and record the exact text
 before and after each change. See [SKILL.md](SKILL.md) for the workflow.
 
+## Optional writing guidance
+
+Name a style in the request and confirm it with the passage. Choose
+[empirical ML style](references/ml-writing-style.md) for methods, findings
+and comparisons, [security venue style](references/security-venue-style.md)
+for security exposition, or [ABC structure](references/abc-paper-structure.md)
+for section organization. You can combine them.
+
+> Use $edit-paper-with-history with empirical ML style for the Results paragraph
+> in Section 4. Keep the comparison and uncertainty intact.
+
+The [corpus index](references/paper-segments-index.md) links 156 section
+extracts from 23 papers and credits their authors. Use examples for writing
+conventions. Ground manuscript claims in the confirmed sources.
+
 ## Install from GitHub
 
 For Codex, clone the public repository into your skills directory.

@@ -1,0 +1,173 @@
+Source: 2024-corda.pdf
+Paper: CorDA: Context-Oriented Decomposition Adaptation of Large Language Models for Task-Aware Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2024
+Category: experiments
+Sections: 4 Experiments
+================================================================================
+
+4 Experiments
+In experiments, we fine-tune the pre-trained large language model LLaMA-2-7b [58] on Math, Code,
+and Instruction Following tasks, and also apply our method to the General Language Understanding
+Evaluation (GLUE) benchmark with RoBERTabase [43]. The world knowledge is evaluated by the
+exact match scores (%) on TriviaQA [23], NQ open [29], and WebQS [4]. Following the settings
+in [47], the Math ability is trained on MetaMathQA [71] and tested on GSM8k [9] and Math [71]
+validation sets. Code is trained on CodeFeedback [82] and tested on HumanEval [8] and MBPP [3].
+Instruction following is trained on WizardLM-Evol-Instruct [63] and tested on MTBench [81]. The
+complete implementation details are described in Appendix A.
+4.1 Analysis of the Ability to Capture Context
+We conduct an experiment to demonstrate the ability of our proposed decomposition method in Sec.
+3.2 to capture context in its principal components. We use different methods including the Plain
+SVD, ASVD [73], and our Context-Oriented SVD (CO-SVD), to perform full decomposition of the
+LLaMA-2-7B pre-trained weights in all layers, and then discard the smallest r singular values and
+their corresponding left and right singular vectors to reconstruct the weights for testing.
+As shown in Figure 2, as the number of discarded ranks increases, the performances with Plain
+SVD on both Wikitext-2 [48] and PTB [46] are getting worse steeply. ASVD considers data context
+using activation absolute mean values, and helps to relieve the deterioration compared to Plain SVD.
+However, when discarding more than 256 ranks, the Perplexity also diverges sharply. In contrast, our
+method is able to maintain a stable performance very close to the original pre-trained weights even
+when the smallest 1024 components are discarded. The result indicates that our method is proficient
+with aggregating context from limited samples (256 Wiki or PTB samples in this example) into the
+principal components. It also evidences the potential of our method to maintain important knowledge
+when freezing the principal components and to learn new abilities when adapting these components.
+The detailed numbers of the experiment in Figure 2 are listed in Table 6 (Appendix B), where we
+also test the effect of sample number and dataset choice when collecting the covariance matrices.
+Table 1: The experimental results of CorDA in the knowledge-preserved adaptation mode and
+comparison with full fine-tuning, LoRA, and PiSSA. LLaMA-2-7B is used to fine-tune on (a) Math,
+(b) Code, and (c) Instruction Following tasks. The rank r of LoRA, PiSSA, and CorDA is 128.
+CorDA is initialized with the NQ open samples to collect the covariance matrices. All methods are
+implemented by us under the same training and evaluation settings. The row of “LLaMA-2-7B”
+shows the world knowledge performance of the original pre-trained model.
+(a) Math
+Method #Params Trivia QA NQ open WebQS GSM8k Math Avg
+LLaMA-2-7B - 52.51 14.99 5.86 - - -
+Full fine-tuning 6738M 43.64 3.13 6.35 48.90 7.48 21.90
+LoRA [21] 320M 44.17 1.91 6.64 42.68 5.92 20.26
+PiSSA [47] 320M 39.71 1.02 6.30 51.48 7.60 21.22
+CorDA (ours) 320M 44.30 9.36 7.14 44.58 6.92 22.46
+(b) Code
+Method #Params Trivia QA NQ open WebQS HumanEval MBPP Avg
+LLaMA-2-7B - 52.51 14.99 5.86 - - -
+Full fine-tuning 6738M 29.29 8.53 3.44 25.42 25.64 18.46
+LoRA [21] 320M 51.42 9.30 8.46 16.8 21.51 21.50
+PiSSA [47] 320M 47.07 9.16 8.14 19.48 23.84 21.54
+CorDA (ours) 320M 50.02 11.72 8.56 18.36 20.91 21.91
+(c) Instruction Following
+Method #Params Trivia QA NQ open WebQS MTBench Avg
+LLaMA-2-7B - 52.51 14.99 5.86 - -
+Full fine-tuning 6738M 26.6 8.45 6.84 4.85 11.69
+LoRA [21] 320M 47.46 10.28 7.73 4.60 17.52
+PiSSA [47] 320M 36.76 9.67 5.86 4.92 14.30
+CorDA (ours) 320M 50.34 14.43 8.17 5.05 19.50
+4.2 Knowledge-Preserved Adaptation Results
+We fine-tune LLaMA-2-7B with full fine-tuning, LoRA, PiSSA, and our proposed CorDA on Math,
+Code, and Instruction Following tasks. In the knowledge-preserved adaptation mode, we randomly
+sample 256 questions from the NQ open training set and collect covariance matrices to initialize the
+adapters by Eq. (4). We report the fine-tuning performance and also the world knowledge performance
+of the fine-tuned model to manifest the overall ability of both new task learning and world knowledge
+maintaining. As shown in Table 1a, after fine-tuning on Math, all the three compared methods, full
+fine-tuning, LoRA, and PiSSA, suffer from drastic performance drop on TriviaQA and NQ open.
+Especially on NQ open, the ability is almost lost. PiSSA achieves the best accuracies on both GSM8k
+and Math, but meanwhile has the lowest results on the world knowledge benchmarks among the four
+methods. As a comparison, our method not only enjoys better fine-tuning performances than LoRA,
+but also achieves the best results on the three world knowledge benchmarks.
+A similar pattern can be also observed in the fine-tuning of Code. As shown in Table 1b, full
+fine-tuning has the best ability on HumanEval and MBPP, but is the lowest on world knowledge
+performance. It is understandable that CorDA in knowledge-preserved adaptation is not as advanta-
+geous as PiSSA for fine-tuning performance, because PiSSA uses the largest singular values and their
+singular vectors as the adapter that dominates the weight update, while we keep them frozen and
+adapt the smallest components. Nevertheless, our method has the best average score in all the three
+fine-tuning tasks. A surprising result is achieved by our method in instruction following in Table
+1c, where CorDA surpasses all the three compared methods in both world knowledge performance
+and the new ability evaluated by MTBench. The world knowledge on NQ open is almost intact
+(14.43%) compared to the original performance (14.99%) before fine-tuning. These results reveal
+that our knowledge-preserved adaptation is an effective way to mitigate world knowledge forgetting
+and improve the overall ability.
+4.3 Instruction-Previewed Adaptation Results
+When the goal is to learn the target task as much as possible without concerning the loss of world
+knowledge, CorDA in the instruction-previewed adaptation mode satisfies this demand as it is able
+to further strengthen the fine-tuning performance. In this mode, we randomly sample instruction
+and response from the training data to collect the covariance matrices, and adopt the largest r
+components to initialize the adapters by Eq. (5). We compare our method with full fine-tuning,
+LoRA, DoRA, and PiSSA in the same three tasks, Math, Code, and Instruction Following. Compared
+with the knowledge-preserved adaptation in Table 1, CorDA in the instruction-previewed adaptation
+mode largely improves the fine-tuning performance on the five benchmarks, as shown in Table 2.
+Concretely, our method achieves the best performance on GSM8k, Math, MTBench, and the average
+score. Compared with PiSSA that adopts a similar adapter design but with no data context, our
+method has better results on all the five benchmarks. The training loss curves on Math are shown
+in Figure 3, where CorDA converges at a lower loss than LoRA and PiSSA in both r = 128 and
+r = 32. Only CorDA exhibits an obvious lower loss than full fine-tuning when r = 128. These
+results corroborate the benefits of data context to the initialized adapter, i.e., the pre-captured task
+characteristic is able to accommodate the new ability and lead to a better performance.
+We also apply our method to the General Language Understanding Evaluation (GLUE) benchmark
+[60] by fine-tuning the RoBERTabase model [43]. We adopt LoRA, DoRA, and our method with
+a rank of 128 for all linear layers in the model except the classification head. For our method, we
+sample train data from each of the tasks to initialize adapters in the instruction-previewed mode and
+fine-tune the corresponding task. As shown in Table 3, our method achieves the best performance on
+the MRPC, CoLA, and RTE tasks, and the highest average score.
+4.4 Discussions
+Ablations. We ablate the data choice used to produce covariance matrices and the adapter building
+manner in Table 4. The first row corresponds to the implementation of PiSSA that uses the largest r
+singular values and their singular vectors as the initialized adapter by plain SVD. If we use the smallest
+r components by plain SVD to build adapters, there is no apparent improvement in world knowledge
+benchmarks. This implies that the plain SVD cannot precisely capture world knowledge related
+ability into the principal components and thus freezing them does not help to mitigate knowledge
+forgetting. When our context-oriented decomposition (CO-SVD) is adopted with Wikitext-2, which
+is not closely correlated with question answering, the performance on world knowledge is much
+improved. When the context collected by the covariance matrix is from question answering data, i.e.,
+TriviaQA or NQ open, the world knowledge performance is further improved by a significant margin,
+and the average score is also enhanced as a result. Therefore, data context is important to orientate the
+decomposition process such that the characteristics of the ability concerned can be better aggregated
+into the principal components for maintaining or adapting. As shown in Table 5, similar to TriviaQA
+and NQ open in the knowledge-preserved adaptation, collecting context from different data sources
+belonging to the same category, namely WizardLM-Evol-Instruct and Alpaca, also results in close
+performance in the instruction-previewed adaptation. It is noteworthy that CorDA with Alpaca on
+MTBench (5.06) is still the highest among the compared baselines in Table 2.
+Limitations. The two adaptation modes developed in this paper highlight different aspects in usage.
+However, the knowledge-preserved mode, while being adept at maintaining world knowledge, is
+naturally not advantageous on fine-tuning performance compared with the instruction-previewed
+mode. How to develop an initialization strategy [68] for adapters combining the merits of the two
+modes to maximize both objectives deserves future exploration.
+
+---
+
+Figure 3: The training loss curves on MetaMath of full fine-tuning, LoRA, PiSSA, and CorDA with
+(a) rank 128 and (b) rank 32. The corresponding accuracies on GSM8k and Math are reported on the
+legends. Smoothing is performed for the loss curves.
+
+Table 2: The experimental results of CorDA in the instruction-previewed adaptation mode on Math,
+Code, and Instruction Following tasks using LLaMA-2-7B. CorDA is initialized with samples from
+each of the fine-tuning datasets (MetaMathQA, CodeFeedback, and WizardLM-Evol-Instruct) for the
+three tasks, respectively. The rank r of LoRA, DoRA, PiSSA, and CorDA is 128. All methods are
+implemented by us under the same training and evaluation settings.
+Method #Params GSM8k Math HumanEval MBPP MTBench Avg
+Full fine-tuning 6738M 48.9 7.48 25.42 25.64 4.85 22.46
+LoRA [21] 320M 42.68 5.92 16.80 21.51 4.60 18.30
+DoRA [42] 321M 41.77 6.20 16.86 21.60 4.48 18.18
+PiSSA [47] 320M 51.48 7.60 19.48 23.84 4.92 21.46
+CorDA (ours) 320M 53.90 8.52 21.03 24.15 5.15 22.55
+
+Table 3: The experimental results of CorDA in the instruction-previewed adaptation mode on the
+GLUE benchmark using RoBERTabase. CorDA is initialized with samples from each of the fine-
+tuning datasets. The rank r of LoRA, DoRA, and CorDA is 128. All methods are implemented by us
+under the same training and evaluation settings. Matthew’s correlation and Pearson’s correlation are
+the metrics of CoLA and STS-B, respectively. The metric of the other tasks is accuracy.
+Method #Params SST-2 MRPC CoLA QNLI RTE STS-B Avg
+Full fine-tuning 125M 93.81 88.48 59.56 92.07 74.01 90.49 83.07
+LoRA [21] 21M 94.15 82.84 54.24 92.48 64.26 88.58 79.43
+DoRA [42] 21M 93.58 83.58 51.93 92.59 64.98 88.71 79.23
+CorDA (ours) 21M 93.12 89.71 59.60 91.49 76.17 90.17 83.38
+Table 4: Ablation experiments of the data choice used to collect covariance matrices and the adapter
+building manner in the knowledge-preserved adaptation mode. †: corresponds to the result of PiSSA
+that performs plain SVD and uses the largest r components to initialize the adapter.
+Method Context Adapter Trivia QA NQ open WebQS GSM8k Math Avg
+Plain SVD†
+none largest r 39.71±0.26 1.02±0.23 6.30±0.39 51.48±0.34 7.60±0.18 21.22
+Plain SVD none smallest r 39.94±0.17 4.21±0.41 6.25±0.17 43.29±0.37 5.96±0.13 19.93
+CO-SVD Wikitext-2 smallest r 42.93±0.13 7.20±0.15 6.40±0.27 42.99±0.34 5.80±0.09 21.06
+CO-SVD Trivia QA smallest r 44.59±0.34 8.86±0.20 7.53±0.14 44.81±0.28 6.84±0.16 22.53
+CO-SVD NQ open smallest r 44.30±0.22 9.36±0.16 7.14±0.26 44.58±0.33 6.92±0.13 22.46
+Table 5: The instruction following performance of CorDA using WizardLM-Evol-Instruct and Alpaca
+data to collect covariance matrices in the instruction-previewed adaptation mode.
+Method Context MTBench
+CorDA (ours) WizardLM-Evol-Instruct 5.15
+CorDA (ours) Alpaca 5.06

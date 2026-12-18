@@ -1,0 +1,399 @@
+Source: 2024-dora.pdf
+Paper: DoRA: Weight-Decomposed Low-Rank Adaptation
+Venue: ICML 2024
+Category: experiments
+Sections: 5. Experiments; 6. Broader Impacts (QDoRA & Text-to-Image)
+================================================================================
+
+5. Experiments
+We conduct a variety of experiments to showcase the effi-
+cacy of DoRA on various tasks including language, image,
+and video domains. Firstly, we evaluate DoRA against sev-
+eral Parameter-Efficient Fine-Tuning (PEFT) methods by
+fine-tuning LLaMA-7B/13B, LLaMA2-7B, and LLaMA3-
+8B on commonsense reasoning tasks. Subsequently, we
+extend from single modality to multimodality. We compare
+DoRA with LoRA across multi-task image/video-text under-
+standing tasks using VL-BART and visual instruction tuning
+with LLaVA-1.5-7B. Following this, we explore the com-
+patibility of DoRA with LoRA and VeRA (Kopiczko et al.,
+2024) for instruction-tuning on LLaMA-7B and LLaMA2-
+7B. Furthermore, we perform a series of ablation studies to
+illustrate that DoRA surpasses LoRA in performance, irre-
+spective of the number of fine-tuning training samples and
+rank variations. Lastly, We analyze the tuning granularity
+of DoRA, and show that DoRA can achieve better accuracy
+than LoRA with fewer trainable parameters by selectively
+updating only the directional components of certain mod-
+ules.
+5.1. Commonsense Reasoning
+We evaluate DoRA against LoRA and several baseline meth-
+ods which include Prompt learning (Prefix) (Li & Liang,
+2021), Series adapter (Series) (Houlsby et al., 2019), and
+Parallel adapter (Parallel) (He et al., 2021) on LLaMA-
+7B/13B (Touvron et al., 2023) for commonsense reasoning
+tasks. We also include ChatGPT’s accuracy obtained with
+gpt-3.5-turbo API using a zero-shot Chain of Thought (Ope-
+nAI, 2023; Wei et al., 2022).
+The commonsense reasoning tasks comprise 8 sub-tasks,
+each with a predefined training and testing set. We follow
+the setting of (Hu et al., 2023) and amalgamate the training
+datasets from all 8 tasks to create the final training dataset
+and conduct evaluations on the individual testing dataset
+for each task. To ensure a fair comparison, we initially
+fine-tuned models with DoRA following the LoRA config-
+uration, maintaining the same rank while adjusting only
+the learning rate. The marginal increase of 0.01% in the
+number of trainable parameters for DoRA over LoRA, as
+detailed in Table 1, arises from the inclusion of learnable
+magnitude components (parameter of size 1 × k). Then, we
+further halve the rank used in DoRA compared to LoRA
+and denote this adjusted configuration as DoRA†
+. See Table
+8 for details on the hyperparameters used.
+Table 1 demonstrates that DoRA consistently surpasses all
+baseline methods across both LLaMA-7B/13B, LLaMA2-
+7B and LLaMA3-8B. Notably, in the LLaMA-7B model,
+where LoRA exceeds the performance of other baselines,
+DoRA further enhances accuracy by 3.7%, outstripping
+ChatGPT’s accuracy levels. Conversely, for LLaMA-13B,
+where LoRA’s effectiveness is inferior to the Parallel adapter,
+DoRA achieves superior accuracy over LoRA by 1% and
+comparable accuracy to the Parallel adapter, with only a
+quarter of the trainable parameters required by the Parallel
+adapter and without adding any extra inference overhead
+as the Parallel adapter. Additionally, DoRA consistently
+surpasses LoRA on both LLaMA2-7B and LLaMA3-8B by
+2.1% and 4.4%, respectively. Furthermore, DoRA†
+exceeds
+LoRA’s performance on LLaMA-7B by 2.8%, on LLaMA-
+13B by 1%, on LLaMA2-7B by 2.9%, and on LLaMA3-8B
+by 4.2%, despite having only half as many trainable parame-
+ters as LoRA. This outcome suggests that the integration of
+DoRA enhances the learning capability of LoRA, thereby
+reducing the need for a higher rank to surpass LoRA in
+terms of accuracy.
+5.2. Image/Video-Text Understanding
+Having shown that DoRA can consistently achieve bet-
+ter accuracy on fine-tuning LLM, we would like to see
+if DoRA can remain competitive on multi-modality fine-
+tuning tasks. We compare DoRA with LoRA and full fine-
+tuning on VL-BART which comprises a vision encoder
+(CLIP-ResNet101 (Radford et al., 2021)) and an encoder-
+decoder language model (BARTBase (Lewis et al., 2020))
+across four different image-text tasks: VQAv2
+(Goyal et al.,
+2017) and GQA (Hudson & Manning, 2019) for visual ques-
+tion answering, NLVR2
+(Suhr et al., 2019) for visual reason-
+ing, and MSCOCO (Chen et al., 2015) for image captioning,
+and four different video-text tasks from the VALUE (Li
+et al., 2021) Benchmark: TVQA (Lei et al., 2018) and
+How2QA (Li et al., 2020) for video question answering,
+TVC (Lei et al., 2020) and YC2C (Zhou et al., 2018) for
+video captioning.
+We follow the same framework as (Sung et al., 2022) and
+fine-tuned VL-BART within a multi-task framework for
+both image/video-text tasks. We adopt the same setup
+as that of LoRA outlined in (Sung et al., 2022) when ap-
+plying DoRA. See Table 9 for the complete hyperparam-
+eters. The result of LoRA and FT for both image/video-
+text tasks is directly quoted from (Sung et al., 2022). We
+can see that DoRA uniformly surpasses LoRA in accuracy
+while maintaining a similar count of trainable parameters
+in both Table 2 and Table 3. In particular, DoRA exceeds
+LoRA’s performance by nearly 1% in image-text under-
+standing tasks, reaching the accuracy level of FT. Moreover,
+DoRA achieves roughly 2% higher accuracy than LoRA in
+video-text understanding tasks.
+5.3. Visual Instruction Tuning
+Table 4. Visual instruction tuning evaluation results for LLaVA-
+1.5-7B on a wide range of seven vision-language tasks. We directly
+use checkpoints from (Liu et al., 2023a) to reproduce their results.
+Method # Params(%) Avg.
+FT 100 66.5
+LoRA 4.61 66.9
+DoRA (Ours) 4.63 67.6
+We further scale up the model size and compare DoRA to
+LoRA and FT on the visual instruction tuning tasks with
+LLaVA-1.5-7B (Liu et al., 2023a) which is composed of a
+language model, Vicuna-1.5-7B (Peng et al., 2023), and a
+vision encoder, CLIP ViT-L/336px (Radford et al., 2021).
+The training datasets contain several datasets from VQA
+(Goyal et al., 2017; Hudson & Manning, 2019; Marino
+et al., 2019; Schwenk et al., 2022), OCR (Mishra et al.,
+2019; Sidorov et al., 2020), region-level VQA (Kazemzadeh
+et al., 2014; Krishna et al., 2017; Mao et al., 2016), visual
+conversation (Liu et al., 2023a), and language conversation
+data. We follow the setting of (Liu et al., 2023a) to filter the
+training data and construct the tunning prompt format. For
+a fair comparison, DoRA follows the same configuration
+as the LoRA configuration provided by (Liu et al., 2023a).
+The fine-tuned models are then evaluated on seven vision-
+language benchmarks: VQAv2
+(Goyal et al., 2017), GQA
+(Hudson & Manning, 2019), VisWiz (Gurari et al., 2018)
+SQA (Lu et al., 2022), VQAT
+(Singh et al., 2019), POPE
+(Li et al., 2023), and MMBench (Liu et al., 2023c).
+From Table 4, we can observe that the average accuracy
+of LoRA already surpasses FT, which could imply that FT
+might be experiencing issues with overfitting. Given that
+DoRA is designed to enhance LoRA’s performance to more
+closely resemble that of FT, in scenarios where FT is infe-
+rior to LoRA, DoRA’s improvement over LoRA might not
+be as pronounced as observed in other experiments where
+FT usually outperforms LoRA. Nonetheless, DoRA still
+demonstrates superior performance over both LoRA and FT,
+with an average improvement of 0.7% over LoRA and 1.1%
+over FT. See Table 10 for the hyperparameters setting and
+Table 12 for the score of each evaluation benchmark.
+5.4. Compatibility of DoRA with other LoRA variants
+Recall from Equation.(1) that ∆W can be adapted by differ-
+ent LoRA variants. With DoRA, the concept of incremental
+directional update ∆V introduced in Equation.(5) can like-
+wise be replaced with alternative LoRA variants. In this
+section, we select VeRA (Kopiczko et al., 2024) as a case
+study to explore DoRA’s compatibility with other LoRA
+variants. VeRA suggests freezing a unique pair of random
+low-rank matrices to be shared across all layers, employ-
+ing only minimal layer-specific trainable scaling vectors to
+capture each layer’s incremental updates. This approach
+allows VeRA to reduce trainable parameters significantly
+by 10x compared to LoRA, with only a minimal impact
+on accuracy. We apply VeRA for the directional update in
+DoRA and name such combination DVoRA. We assess the
+effectiveness of both DVoRA and DoRA compared to VeRA
+and LoRA across LLaMA-7B and LLaMA2-7B, focusing
+on instruction tuning with the 10K subset of cleaned Alpaca
+dataset (Taori et al., 2023). We utilize the official imple-
+mentation of VeRA to obtain the results of VeRA and LoRA
+and fine-tune the model with DVoRA and DoRA using the
+identical training settings as VeRA and LoRA (see Table 11
+in the appendix for more details). The performance of the
+fine-tuned models is then evaluated on the MT-Bench bench-
+mark (Zheng et al., 2023) by generating model responses
+to a pre-defined set of 80 multi-turn questions. These re-
+sponses are then evaluated by GPT-4, which reviews each
+answer and assigns a numerical score out of 10.
+Table 5 presents the average scores for DVoRA, DoRA,
+VeRA, and LoRA, demonstrating that our proposed method
+exhibits consistent improvements over VeRA and LoRA for
+both LLaMA-7B and LLaMA2-7B. This effectively show-
+cases the compatibility of DoRA with VeRA. In particular,
+DVoRA merges the advantageous qualities of DoRA and
+VeRA, attaining scores that are on par with or even sur-
+pass those of LoRA, yet with significantly fewer parame-
+ters. For example, DVoRA outperforms VeRA by 0.7/0.5
+points and achieves the same level of accuracy as LoRA on
+LLaMA-7B and DoRA on LLaMA2-7B, respectively. Ad-
+ditionally, we present a selection of questions chosen from
+MT-Bench, accompanied by the responses from LLaMA2-
+7B fine-tuned using DVoRA and VeRA in the appendix
+(Table 13 and 14) where we can observe that the answers
+given by DVoRA tend to be more precise and structural.
+Next, to further assess DoRA’s ability to remain competitive
+under varying amounts of training data, considering that in
+practical situations, access to extensive fine-tuning datasets
+is frequently limited. We compare DoRA to LoRA and
+DVoRA to VeRA for fine-tuning LLaMA2-7B/LLaMA-7B
+with a range of instruction-tuning sample sizes, specifically
+1000, 4000, 7000, 10000, with 10000 being the setting of
+(Kopiczko et al., 2024). We visualize the average perfor-
+mance of each method on LLaMA2-7B in Figure 3, and on
+LLaMA-7B in Figure 7 in the appendix. The result shows
+that DoRA and DVoRA consistently outperform LoRA
+and VeRA across all training sample sizes. For instance,
+with 7000 training samples, DoRA and DVoRA surpass
+LoRA and VeRA by margins of 0.3 and 0.33, respectively.
+Even when the sample size is reduced to 1000, DoRA and
+DVoRA maintain their lead with advantages of 0.29 and
+0.22 over LoRA and VeRA, respectively. This demonstrates
+that our methods persistently enhance performance over
+LoRA and VeRA, regardless of the training sample volume.
+5.5. Robustness of DoRA towards different rank settings
+This section explores the impact of various rank configura-
+tions on DoRA and LoRA by adjusting r within the set {4, 8,
+16, 32, 64} and assessing the performance of the fine-tuned
+LLaMA-7B on commonsense reasoning tasks as outlined in
+Sec 5.1. The average accuracies of LoRA and DoRA across
+different ranks are depicted in Figure 4, with detailed num-
+bers presented in Table 15. From Figure 4, we can observe
+that DoRA consistently surpasses LoRA across all rank con-
+figurations. Notably, the performance gap widens for ranks
+below 8, where LoRA’s average accuracies drop to 40.74%
+for r = 8 and 39.49% for r = 4. In contrast, DoRA retains
+a notable accuracy of 77.96% for r = 8 and 61.89% for
+r = 4, demonstrating its resilience and consistently superior
+performance over LoRA regardless of the rank setting.
+5.6. Tuning Granularity Analysis
+The visualization in Figure 2 indicates that significant
+changes in magnitude often result in relatively smaller di-
+rectional changes. Given this observation and the fact that
+directional updates account for most of the trainable param-
+eters, it prompts an investigation into whether it is possible
+to decrease the number of trainable parameters by updating
+only the magnitude components of specific modules while
+continuing to update both the magnitude and directional
+components for the remaining linear modules.
+Our findings indicate that, in contrast to the original con-
+figuration suggested for LoRA in (Hu et al., 2023), which
+requires updates to both the Multi-head Attention and MLP
+layers for optimal performance, DoRA can already achieve
+superior accuracy by updating only the directional and mag-
+nitude components of the multi-head layers and the magni-
+tude of the MLP layers. Specifically, as shown in Table 6,
+by updating the directional and magnitude components of
+the QKV modules and only the magnitude of the rest of the
+layers, DoRA surpasses LoRA by 2.8% on LLaMA-7B and
+0.8% on LLaMA-13B, while utilizing only less than half of
+the trainable parameters compared to LoRA.
+6. Broader Impacts
+6.1. QDoRA: Enhancements to QLoRA
+While finetuning LLMs with PEFT significantly reduces
+training memory overhead, a considerable amount of GPU
+memory is still required to initially load the model weights
+onto the GPUs. To further decrease the memory demands of
+finetuning, QLoRA (Dettmers et al., 2023) suggests quan-
+tizing the pretrained model to 4-bit and finetuning LoRA
+on top of the frozen low-bit backbone. With our porposed
+DoRA, which narrows the gap between LoRA and FT, it
+is natural to also explore whether DoRA can enhance the
+accuracy of LoRA within the QLoRA framework. Recently,
+(Kerem Turgutlu, 2024) launch a project that substitutes
+the LoRA component in QLoRA with DoRA, dubbing it
+QDoRA, and incorporate the training pipeline with Fully
+Sharded Data Parallel (FSDP) (Zhao et al., 2023) to enable
+model splitting and parallel training across multiple GPUs.
+They conducted experiments on fine-tuning LLaMA2-
+7B/LLaMA3-8B using the Orca-Math(Mitra et al., 2024)
+dataset with QDoRA, QLoRA, and FT. The training set
+included 100k samples, with 500 reserved for evaluation
+using the exact match score as the metric. In addition to the
+fine-tuned models, they also reported results from zero-shot,
+few-shot, and FT with post-training quantization (PTQ),
+where the FT model is quantized to the BnB NF4 format
+after training. According to Figure 5, QDoRA not only
+significantly surpasses QLoRA by 0.19/0.23 on LLaMA2-
+7B and LLaMA3-8B, but it also slightly outperforms FT on
+both models, while using considerably less memory. This in-
+dicates that QDoRA can effectively combines the parameter
+efficiency of QLoRA with the more granular optimization of
+full finetuning. These initial findings suggest that QDoRA
+holds considerable promise and could hugely benefit the
+opensoure community by substantially lowering the GPU
+memory requirements for fine-tuning large language mod-
+els.
+6.2. Text-to-Image Generation
+Recently, as diffusion models have expanded in size, LoRA
+has become a popular method for efficiently fine-tuning
+large stable diffusion models. In this section, we aim to
+explore whether DoRA’s advantages over LoRA extend to
+the task of text-to-image generation. We follow the training
+pipeline of DreamBooth (Ruiz et al., 2023) for fine-tuning
+SDXL (Podell et al., 2023), utilizing the advanced training
+scripts developed by HuggingFace. The hyperparameter
+settings for LoRA and DoRA are kept the same, and we
+fine-tune the model using two challenging datasets: 3D
+icons and Lego sets. The sample seeds for generating the
+images are kept the same for LoRA and DoRA for fair com-
+parison. The generated images are shown in Figure 8 and 9
+in the appendix. The results indicate that DoRA achieves
+significantly better personalization than LoRA when using
+the same training settings, and more accurately reflects the
+training targets. For example, in Figure 8, the first sub-figure
+of DoRA’s output features a unique round square around
+the image, which is a feature common to all the training
+targets. In contrast, this feature is absent in all the LoRA
+outputs. A similar observation could be found with the Lego
+training targets, where only the DoRA outputs consistently
+incorporate the Lego logo in the generated images.
+
+---
+
+Table 1. Accuracy comparison of LLaMA 7B/13B, LLaMA2 7B, and LLaMA3 8B with various PEFT methods on eight commonsense
+reasoning datasets. Results of all the baseline methods on LLaMA 7B/13B are taken from (Hu et al., 2023). Results of LoRA on LLaMA2
+7B and LLaMA3 8B are obtained using the hyperparameters described in (Hu et al., 2023). DoRA†
+: the adjusted version of DoRA with
+the rank halved.
+Model PEFT Method # Params (%) BoolQ PIQA SIQA HellaSwag WinoGrande ARC-e ARC-c OBQA Avg.
+ChatGPT - - 73.1 85.4 68.5 78.5 66.1 89.8 79.9 74.8 77.0
+LLaMA-7B
+Prefix 0.11 64.3 76.8 73.9 42.1 72.1 72.9 54.0 60.6 64.6
+Series 0.99 63.0 79.2 76.3 67.9 75.7 74.5 57.1 72.4 70.8
+Parallel 3.54 67.9 76.4 78.8 69.8 78.9 73.7 57.3 75.2 72.2
+LoRA 0.83 68.9 80.7 77.4 78.1 78.8 77.8 61.3 74.8 74.7
+DoRA†
+(Ours) 0.43 70.0 82.6 79.7 83.2 80.6 80.6 65.4 77.6 77.5
+DoRA (Ours) 0.84 69.7 83.4 78.6 87.2 81.0 81.9 66.2 79.2 78.4
+LLaMA-13B
+Prefix 0.03 65.3 75.4 72.1 55.2 68.6 79.5 62.9 68.0 68.4
+Series 0.80 71.8 83 79.2 88.1 82.4 82.5 67.3 81.8 79.5
+Parallel 2.89 72.5 84.9 79.8 92.1 84.7 84.2 71.2 82.4 81.4
+LoRA 0.67 72.1 83.5 80.5 90.5 83.7 82.8 68.3 82.4 80.5
+DoRA†
+(Ours) 0.35 72.5 85.3 79.9 90.1 82.9 82.7 69.7 83.6 80.8
+DoRA (Ours) 0.68 72.4 84.9 81.5 92.4 84.2 84.2 69.6 82.8 81.5
+LLaMA2-7B
+LoRA 0.83 69.8 79.9 79.5 83.6 82.6 79.8 64.7 81.0 77.6
+DoRA†
+(Ours) 0.43 72.0 83.1 79.9 89.1 83.0 84.5 71.0 81.2 80.5
+DoRA (Ours) 0.84 71.8 83.7 76.0 89.1 82.6 83.7 68.2 82.4 79.7
+LLaMA3-8B
+LoRA 0.70 70.8 85.2 79.9 91.7 84.3 84.2 71.2 79.0 80.8
+DoRA†
+(Ours) 0.35 74.5 88.8 80.3 95.5 84.7 90.1 79.1 87.2 85.0
+DoRA (Ours) 0.71 74.6 89.3 79.9 95.5 85.6 90.5 80.4 85.8 85.2
+
+Table 2. The multi-task evaluation results on VQA, GQA, NVLR2
+and COCO Caption with the VL-BART backbone.
+Method # Params (%) VQAv2
+GQA NVLR2
+COCO Cap Avg.
+FT 100 66.9 56.7 73.7 112.0 77.3
+LoRA 5.93 65.2 53.6 71.9 115.3 76.5
+DoRA (Ours) 5.96 65.8 54.7 73.1 115.9 77.4
+Table 3. The multi-task evaluation results on TVQA, How2QA,
+TVC, and YC2C with the VL-BART backbone.
+Method # Params (%) TVQA How2QA TVC YC2C Avg.
+FT 100 76.3 73.9 45.7 154 87.5
+LoRA 5.17 75.5 72.9 44.6 140.9 83.5
+DoRA (Ours) 5.19 76.3 74.1 45.8 145.4 85.4
+
+Table 5. Average scores on MT-Bench assigned by GPT-4 to the
+answers generated by fine-tuned LLaMA-7B/LLaMA2-7B.
+Model PEFT Method # Params (%) Score
+LLaMA-7B
+LoRA 2.31 5.1
+DoRA (Ours) 2.33 5.5
+VeRA 0.02 4.3
+DVoRA (Ours) 0.04 5.0
+LLaMA2-7B
+LoRA 2.31 5.7
+DoRA (Ours) 2.33 6.0
+VeRA 0.02 5.5
+DVoRA (Ours) 0.04 6.0
+
+Figure 3. Performance of fine-tuned LLaMA2-7B on MT-Bench
+using different numbers of Alpaca training samples.
+
+Figure 4. Average accuracy of LoRA and DoRA for varying ranks
+for LLaMA-7B on the commonsense reasoning tasks.
+
+Table 6. Accuracy comparison of LLaMA 7B/13B with two differ-
+ent tuning granularity of DoRA. Columns m and V designate the
+modules with tunable magnitude and directional components, re-
+spectively. Each module is represented by its first letter as follows:
+(Q)uery, (K)ey, (V)alue, (O)utput, (G)ate, (U)p, (D)own.
+Model PEFT Method# Params (%) m V Avg.
+LLaMA-7B
+LoRA 0.83 - - 74.7
+DoRA (Ours) 0.84 QKVUD QKVUD 78.1
+DoRA (Ours) 0.39 QKVOGUD QKV 77.5
+LLaMA-13B
+LoRA 0.67 - - 80.5
+DoRA (Ours) 0.68 QKVUD QKVUD 81.5
+DoRA (Ours) 0.31 QKVOGUD QKV 81.3
+
+Figure 5. Accuracy comparison of LLaMA2-7B/LLaMA3-8B with
+QDoRA, QLoRA and FT on Orca-Math (Mitra et al., 2024).

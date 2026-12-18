@@ -1,0 +1,94 @@
+Source: 2024-fourierft.pdf
+Paper: Parameter-Efficient Fine-Tuning with Discrete Fourier Transform
+Venue: ICML 2024
+Category: introduction
+Sections: 1. Introduction
+================================================================================
+
+1. Introduction
+Large foundation models (LFMs) have demonstrated excep-
+tional performance on tasks of multiple domains, including
+natural language processing (NLP) (Liu et al., 2019; He
+et al., 2020; Radford et al., 2019; Brown et al., 2020; Li
+et al., 2022) and computer vision (CV) (Liu et al., 2023a;b;
+Singh et al., 2022; Rombach et al., 2022). Owing to their
+impressive capabilities, fine-tuning LFMs for a wide range
+of downstream tasks has become prevalent (Wang et al.,
+2022; Taori et al., 2023; Qiu et al., 2020). Under the full
+fine-tuning paradigm, the new model adapted to each cus-
+tomized task typically contains as many parameters as the
+original model (Qiu et al., 2020; Raffel et al., 2020; Chen
+et al., 2024; Gao et al., 2024). As models grow larger and
+customization needs expand, the demand for storing fine-
+tuned checkpoints rises, resulting in both costly storage and
+memory consumption.
+As a popular way to address this issue, LoRA (Hu et al.,
+2021) represents the weight change with two low-rank matri-
+ces A and B, i.e., W0+∆W = W0+BA. Despite LoRA’s su-
+perb performance, its large size of trainable parameters still
+brings high IT infrastructure consumption, which affects
+both ends of public communities and individual users. For
+the former, an intuitive example is that a LoRA adapter (fine-
+tuned weights) for a specific style of the stable diffusion
+model (Rombach et al., 2022) requires about 40MB of mem-
+ory. This necessitates the LFM communities (e.g., Civi-
+tai (Civitai, 2024)) to bear high storage and bandwidth costs
+to cater to a large user base. For the latter, fewer param-
+eters mean direct RAM savings when loading fine-tuned
+weights in mobile APPs, enabling sufficient customization
+for individual users (Zhou et al., 2022). To this end, we nat-
+urally ask the question: How can we aggressively compress
+trainable parameters even further for fine-tuning LFMs?
+Previous works have demonstrated the powerful expressive-
+ness of Fourier basis in data compression, where extremely
+sparse spectral information can be used to recover high-
+fidelity data (e.g., 1D signal vectors (Zwartjes & Gisolf,
+2007; Duarte & Baraniuk, 2013; Rudelson & Vershynin,
+2008) and 2D image matrices (Vlaardingerbroek & Boer,
+2013; Song et al., 2021; Shi et al., 2014)). More importantly,
+when dealing with more general (non-image) matrices that
+lack strong spatial semantics and are not frequency-sparse,
+Fourier transform can still handle recovery effectively (Chen
+& Chi, 2013; Yang & Xie, 2016). Motivated by this, we in-
+vestigate the potential for updating the weight change ∆W
+with its sparse spectral coefficients for fine-tuning LFMs.
+In this paper, we aim to aggressively reduce the number of
+trainable parameters for fine-tuning LFMs. To this end, we
+propose FourierFT (Fourier Transform for Fine-Tuning),
+which treats the weight change ∆W as a matrix in the
+spatial domain, and learns its sparse spectral coefficients.
+Specifically, we first randomly select n spectral entries that
+are shared across all layers. For each layer, FourierFT learns
+n spectral coefficients located at these n selected entries and
+then directly applies inverse discrete Fourier transform to
+compute the updated ∆W. Therefore, fine-tuning a pre-
+trained model with Lt layers only requires storing 2n entry
+parameters and nLt coefficient parameters for FourierFT.
+Empirically, we compare our method with state-of-the-art
+LoRA variants and other parameter-efficient fine-tuning
+methods on various tasks including (1) natural language
+understanding (on the GLUE benchmark), (2) natural lan-
+guage generation (on the E2E benchmark), (3) instruction
+tuning (with LLaMA-family models), and (4) image classi-
+fication (with vision transformers). FourierFT can always
+achieve comparable or even better performance than LoRA,
+with about 6.0%, 9.4%, 0.2% and 9.2% of LoRA’s train-
+able parameters for these 4 tasks, respectively. For example
+in Figure 1, on the instruction tuning task, our FourierFT
+method outperforms LoRA with only 64K trainable param-
+eters. Moreover, it achieves a comparable score to Full
+Fine-tuning with only 128K parameters.
+
+---
+
+Figure 1. Summary of the performance (y-axis) of fine-tuning
+methods with different numbers (x-axis) of trainable parameters
+on NLP (left) and CV (right) tasks. The left side shows the instruc-
+tion tuning task, where the LLaMA2-7B model is fine-tuned with
+Alpaca and evaluated by GPT-4. The right side shows the image
+classification task, where the Vision Transformer (ViT) is fine-
+tuned and tested on the DTD dataset. Black circles (●) represent
+the Full Fine-tuning (FF) method. Orange circles (●) represent
+LoRA method with r = {32, 64, 128} (left) and r = {8, 16, 32}
+(right). Blue circles (●) represent our proposed method with
+n = {1000, 2000} (left) and n = {3000, 10000} (right).

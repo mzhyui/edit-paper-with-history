@@ -1,0 +1,50 @@
+Source: 2025-primacy-magnitude.pdf
+Paper: The Primacy of Magnitude in Low-Rank Adaptation
+Venue: NeurIPS 2025
+Category: related-work
+Sections: Appendix A: Related Work
+================================================================================
+
+A Related Work
+Advances in Low-Rank Adaptation. The growing scale [1, 2, 3, 4, 64, 65] of large pre-trained
+models across various domains urgently demands efficient fine-tuning methods [18, 19, 20, 21, 22,
+66, 67, 68, 69]. LoRA [7] has garnered significant attention in leveraging low-rank structures to
+represent weight updates, with subsequent studies expanding its foundations and applications [70, 48].
+Existing improvements to LoRA primarily focus on three directions:
+• The low-rank constraint creates bottlenecks when learning complex features. Recent approaches
+enhance expressiveness through iterative stacking of LoRA modules [27, 28, 24, 29], high-order
+matrix operations [23, 10], and customized architectural designs [71, 26, 72, 73, 74, 32, 75].
+• The non-convex landscapes pose challenges for numerical optimization and hyperparameter
+tuning [30]. Researchers have explored to improve scaling factor [34, 76, 14], learning rate [35],
+dropout rate [77], optimizers [30, 38, 39, 44], and initialization strategies [40, 41, 42, 37, 39, 43, 44].
+• Recent works reduce computational and memory overhead through freezing parameters [78, 36],
+designing more compact adapters [45, 79, 25] and parameter quantization [40, 46, 80].
+Knowledge-Driven Low-Rank Initialization. Proper initialization critically influences neural net-
+work training outcomes [81, 49]. The standard LoRA [7] initializes its low-rank matrices with random
+noise and zeros, referred to as "Noise & Zero" scheme, demonstrated to hinder convergence. Recent
+advances address this limitation by leveraging knowledge from pre-trained weights [40, 41, 42, 12]
+or task-specific data [39, 43, 44]. Most prominent approaches involve Singular Value Decomposi-
+tion (SVD), which allows flexible control over matrix rank. As a pioneer, PiSSA [40] initializes
+LoRA weights using principal singular components of pre-trained matrices, aligning adaptation
+directions with the most significant parameter variations to accelerate convergence. Subsequent
+works [43, 44, 39, 82] propose data-driven strategies that incorporate domain knowledge into adapter
+construction. For instance, LoRA-GA [44] aligns low-rank gradient directions with full fine-tuning
+counterparts during initialization. While these methods boost performance and retain the core LoRA
+structure, their theoretical effects on optimization dynamics remain unclear. More importantly, they
+are less pluggable than LoRA, requiring extra computational pipelines and storage for SVD buffers.
+Optimization Dynamics of LoRA. LoRA exhibits inherently nonlinear and non-convex optimization
+dynamics that complicate theoretical analysis [30]. Most existing theoretical studies are limited
+to simplified and idealized scenarios, such as the lazy-training regime [83, 84] and infinite-width
+limit[35, 37]. A common goal across existing studies involves ensuring feature learning stability to
+prevent unstable or collapsed training dynamics. For instance, [34] proves that improper scaling
+factors induce gradient collapse in high-rank adapters, proposing modified scaling mechanisms to
+stabilize forward and backward propagation. Recent work [35, 36, 37] reveals critical asymmetries in
+LoRA: The two low-rank matrices exhibit divergent distinct impacts on optimization trajectories. This
+asymmetry motivates [35] to employ distinct learning rates for each matrix. For SVD-based initializa-
+tion, [39] investigates principal components derived from single-step full fine-tuning gradients [44],
+providing convergence guarantees yet under restrictive assumptions. Moreover, such analyses still
+fail to explain the efficacy of alternative approaches like weight-driven initialization [40].
+The intricate nature of LoRA and its numerous advancements motivates us to seek a streamlined
+principle explaining its empirical success and guiding practical applications. We identify update
+magnitude amplification as a key mechanism, unifying seemingly disparate elements, such as scaling
+factors [34, 14], initialization strategies [40, 44], and learning rates [35], into a cohesive perspective.

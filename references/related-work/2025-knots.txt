@@ -1,0 +1,50 @@
+Source: 2025-knots.pdf
+Paper: Model Merging with SVD to Tie the Knots
+Venue: ICLR 2025
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 RELATED WORK
+Landscapes between models. The geometric landscape of non-convex loss functions used to train
+neural networks remains largely uncharted. However, Draxler et al. (2018); Garipov et al. (2018);
+Simsek et al. (2021); Frankle & Carbin (2019) reveal that the parameter values of independently
+trained neural networks can be interpolated without increasing the test loss, a phenomenon known
+as mode-connectivity. Neyshabur et al. (2020), shows that models are often mode-connected when
+they are finetuned on the same task from the same pretrained initialization. In parallel, it has become
+common practice to finetune models using pretrained weights (Dosovitskiy et al., 2021; Huang et al.,
+2023; Oquab et al., 2024; Hsu et al., 2021; Touvron et al., 2023; Radford et al., 2021). Together
+with recent discoveries Wortsman et al. (2022b); Matena & Raffel (2022) that even the parameters
+of models finetuned on different tasks from the same initialization may be merged to create strong
+multitask models, there has been a surge of model merging approaches for finetuned models.
+Model merging methods. Several approaches improve robustness or scores by averaging finetuned
+weights (Choshen et al., 2022; Wortsman et al., 2022b; Rame et al., 2022; 2024). Task arithmetic (TA)
+(Ilharco et al., 2023) first subtracts the parameter values of the pretrained model from those of the
+finetuned models, creating a set of “task-vectors.” These are then linearly summed to create a merged
+model, without any gradient calculations or retraining. Ortiz-Jimenez et al. (2024) theoretically
+grounds TA, by showing that its success is dependent on the task-vectors governing disjoint regions
+in the pretrained model’s function space—a concept known as “weight disentanglement.” In practice,
+they find that the weights of different finetuned models heavily conflict, and propose a finetuning
+strategy that disentangles finetuned models to merge better with TA. Daheim et al. (2024); Shah et al.
+(2024) also find that TA-style merging can improve with finetuning and access to large amounts of
+training data. TIES (Yadav et al., 2023) improves TA by resolving the parameter interference between
+models when merging. Specifically, it prunes low-magnitude weights and then only averages weights
+which share the dominant sign. DARE (Yu et al., 2024) further explores this issue by randomly
+dropping fine-tuned weights and rescaling the remaining ones to create sparse task-vectors.
+Merging LoRA models. LoRA (Hu et al., 2022) has quickly become a very popular finetuning
+technique. However, existing merging methods (Ilharco et al., 2023; Yadav et al., 2023; Yu et al.,
+2024) do not transfer well to merging LoRA models (Tang et al., 2024). Tang et al. (2024) suggest
+this is due to increased weight-entanglement between the models, and propose to a finetuning method
+similar to Ortiz-Jimenez et al. (2024) which improve the performance of each merging method. To
+the best of our knowledge, we present the first framework capable of achieving strong merged LoRA
+models without finetuning.
+SVD-based LoRA Approaches. Employing the SVD on LoRA models is not a new idea for purposes
+other than merging and aligning weights. Meng et al. (2024) initialize the parameters of LoRA models
+using the SVD of the weights of the corresponding pretrained model, yielding improved finetuning
+performance. Zhang et al. (2023) use the SVD to improve the gradient updates in parameter efficient
+finetuning. The popular Hugging Face library (Mangrulkar et al., 2022) includes several merging
+methods for LoRA models that are suffixed by “-svd” (e.g., “TIES-svd”). These first merge the
+LoRA parameters of different models according solely to the prefix merging-method (e.g., “TIES”).
+Afterwards, they use the SVD to decompose the merged parameters back into LoRA weights. KnOTS
+is unrelated to these approaches. Instead, it significantly improves merging performance by aligning
+LoRA models with the SVD.

@@ -1,0 +1,160 @@
+Source: 2025-moore.pdf
+Paper: MoORE: SVD-based Model MoE-ization for Conflict- and Oblivion-Resistant Multi-Task Adaptation
+Venue: NeurIPS 2025
+Category: experiments
+Sections: 4 Experiments
+================================================================================
+
+4 Experiments
+To demonstrate the effectiveness of MoORE in multi-task adaptation, we apply three MTL datasets
+and conduct comprehensive experiments on them. Representative results are shown in Figure 1 and the
+following content. More experimental details, e.g., the basic information of datasets, hyperparameter
+settings, ablation studies, routing weight analysis, and numerical results associated with figures, are
+shown in the Appendix.
+4.1 Implementation Details
+Base model and baselines. In the following experiments, we utilize LLaMA-3.1 8B3
+[20] as the base
+model and adapt it by various multi-task adaptation methods. In particular, we compare MoORE with
+LoRA [25] and the methods incorporating low-rank adapters as MoEs, including LoRAMoE [14],
+MoSLD [81], MTL-LoRA [73], HydraLoRA [60], and MixLoRA [30]. We implement the MoE
+architectures of the baselines mainly based on their default settings. For a fair comparison, we modify
+some baselines’ hyperparameters to make the number of learnable parameters comparable for each
+method. For MoORE, we MoE-ize all linear layers of LLaMA-3.1 8B, including the “QKV O”
+modules of attention layers and the weight matrices of FFNs.
+Two datasets for evaluating conflict-resistance. We consider two MTL datasets for commonsense
+reasoning (CSR) and natural language understanding (NLU), respectively. The CSR-MTL dataset
+is constructed by nine tasks, including ARC-Challenge (ARC-C), ARC-Easy (ARC-E) [9], Open-
+BookQA (OBQA) [45], PIQA [5], SocialIQA (SIQA) [54], BoolQ [8], Hellaswag (HellaS) [77],
+Winogrande (WinoG) [53], and CommonsenseQA (CSQA) [59]. These tasks are widely used to
+evaluate LLMs on various commonsense reasoning challenges, ranging from genuine grade-school
+level science questions to physical commonsense reasoning. The NLU-MTL dataset consists of
+seven tasks from GLUE [63], including CoLA, SST-2, MRPC, QQP, MNLI, QNLI, and RTE. These
+tasks are applied to evaluate the natural language understanding capabilities of LLMs, including
+natural language inference, textual entailment, sentiment analysis, semantic similarity, and so on.
+One dataset for evaluating oblivion-resistance. In addition, we construct one more dataset, called
+OR-MTL, for evaluating the oblivion-resistance of different methods. The dataset includes seven
+tasks, including MMLU [24, 23], IFEval [83], BIG-Bench Hard (BBH) [58], GPQA [51], Hu-
+manEval [7], MBPP [4], and GSM-8K [10]. The base model, LLaMA-3.1 8B, achieves encouraging
+performance in these tasks. After adapting it on CSR-MTL, we record the performance of the adapted
+models in OR-MTL and assess the ability of different methods to mitigate task oblivion.
+Experimental settings. When adapting the pre-trained model on CSR-MTL and NLU-MTL, we set
+the training epoch to 2 and 5, respectively. The learning rate is set to 3 × 10−4
+, with AdamW [39] as
+the optimizer. For CSR-MTL, we set the batch size to 8, whereas for NLU-MTL, we set the batch
+size to 64. Both training and testing are conducted on one NVIDIA A100 GPU.
+4.2 Performance in Conflict-Resistance
+Tables 5 and 6 compare MoORE with its competitors on CSR-MTL and NLU-MTL, respectively.
+Using a comparable number of learnable parameters for each dataset, MoORE achieves the best or
+comparable performance across all tasks and thus obtains the best average performance. These results
+demonstrate the superiority of MoORE in mitigating task conflict.
+The impact of orthogonal adapter. In the experiment on CSR-MTL, we increase the number of
+Householder reflections in H (i.e., L) from 0 to 8 and find that MoORE exhibits consistent improve-
+ments in performance. In the experiment on NLU-MTL, however, applying the orthogonal adapter
+may not improve performance. In our opinion, this phenomenon indicates that the commonsense
+reasoning tasks in CSR-MTL require more domain knowledge not covered by the pre-trained model.
+As a result, introducing the orthogonal adapter increases the number of learnable parameters and
+enhances the model capacity accordingly. In contrast, the text classification tasks in NLU-MTL rely
+more on the non-specific natural language knowledge captured by the pre-trained model. Therefore,
+without introducing more learnable parameters, adjusting the singular values of the pre-trained weight
+matrix is sufficient to achieve encouraging performance.
+Conflict-resistance regarding task number and difficulty. To further compare and analyze the
+conflict-resistance capabilities of different methods, we conduct comparative experiments on CSR-
+MTL by varying the number and difficulty of the tasks. In particular, for each task in CSR-MTL, we
+first calculate the average of all the methods’ performance based on the results in Table 5. The average
+performance of the methods in a task measures the difficulty of the task for the base model — the
+lower the average performance is, the more difficult the task is. Then, we sort the tasks in ascending
+order based on their difficulty. Finally, we adapt the base model for the top-K tasks, K = 2, ..., 9,
+and show the performance of different methods in Figure 1(b). With the increase of task number and
+difficulty, all the methods suffer performance degradation because i) task conflict becomes severe as
+the number of tasks increases, and ii) difficult tasks are more likely to have conflicts with other tasks.
+Notably, MoORE outperforms all other baselines across all settings.
+4.3 Performance in Oblivion-Resistance
+To demonstrate the superiority of MoORE in mitigating task oblivion, we compare various methods
+in the Language Model Evaluation Harness framework [19]. In particular, we first adapt the base
+model on CSR-MTL using different methods. Then, we evaluate the adapted models on OR-MTL,
+comparing them with the base model. Figure 2 shows that MoORE consistently mitigates task oblivion
+across all seven tasks of OR-MTL, with an average performance drop of only 1.31% compared to
+the base model. It significantly outperforms the other adaptation methods. On HumanEval, MoORE
+achieves performance exceeding the original model, with an improvement of 9.75%. Similarly,
+LoRAMoE and MTL-LoRA also obtain slight improvements of 4.27% and 0.16%, respectively. This
+intriguing phenomenon may imply that the datasets in CSR-MTL have some relevance to HumanEval,
+providing information and capabilities beneficial for solving this task.
+Oblivion-resistance regarding task number and difficulty. Furthermore, we conduct experiments
+to investigate how the ability of oblivion-resistance changes with increased task number and difficulty.
+The results in Figure 1(c) show that after adapting to the top-3 tasks of CSR-MTL, MoORE and
+its strongest competitor, LoRAMoE [14], achieve comparable performance on OR-MTL. However,
+with the increase of task number and difficulty, the performance of LoRAMoE changes slightly
+while the performance of MoORE increases and becomes superior to that of LoRAMoE. This result
+demonstrates that MoORE has stronger oblivion-resistance than its competitors.
+The impact of task correlation. We investigate the reason for MoORE’s oblivion-resistance
+empirically. In particular, we consider the samples of several sub-tasks in MMLU and those of six
+tasks in CSR-MTL. For each task/sub-task, we compute the average weights of MoORE’s experts over
+its samples, i.e., gk = 1
+|Dk|
+P
+x(k)∈Dk
+g(x(k)
+). Given a sub-task of MMLU and a task of CSR-MTL,
+denoted as Dk and Dk′ , respectively, we measure their correlation by ∥gk − gk′ ∥2. For each sub-task
+of MMLU, we record the performance degradation of MoORE compared to the base model. Figure 3
+shows normalized performance degradation and task correlation. This visualization result indicates
+that the oblivion-resistance arises from the correlation of tasks — for correlated tasks, the model can
+learn some common domain knowledge during adaptation and thus avoid catastrophic forgetting.
+The generalization to unseen task IDs. The computation of task-level weights requires task IDs
+as input, but the ID of a new task is unavailable during inference. Therefore, we use the average of
+the existing task ID embeddings as the embedding of the new task. Specifically, after adapting the
+base model on CSR-MTL, MoORE only learns the task IDs of the nine tasks in CSR-MTL. During
+evaluation on OR-MTL, we use the average of the nine task ID embeddings as the task ID embedding
+of each new task. The results in Figure 1(c) and 2 validate the effectiveness of this approach.
+In addition, this experiment also explains the result in Figure 1(c). In particular, the more tasks
+considered in the adaptation phase, the more likely some tasks correlate with those covered in the
+pre-training phase. As a result, increasing the number of tasks in the adaptation phase helps enhance
+the oblivion-resistance of MoORE.
+4.4 Inference Efficiency
+To compare inference efficiency, we adapt the base model using MoORE and other baselines, and
+evaluate their inference time on GPQA. For a fair comparison, all experiments are conducted on a
+single NVIDIA A100 GPU with the same batch size. The results in Figure 1(d) show the average
+inference time per batch for each method, which indicates that MoORE achieves superior inference
+efficiency compared to most baselines and is comparable to MixLoRA. Compared to the base model
+(i.e., the gray dashed line), MoORE moderately increases inference time.
+
+---
+
+3
+https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct
+
+Table 5: Results (%) of various methods on CSR-MTL. The best results on each dataset are shown in bold, and
+the second best results are shown in underline.
+Method #Params ARC-C ARC-E BoolQ OBQA PIQA SIQA HellaS WinoG CSQA Overall
+Full Fine-tuning 100.00% 80.12 87.92 74.56 87.60 88.96 80.55 95.91 81.69 81.16 84.27
+LoRA [25] 2.09% 77.56 85.77 70.43 81.60 82.97 76.00 93.00 71.11 77.40 79.54
+MixLoRA [30] 3.00% 79.18 87.50 72.02 86.60 87.38 78.86 93.65 77.35 80.43 82.55
+MoSLD [81] 1.49% 80.29 86.87 74.16 86.40 88.58 79.73 95.03 80.58 80.34 83.55
+HydraLoRA [60] 2.72% 79.27 88.09 74.34 85.60 88.96 79.84 95.36 83.03 80.10 83.84
+MTL-LoRA [73] 2.69% 80.55 88.38 75.26 85.80 88.41 80.45 95.57 81.61 80.75 84.09
+LoRAMoE [14] 2.19% 80.97 88.51 74.37 86.20 89.45 80.91 95.26 81.29 82.06 84.34
+MoORE L=0 2.72% 82.51 89.35 74.59 87.80 89.39 79.89 95.52 81.53 84.22 84.98
+MoORE L=2 2.75% 81.91 89.35 74.56 87.60 89.83 80.45 95.46 81.53 84.52 85.02
+MoORE L=4 2.78% 82.25 89.23 74.74 88.60 89.83 80.04 95.41 80.98 84.11 85.02
+MoORE L=8 2.84% 82.25 89.31 74.74 87.80 89.55 79.89 95.48 82.40 84.60 85.11
+Table 6: Results (%) of various methods on NLU-MTL. The best results on each dataset are shown in bold, and
+the second best results are shown in underline. We report the matched accuracy for MNLI, Matthew’s correlation
+for CoLA, and average correlation for STS-B.
+Method #Params CoLA MNLI MRPC QNLI QQP RTE SST-2 Overall
+LoRA [25] 2.09% 39.69 86.20 80.88 88.16 87.80 80.14 90.60 79.07
+MixLoRA [30] 3.00% 61.71 89.98 82.84 94.47 90.11 85.56 95.53 85.74
+MoSLD [81] 1.49% 58.55 90.34 85.29 94.95 90.08 89.53 96.33 86.44
+MTL-LoRA [73] 2.69% 60.65 90.26 87.01 95.26 91.95 90.98 96.10 87.46
+HydraLoRA [60] 2.72% 64.92 89.97 86.76 95.31 91.62 87.73 96.44 87.54
+LoRAMoE [14] 2.19% 62.84 91.01 88.97 95.55 91.01 90.61 96.56 88.08
+MoORE L=0 2.72% 69.09 89.86 91.91 94.44 90.73 91.34 96.22 89.08
+MoORE L=2 2.75% 69.23 90.35 89.70 95.37 90.75 91.34 96.56 89.04
+
+Figure 2: The loss of performance in OR-MTL. (a-g) The gray dashed line represents the performance of
+LLaMA-3.1 8B before adaptation. (h) The overall performance degradation across all tasks.
+
+Figure 3: The visualization of normalized performance degradation and task correlation. The “difference”
+shown in the first row is the normalized performance degradation, i.e., (AccBase − AccMoORE)/100%. The
+following matrix records the normalized task correlation. The element in the j-th row and the i-th column is
+∥gi − gj∥2/maxk,k′ ∥gk − g′
+k∥2.

@@ -1,0 +1,44 @@
+Source: 2024-parametric-knowledge-attribution.pdf
+Paper: Revealing the Parametric Knowledge of Language Models: A Unified Framework for Attribution Methods
+Venue: ACL 2024
+Category: abstract
+Sections: Abstract
+================================================================================
+
+Abstract
+Language Models (LMs) acquire parametric
+knowledge from their training process, embed-
+ding it within their weights. The increasing
+scalability of LMs, however, poses significant
+challenges for understanding a model’s inner
+workings and further for updating or correcting
+this embedded knowledge without the signif-
+icant cost of retraining. This underscores the
+importance of unveiling exactly what knowl-
+edge is stored and its association with specific
+model components. Instance Attribution (IA)
+and Neuron Attribution (NA) offer insights into
+this training-acquired knowledge, though they
+have not been compared systematically. Our
+study introduces a novel evaluation framework
+to quantify and compare the knowledge re-
+vealed by IA and NA. To align the results of the
+methods we introduce the attribution method
+NA-Instances to apply NA for retrieving influ-
+ential training instances, and IA-Neurons to dis-
+cover important neurons of influential instances
+discovered by IA. We further propose a compre-
+hensive list of faithfulness tests to evaluate the
+comprehensiveness and sufficiency of the ex-
+planations provided by both methods. Through
+extensive experiments and analysis, we demon-
+strate that NA generally reveals more diverse
+and comprehensive information regarding the
+LM’s parametric knowledge compared to IA.
+Nevertheless, IA provides unique and valuable
+insights into the LM’s parametric knowledge,
+which are not revealed by NA. Our findings
+further suggest the potential of a synergistic
+approach of combining the diverse findings of
+IA and NA for a more holistic understanding
+of an LM’s parametric knowledge.

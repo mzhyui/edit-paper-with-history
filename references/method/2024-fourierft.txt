@@ -1,0 +1,224 @@
+Source: 2024-fourierft.pdf
+Paper: Parameter-Efficient Fine-Tuning with Discrete Fourier Transform
+Venue: ICML 2024
+Category: method
+Sections: 3. Method
+================================================================================
+
+3. Method
+We present FourierFT (depicted in Figure 2), a parameter-
+efficient fine-tuning method based on discrete Fourier trans-
+form. FourierFT follows the principle of only learning the
+change in the pre-trained weight, as proposed by LoRA (Hu
+et al., 2021). However, unlike LoRA, FourierFT does not
+adopt the low-rank structure but learns a set of spectral
+coefficients of Fourier basis. Specifically, we randomly ini-
+tialize the spectral entry matrix, which is frozen and shared
+across all layers. We make the spectral coefficients located
+at selected entries trainable, which jointly form the spec-
+tral matrix. Lastly, we apply the inverse discrete Fourier
+transform to the spectral matrix, yielding its spatial-domain
+counterpart as the updated weight change.
+3.1. Forward Pass
+We follow the paradigm of only learning weight changes, as
+adopted by LoRA-based methods (Hu et al., 2021; Dettmers
+et al., 2023; Zhang et al., 2023). This can avoid inference
+latency by merging the pre-trained weight and its change.
+Formally, we define each pre-trained weight matrix as W0 ∈
+Rd1×d2
+, and the weight change for fine-tuning as ∆W ∈
+Rd1×d2
+. LoRA aims to parameterize ∆W in the form of
+low-rank decomposition in the forward pass:
+h = W0x + ∆Wx = W0x + BAx, (1)
+where B ∈ Rd1×r
+and A ∈ Rr×d2
+with the rank r ≪
+min(d1,d2) are trainable matrices.
+The advantage of FourierFT is that the orthogonal and
+expressive Fourier basis enables recovery of informative
+weight changes. This promisingly suggests achieving com-
+parable performance to LoRA with significantly fewer pa-
+rameters. We first randomly initialize the entry matrix
+E ∈ R2×n
+containing discrete 2D spectral entries. Then
+we randomly initialize the coefficients c ∈ Rn
+with a normal
+Gaussian distribution. The proposed forward pass is:
+F = TODENSE(E,c) (2)
+Sp,q =
+d1−1
+∑
+j=0
+d2−1
+∑
+k=0
+Fj,ke
+i2π( p
+d1
+j+ q
+d2
+k)
+(3)
+h = W0x + ∆Wx
+= W0x + αR(S)x.
+(4)
+Specifically, TODENSE in Eq. 2 represents to construct the
+spectral matrix F ∈ Rd1×d2
+, i.e., Fj,k = cl (resp. 0), if
+j = E0,l & k = E1,l (resp. else). Eq. 3 computes the spatio
+matrix S via the inverse discrete Fourier transform, where i
+represents the imaginary unit. Finally, in Eq. 4, we take the
+real part of the complex matrix S (denoted as R(S)) and
+scale it by α. Kindly note that all layers involve training
+various c vectors, while sharing the matrix E and value α.
+The pseudocode for FourierFT is shown as Algorithm 1,
+adhering to the PyTorch style.
+Initialization for the Entry Matrix E. Previous works
+lack studies on the importance of the spectral entries in
+the weight change. Thus, we fill this gap by introducing
+adjustable frequency bias, causing the entries to be more
+likely sampled in this area. In addition to randomly sam-
+pling entries in the full d1 × d2-sized spectral matrix (i.e.,
+no bias), we also implement entry sampling with a bias
+towards a favored central frequency, e.g., low, middle, or
+Algorithm 1 PyTorch-style pseudocode for FourierFT.
+class FourierFT(nn.Module):
+def __init__(
+self,
+n: int = 100, # number of trainable parameters
+alpha: float = 300.0, # scaling
+d1: int = 4096, # input dimension
+d2: int = 4096, # output dimension
+base_layer: nn.Module # pre-trained layer
+)
+# definitions
+self.d1 = d1
+self.d2 = d2
+self.n = n
+self.alpha = alpha
+self.base_layer = base_layer
+# entry initialization (no frequency bias)
+self.E = torch.randperm(d1 * d2)[:n]
+self.E = torch.stack([self.E // self.d2,
+self.E % self.d2], dim=0)
+# spectral coefficient initialization
+self.c = nn.Parameter(torch.randn(n), \\
+requires_grad=True)
+def forward(self, x: torch.Tensor):
+# get dense spectral matrix (Eq.2)
+F = torch.zeros(self.d1, self.d2)
+F[self.E[0, :], self.E[1, :]] = self.c
+# compute Delta_W (Eq.3)
+Delta_W = torch.fft.ifft2(F).real * self.alpha
+# merge (Eq.4)
+h = self.base_layer(x)
+h += torch.einsum(’ijk,kl->ijl’, x, Delta_W)
+return h
+high frequencies. Formally, we apply the Gaussian band-
+pass filter (Gonzales & Wintz, 1987) to model the sampling
+probability for the entry (u,v),0 ≤ u ≤ d1 −1,0 ≤ v ≤ d2 −1:
+p(u,v) = exp
+⎛
+⎝
+−(
+D2
+− f2
+c
+DW
+)
+2
+⎞
+⎠
+, (5)
+where D represents the distance from the point (u,v) to
+the origin (center of the matrix), fc is the favored central
+frequency, and W represents the bandwidth. In Figure 3, we
+visualize the sampling probability map of a 768 × 768-sized
+spectral matrix with different fc and W = 200.
+Kindly note that unless specially stated, FourierFT is set by
+default to the entry initialization with no frequency bias.
+3.2. Parameter Summary
+We summarize the number of trainable parameters for LoRA
+and FourierFT in Table 1. LoRA relies on a pair of trainable
+matrices A and B for each layer. Let the number of layers
+for fine-tuning be Lt. The total number of parameters in
+LoRA is determined by the rank r and the dimension of
+weights d = d1 = d2: ∣Θ∣LoRA = 2 × d × Lt × r. For Fourier,
+the total number takes the form: ∣Θ∣F ourierF T = n × Lt. As
+an intuitive example, the RoBERTa Base model contains
+12 transformer blocks with d = 768, resulting in Lt = 24
+layers when we only fine-tune the query and value ones.
+Therefore, we have ∣Θ∣LoRA = 294,912 for r = 8, and
+∣Θ∣F ourierF T = 24,000 for n = 1000. In Table 1, we
+highlight the configurations where LoRA and our method
+achieve matched performance in subsequent experiments.
+We note that the advantage of parameter efficiency in Fouri-
+erFT becomes more pronounced as the model’s scale (depth
+and width) increases (e.g., RoBERTa Base → RoBERTa
+Large). This could be because ∣Θ∣LoRA has an explicit lin-
+ear relationship with width d, unlike ∣Θ∣F ourierF T .
+
+---
+
+Figure 2. Overview of LoRA (left) and our FourierFT (right) method. In LoRA, only low-rank (r) matrices A and B are trained. The
+weight change is represented by their multiplication, i.e., ∆W = BA. For each pre-trained weight W, the theoretical number of trainable
+parameters in LoRA is r × (d1 + d2). In FourierFT, we first randomly generate the spectral entry matrix R2×n
+, which is shared across all
+layers to reduce parameter storage requirements. The complete spectral matrix is formed by a trainable coefficient vector Rn
+located
+at selected entries and 0s at the remaining entries. We obtain the weight change ∆W by directly performing inverse discrete Fourier
+transform (IDFT) on the updated spectral matrix. For all L adapted layers, FourierFT needs to store n × (2 + L) parameters.
+
+Figure 3. Visualization of entry sampling probability at different
+favored central frequencies fc.
+
+Table 1. Theoretical number of trainable parameters and storage re-
+quirements for fine-tuning. For both LoRA and FourierFT methods,
+only the query and value layers are tuned within the transformer
+architectures. The configurations that are exactly chosen in the
+‘Experiments’ Section are highlighted .
+Base Models
+LoRA FourierFT
+r
+# Trainable
+Parameters
+Required
+Bytes
+n
+# Trainable
+Parameters
+Required
+Bytes
+RoBERTa
+Base
+4 147K 574KB 200 4.8K 18.8KB
+8 295K 1.13MB 1000 24K 94KB
+RoBERTa
+Large
+4 393K 1.5MB 200 9.6K 36.5KB
+8 786K 3MB 1000 48K 183KB
+GPT-2
+Medium
+4 350K 1.34MB 500 24K 94KB
+8 786K 3MB 1000 48K 188KB
+GPT-2
+Large
+4 737K 2.81MB 500 36K 141KB
+8 1.47M 5.74MB 1000 72K 282KB
+LLaMA-2
+7B
+16 8.39M 32.8MB 1000 64K 250KB
+64 33.5M 131.1MB 2000 128K 500KB
+LLaMA-2
+13B
+16 13.1M 51.2MB 1000 80K 312KB
+64 52.4M 204.8MB 2000 160K 625KB
+ViT
+Base
+8 295K 1.13MB 3000 72K 281KB
+16 590K 2.25MB 10000 239K 934KB
+ViT
+Large
+8 786K 2.93MB 3000 144K 563KB
+16 1.57M 6MB 10000 480K 1.83MB

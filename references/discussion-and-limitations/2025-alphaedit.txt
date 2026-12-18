@@ -1,0 +1,16 @@
+Source: 2025-alphaedit.pdf
+Paper: AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models
+Venue: ICLR 2025
+Category: discussion-and-limitations
+Sections: 6 Limitations & Future Discussion
+================================================================================
+
+6 LIMITATIONS & FUTURE DISCUSSION
+While AlphaEdit demonstrates the capability to edit knowledge with minimal performance degrada-
+tion, we also recognize its limitations. Concretely, its applicability to multi-modal LLMs (OpenAI
+et al., 2024) and large reasoning models (Liu et al., 2024) remains unexplored. Hence, future research
+could focus on extending AlphaEdit to a broader range of base LLMs. Furthermore, the superior
+performance of null-space projection in balancing knowledge updates and preservation suggests its
+potential for broader applications. Especially, it could enhance specific LLM capabilities — such
+as safety, mathematics, or biochemistry — without degrading other abilities. These avenues
+present exciting opportunities to improve both the applicability and scalability of our method.

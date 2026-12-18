@@ -1,0 +1,186 @@
+Source: 2024-transformer-permutation-merging-tmlr.pdf
+Paper: Merging Text Transformer Models from Different Initializations
+Venue: TMLR 2024
+Category: experiments
+Sections: 4 Experimental Settings; 5 Results and Analysis
+================================================================================
+
+4 Experimental Settings
+4.1 Models
+We investigate Transformer encoder-based masked language models in this work. Specifically, we consider 5 different
+BERT models, seeds 1 through 5, from the MultiBERTs reproductions (Devlin et al., 2019; Sellam et al., 2021). Each
+of these models is a bert-base-uncased checkpoint, but trained with a different random initialization and random
+batch ordering. These properties are the type of SGD-related variation we seek to study between different minima. All
+models use the same original BERT vocabulary and tokenizer. All of our reported experiments include a mean and
+standard error across the 10 unique pairings resulting from our 5 different models.
+For classification tasks, we fine-tune each of the MultiBERTs models with a randomly initialized classification head,
+including pooling layer and classification layer weights. We keep the head initializations the same across models.
+We report vanilla averaging as our main baseline for comparison, computed as θavg = 1
+2 (θA + θB).
+4.2 Tasks and Datasets
+We focus on two different tasks to test our method. We use the masked language modeling task to test our base method,
+as this is the main task that BERT and many other pretrained Transformer encoded models are trained with. We also
+consider fine-tuning these models for classification tasks, and then comparing them in their fine-tuned state. We use the
+General Language Understaning Evaluation (GLUE) benchmark (Wang et al., 2018) for our classification tasks, and
+exclude WNLI as in Devlin et al. (2019). GLUE is a set of 8 diverse natural language understanding classification tasks.
+We report scores on GLUE test sets from our reproductions in Table 4 in Appendix A.
+For our experiments on masked language modeling, we use the validation set of the Wikitext-103 benchmark as our
+evaluation data Merity et al. (2016)3
+. For computing model activations, we extract a random sample of just over 1
+million sentences of the Books corpus Zhu et al. (2015). For a majority of our experiments, we sample 100k sentences
+and use this subset to compute features, unless stated otherwise. We take a diverse sample across different genres among
+the books available. We choose the Books corpus as it is part of the original pre-training data from BERT (Devlin et al.,
+2019).
+For GLUE experiments, we use the full training data for each of the tasks to compute features, and the full validation
+sets to compute losses. The amount of data available for each task varies, and statistics are also reported in Table 4 in
+Appendix A.
+4.3 Evaluation
+To compute loss barriers, we compute several interpolations of θA and θB, as λθA + (1 − λ)θB. Specifically, we use
+21 samples evenly spaced between λ = 0 and λ = 1, inclusive. We use the definition of loss-barrier as Frankle &
+Carbin (2018)4
+, defined as the maximum difference between the loss of an interpolation and the average loss of the base
+models:
+max
+λ
+L(λθA + (1 − λ)θB) −
+1
+2
+(L(θA) + L(θB)). (10)
+To compute MLM loss/pseudo-perplexity, we use a masking probability of p = 0.15 across block sizes of 128 tokens.
+For N masked samples in text W, we compute pseudo-perplexity as:
+Pseudo-PPL(W; θ) = 2
+− 1
+N
+N
+P
+i=1
+log2 pθ(wi|W−i)
+. (11)
+We report loss on GLUE tasks as normal, defined by each task, across the entire validation set.
+5 Results and Analysis
+5.1 By component
+We report results on the 10 MultiBERTs merges after merging different sets of Transformer components described in
+Section 3. We show pseudo-perplexity results across the range of interpolations, displayed Figure 3. We report vanilla
+averaging with no permutations, merging all feed-forward sublayers, merging all multi-headed attention sublayers,
+and merging all feed-forward sublayers and all multi-headed attention sublayers. Aligning and merging either the
+feed-forward sublayers or the attention sublayers clearly leads to a perplexity reduction over the baseline, and their
+combination leads to a stark reduction, of almost 7× the original perplexity at λ = 0.5. We do not include permuting
+parameters involved in residual connections (Section 3.3) and the output projection (Section 3.4) here as they do not
+outperform merging only feed-forward and attention sublayers. We discuss the residual connections further in Section
+5.3.
+The consistently reduced barrier between minima indicates that these different models are connected with a lower loss
+path than seen without considering these models within a more similar loss space. We note that we do not observe
+a linear or convex loss path between these models, as sometimes observed in previous work on MLPs, ResNets, and
+VGGs (Tatro et al., 2020; Entezari et al., 2022; Ainsworth et al., 2023). In this line of prior work, the same data is
+generally used to train models, compute activations for alignment and merging, and compute loss barriers. Due to the
+extensive pretraining data of these masked language models, and the limited alignment and evaluation data we use, we
+do not test for linear mode connectivity in the same manner. Instead, the stark loss reduction seems to indicate that
+minima are connected with a barrier at least as high as what we report.
+In understanding the extent to which these different Transformers learn similar representations throughout the model,
+we compute the average feature correlations between all 10 masked language model pairs. We report correlations for
+attention and feed-forward layer features before and after applying our method. Individual correlations are computed
+between features of the same index. We show these values in Figure 4. We find that the average feature correlations
+of aligned models are significantly higher than those of the original models, which demonstrates some success of our
+alignment procedure, but still no higher than 0.3. Previous work has reported higher average correlations on different
+architectures like ResNets (Tatro et al., 2020), but in the image domain. Some pre-trained transformers are also known
+to be sparsely activated and able to be pruned heavily (Li et al., 2023; Dalvi et al., 2020), which may also lead to lower
+average feature correlations.
+5.2 Multi-headed attention
+Table 1: Loss Barriers of merged MultiBERTs with feed-forward and attention components merged. Methods
+describe which MHA algorithm was applied. Loss barriers are the largest difference between an interpolation and the
+average of the individual model losses. Maintaining head structure in the permutation while allowing different head
+correspondences between models is the most optimal permutation.
+Method Loss Barrier ↓ Std. Err.
+Vanilla Attention Avg. 4.31 0.21
+Monotonic Head Alignment 4.13 0.20
+Ignore-Heads 3.97 0.25
+Head-Perm 3.71 0.23
+We report loss barriers for our Head-Permutation multi-headed attention approach as compared to some alternatives also
+described in Section 3.2 in Table 1. These results reflect permuting both attention parameters as well as feed-forward
+parameters. We see that our proposed Head-Permutation approach for the attention sub-layer outperforms simple
+attention averaging, as well as approaches ignoring the multi-headed structure of the weight parameters (Ignore-Heads),
+and not allowing for different head correspondences across different models (Monotonic). We also show an example
+correlation matrix between the first multi-headed attention layer from 2 different MultiBERTs models in Figure 5. The
+correlation matrix shows clear attention head boundaries, as well as a scattered pattern that supports our proposed
+technique that does not assume any monotonically ordered head correspondence.
+5.3 Residual Stream
+As described in Section 3.3, many of the permutation operations in the Transformer architecture are shared due to its
+repeated Add&Norm components. This linkage results in a huge reduction in the number of permutation symmetries of
+the Transformer architecture, and therefore the number of valid permutations of parameters involved in the residual
+stream. We report the loss barriers after applying our permutation alignment to only the parameters involved in the
+residual connections in Table 2. We find that an identity permutation performs significantly better than all other proposed
+approaches. Even the separate permutation approach does not outperform using the identity matrix Id as the residual
+merge. This approach does not even create a valid Transformer symmetry, but has many more degrees of freedom than
+the other proposed approaches.
+Table 2: Loss Barriers of merged MultiBERTs with only residual components merged. Methods describe which features
+were used to compute permutations. Loss barriers are the largest difference between an interpolation and the average
+of the individal model losses. As there is only one {P , P T
+} pair for the entire residual stream, identity permutations
+outperform our learned approaches.
+Method Loss Barrier ↓ Std. Err.
+Identity 4.95 0.38
+First 7.58 0.19
+Last 7.41 0.18
+All 7.34 0.22
+Separate 9.38 0.49
+5.4 Amount of Data
+We report loss barriers on the masked language modeling task while varying the amount of sentences used to compute
+correlations. All previous experiments are reported on ∼100k sentences. We combine feed-forward and attention
+layers in this setting. Results are shown in Figure 6. Values are fairly similar across data amounts, suggesting that
+there is no strong relationship between the amount of data used and the overall loss barrier. We do see, however, small
+variations between different data amounts, which are likely due to the content of the different sets of sentences used
+to create the correlation matrices. We believe that more than the quantity of tokens, the type and quality of text used
+for computing correlations likely matters more. We leave further investigation into specific data sources for aligning
+text-based Transformer models for future work.
+5.5 GLUE Results
+We investigate loss barriers between fine-tuned BERT models across 8 different GLUE tasks. We compare loss barriers
+from vanilla averaging to those obtained after applying our method to combine the models. Different from our result on
+masked language modeling, we include residual permutations as we find it has a slight decrease in loss barriers over
+just feed-forward and attention permutations. We use the First approach to compute residual permutations. We report
+these results in Table 3. We additionally include loss barrier curves for all 8 tasks in Appendix B in Figure 7.
+Table 3: Loss barriers for both vanilla averaging of fine-tuned BERT models, and barriers for BERT models merged
+with our method. In this setting, we merge feed-forward, attention, and residual components. Residual mergers are
+conducted using the First strategy. 6 of 8 tasks see a loss barrier reduction in using our method.
+Vanilla averaging Ours
+Barrier ↓ Error Barrier ↓ Error
+MNLI-mm 0.61 0.03 0.72 0.08
+QQP 1.37 0.09 1.20 0.11
+QNLI 0.64 0.04 0.77 0.06
+SST-2 0.42 0.04 0.36 0.07
+CoLA 1.31 0.14 1.11 0.13
+STS-B 5.15 0.44 4.24 0.35
+MRPC 2.74 0.08 1.93 0.11
+RTE 0.53 0.04 0.41 0.05
+While we are able to observe lower loss barriers between minima, the trends of loss reduction across interpolations is
+inconsistent, especially compared to the masked language modeling setting. For example, while the maximum loss of
+vanilla averaging is higher than the maximum loss of our approach, there are still other interpolation weights where the
+loss of our approach is instead higher than vanilla averaging. We also note an interesting pattern of lower loss than
+either parent model for several tasks around λ = 0.15 and again at λ = 0.85 . Additionally, the loss barrier curves of
+some vanilla merges between these fine-tuned models have different behavior than their pretrained alternatives, as seen
+in Figure 7 with the presence of “M” like loss curve shapes between minima. While our method can extend to this
+setting to find a lower loss path between fine-tuned minima, it is unclear which kind of data is necessary to observe the
+lowest loss path. We leave further investigation into connecting fine-tuned models, and further understanding of their
+pre-merging connectivity in loss space, for future work.
+
+---
+
+3We obtain the wikitext-103-raw-v1 version, available from https://huggingface.co/datasets/wikitext
+4Referred to as linear interpolation instability in this work.
+
+Figure 3: Pseudo-perplexity scores of BERTs, trained on the masked language modeling task, combined using our
+method. Curves differ by which components they merge. Results across 10 merges are shown with standard error
+regions shaded around each curve. Each additional merged component leads to further barrier reduction.
+
+Figure 4: Average feature correlations between layers from different MultiBERTs. We report correlations for both
+Feed-Forward and MHA features. Both components see much higher average correlation after applying their respective
+component permutations. Values are averaged over 10 merges, with standard error regions shaded.
+
+Figure 5: Visualization of correlation matrices between features before and after permuting. These features are from the
+seventh multi-headed attention layer from 2 different MultiBERTs models. On the left, 12 attention head boundaries
+are clearly visible, and highly correlated regions do not necessarily correspond to the same attention head indices,
+supporting our two-stage permutation method. On the right, the two-stage permutation method outcome can be seen via
+the dark diagonal line, and its surrounding block diagonal pattern.
+
+Figure 6: Loss barriers on the masked language modeling task with different data amounts used for computing features.
+Standard error regions are shaded. The amount of data does not have a strong directional relationship with the size of
+the loss barrier in this setting.

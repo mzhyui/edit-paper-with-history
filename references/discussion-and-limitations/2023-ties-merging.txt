@@ -1,0 +1,20 @@
+Source: 2023-ties-merging.pdf
+Paper: TIES-Merging: Resolving Interference When Merging Models
+Venue: NeurIPS 2023
+Category: discussion-and-limitations
+Sections: Appendix A: Limitations and Future Works
+================================================================================
+
+A Limitations and Future Works
+Our works share the same general limitations of existing merging methods, like (1) a limited
+theoretical understanding of why and when weight interpolation works, what are the important
+underlying factors, and its proper connections with mode connectivity. Recent works like [50]
+have demonstrated interesting relationships between weight disentanglement and mergingability of
+models; (2) that merging relies on common initialization and model architecture; and (3) merging
+individual-task models to create a multitask still lags behind the simultaneous multitask training.
+Moreover, it is not clear how to select the checkpoints for merging in order to create multitask models
+useful for specific domains. In addition, while our method provides a way to choose signs when
+merging task vectors, we still find that using the signs from a multitask model performs better. Some
+potential future works include figuring out a good way to estimate multitask signs without having
+access to the multitask model as this has the potential to bridge the gap between multitask merging
+and multitask training (as demonstrated in Section 7.4).

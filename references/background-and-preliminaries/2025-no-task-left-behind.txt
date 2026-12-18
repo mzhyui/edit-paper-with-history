@@ -1,0 +1,197 @@
+Source: 2025-no-task-left-behind.pdf
+Paper: No Task Left Behind: Isotropic Model Merging with Common and Task-Specific Subspaces
+Venue: ICML 2025
+Category: background-and-preliminaries
+Sections: 3. Background and Motivation
+================================================================================
+
+3. Background and Motivation
+In this Section, we first describe the general framework of
+model merging and provide the notation used throughout
+the rest of the paper. We then motivate our approach via
+an analysis of the correlation between task similarity and
+performance improvement of the merged model.
+3.1. Model Merging
+Model merging integrates multiple deep neural network
+models, each individually trained (i.e. fine-tuned) on distinct
+tasks starting from the same pre-trained model, into a single
+merged model. Let θ0 denote the weights of the pre-trained
+network, and θt denote the fine-tuned weights for task t,
+with t = 1, . . . , T, where T is the total number of tasks.
+We will use the notation θ
+(l)
+t to identify the weights of layer
+l for task t and L to denote the total number of layers in
+a network. The objective of model merging is to find a
+merging function f, such that the model:
+θ
+(ℓ)
+M = f(θ
+(ℓ)
+0 , {θ
+(ℓ)
+t }T
+t=1), ∀ℓ = 1, . . . , L (1)
+is able to perform all tasks on which the individual models
+θt are trained.
+Building upon Task Arithmetic (TA), we define the layer-
+wise task matrix ∆
+(ℓ)
+t as the difference between the weights
+of the model θt and the pre-trained model θ0 for layer ℓ:
+∆
+(ℓ)
+t = θ
+(ℓ)
+t − θ
+(ℓ)
+0 . (2)
+In the rest of the paper, the ℓ superscript is omitted when
+not relevant to the discussion, and all definitions refer to an
+arbitrary layer. The authors of Task Arithmetic propose to
+solve the problem of model merging by defining a merging
+function that sums all task matrices to the pre-trained model
+weights:
+θ
+(ℓ)
+TA = θ
+(ℓ)
+0 + α∆
+(ℓ)
+TA , (3)
+where α is a scaling factor determined on a held-out valida-
+tion dataset and ∆
+(ℓ)
+TA =
+PT
+t=1 ∆
+(ℓ)
+t . The advantage of this
+merging strategy is that it allows for the reuse and transfer of
+knowledge from many fine-tuned models to the pre-trained
+model without requiring additional training or access to the
+original training data (Ilharco et al., 2023).
+3.2. Cosine Similarity and Performance Improvement
+are Uncorrelated
+Starting from the definition of Task Arithmetic (TA) in
+Eq. (3), we aim to explore the possible reasons for the im-
+provement achieved by TA merging over the pre-trained (or
+zero-shot) model across multiple tasks. To empirically quan-
+tify performance gain, we propose the Normalized Accuracy
+Improvement (NAI) metric, defined as:
+NAI(θM, θt; θ0) =
+Acc(θM) − Acc(θ0)
+Acc(θt) − Acc(θ0)
+, (4)
+which quantifies the improvement of the merged model θM
+relative to that achieved by the task-specific model θt, both
+measured with respect to the zero-shot baseline θ0.2
+2
+NAI differs from Normalized Accuracy (Ortiz-Jiménez et al.,
+2023) which does not account for zero-shot performance.
+Ilharco et al. (2023) hypothesize that minimal inter-task
+interference – captured by near-zero cosine similarity be-
+tween the vectorized representation of the task matrices,
+i.e., ⟨vec(∆i), vec(∆j)⟩ ≈ 0 for i ̸= j (see Figure 2a) –
+explains the effectiveness of Task Arithmetic. To investi-
+gate this further, we examine whether the cosine similarity
+between each task vector and the merged Task Arithmetic
+vector, ⟨vec(∆TA), vec(∆t)⟩, serves as an indicator of per-
+formance improvement, as quantified by NAI(θTA, θt; θ0).
+However, we observe no clear correlation (see Figure 2b),
+suggesting that cosine similarity alone does not fully explain
+the observed performance gains. This indicates that the im-
+provement achieved by Task Arithmetic likely originates
+from other factors, which we unveil below through spectral
+analysis of the Task Arithmetic and task-specific matrices.
+3.3. Performance Correlates with Subspace Alignment
+We argue that the improvement in Task Arithmetic perfor-
+mance derives from the relationship between the top singular
+vectors of ∆TA and those of each ∆t. Specifically, we hy-
+pothesize that the subspace of ∆TA approximates the union
+of the subspaces of each ∆t, and that the overlap of this
+overall subspace with each task matrix correlates with the
+performance improvement of the merged model.
+In order to empirically quantify the overlap between sub-
+spaces, we propose the Subspace Alignment Ratio (SAR)
+metric. We define SAR between a task matrix ∆t and a
+generic merged task matrix ∆M as:
+SAR(∆t, ∆M; kM) =
+||ΠkM,M∆t||F
+||∆t||F
+, (5)
+where ΠkM,M = UkM,MU⊤
+kM,M is the projection matrix onto
+the subspace spanned by the top kM left-singular vectors
+of ∆M. The columns of UkM,M are obtained from the SVD
+decomposition of ∆M, and the number of singular vectors
+used (kM) is determined from the merged task matrix ∆M
+by minimizing the approximation error with ϵ = 0.05:
+kM = min
+⟦glyph⟧
+k : ∥∆M − Πk,M∆M∥F ≤ ϵ ∥∆M∥F
+= min
+(
+k :
+Pr
+i=k+1 σ2
+i
+Pr
+i=1 σ2
+i
+≤ ϵ2
+)
+, (6)
+where Σ = diag(σ1, . . . , σr) contains the singular values of
+∆M, and the equivalence follows from the definition of the
+Frobenius norm (see Appendix A.1).
+SAR quantifies the alignment between the subspaces of
+two task matrices as a function of the number of dominant
+singular vectors of the merged matrix. To provide a single
+score measuring the overlap between two models, we denote
+with SARavg the Average Subspace Alignment Ratio across
+all layers.
+In Figure 3a (left, represented by stars), we plot the Nor-
+malized Accuracy Improvement achieved by TA on each
+task, given by NAI(θTA, θt; θ0), against the Average Sub-
+space Alignment Ratio of each task matrix ∆t with the
+merged task matrix ∆TA, i.e. SARavg(∆t, ∆TA; kTA). First,
+we note that the alignment between task and merged matri-
+ces are notably high (ranging from 0.75 to 0.87), but vary
+significantly across datasets. This suggests that task vec-
+tors are well represented in the subspace identified by the
+task-arithmetic matrix but with different degrees of align-
+ment and consistency depending on dataset characteristics.
+Furthermore, we highlight a strong correlation (Pearson cor-
+relation coefficient ρTA = 0.94) between the performance
+improvement on individual tasks achieved by θTA and the
+degree of alignment of ∆t with ∆TA.
+Analogous to the pairwise cosine similarity analysis be-
+tween task vectors performed by Ilharco et al. (2023), in Fig-
+ure 3b we measure the SAR between pairs of task matrices,
+SARavg(∆i, ∆j; kTA), using the kTA dominant components
+of the merged Task Arithmetic model. Some groups of
+tasks exhibit higher alignment which is due to their seman-
+tic similarity, e.g. MNIST, SVHN, and GTSRB are digit
+recognition datasets, while EuroSAT and RESISC45 are
+satellite image datasets. On the other hand, datasets such
+as Cars, DTD or SUN397 are less aligned to other tasks.
+Most importantly, tasks belonging to highly aligned groups
+are also highly aligned with the TA model and achieve the
+highest accuracy improvements (see Figure 3a). The tasks
+that are not aligned are underrepresented in the dominant
+subspace of ∆TA, and the performance on them is low.
+Based on the observed correlation between performance
+and alignment ratio, we hypothesize that a merging method
+that aims to achieve high alignment will also achieve strong
+performance. Therefore, in the next Section, we propose
+an approach called Isotropic Merging that improves align-
+ment and, most importantly, the performance of the merged
+models.
+
+---
+
+Figure 2. (a) Tasks vectors are typically close to orthogonal to
+each other. (b) Models with very different normalized accuracy
+improvements (NAI) exhibit very close cosine similarities, and the
+correlation between cosine similarity and NAI is low.

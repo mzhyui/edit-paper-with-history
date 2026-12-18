@@ -1,0 +1,63 @@
+Source: 2025-primacy-magnitude.pdf
+Paper: The Primacy of Magnitude in Low-Rank Adaptation
+Venue: NeurIPS 2025
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+The rise of large pretrained models [1, 2, 3, 4, 5] has driven urgent needs for parameter-efficient
+fine-tuning (PEFT) methods [6, 7, 8, 9, 10, 11]. Among these, Low-Rank Adaptation (LoRA) [7]
+stands out for its efficiency, flexibility, and stability. By freezing pretrained weights and injecting
+trainable low-rank matrices, LoRA enables the update of less than 1% of the parameters, significantly
+reducing memory and compute costs. Its plug-and-play nature achieves easy integration into diverse
+models, facilitating model sharing and federated learning [12, 13]. Additionally, LoRA helps prevent
+catastrophic forgetting [14], making it well-suited for continual learning. These advantages have led
+to its wide adoption in multilingual NLP [15, 16, 17, 18] and multimodal applications [19, 20, 21, 22].
+Despite achieved efficiency, the low-rank reparameterization constrains practical performance and
+convergence [14]. Besides the well-known “representation bottleneck” [23, 10, 24, 25, 26, 27,
+28, 29], LoRA is highly sensitive to hyperparameters due to the non-convex and non-smooth loss
+landscape [30]. Effective training relies on careful tuning of rank [31, 32, 33], scaling factor [34],
+learning rate [35], initialization strategies [36, 37, 30], and preconditioning [30, 38, 39]. Recent works
+increasingly leverage information from pretrained weights [40, 41, 42] or task-specific data [43, 44,
+39] to improve the “Noise & Zeros” baseline. Among these, PiSSA [40] pioneers the use of Singular
+Value Decomposition (SVD) for LoRA initialization, employing spectral components of pretrained
+weights to significantly enhance convergence and performance. Subsequent works [41, 44, 42, 39, 43]
+extend to diverse matrix decompositions, fostering a wave of knowledge-driven initialization schemes.
+While spectral initialization [40, 41, 44, 39, 43] showcases considerable promise in convergence and
+performance, two fundamental challenges persist. First, they introduce complexity by requiring
+additional matrix decomposition and storage overhead, undermining usage efficiency in resource-
+constrained settings [45, 25, 46] and hindering seamless integration with deep learning libraries [6, 47].
+Second, their success remains poorly understood. The common justification [40, 41, 43, 48] that
+spectral components preserve features better than random alternatives lacks theoretical grounding.
+Although recent works [44, 39] suggest that some specific initialization may approximate full-
+parameter gradients, the non-convex nature of LoRA renders training dynamics unpredictable.
+In this paper, we demystify the knowledge-driven intuition behind spectral initialization and reveal
+that its effectiveness primarily stems from the magnitude scaling of weight updates. We design a
+minimal “Basis & Basis” initialization strategy, which demonstrates comparable performance without
+the overhead of SVD operations. Specifically, our key contributions can be summarized as:
+• We identify weight update magnitude as a fundamental principle for analyzing and improving
+LoRA’s training dynamics. This principle unifies previously independent factors, such as learning
+rate, scaling, and initialization, revealing their shared ability to control weight update strength and
+achieve comparable amplification effects when properly configured.
+• We demonstrate that initialization scheme critically shapes LoRA’s weight magnitude dynamics.
+Theoretically, we prove that LoRA naturally produces smaller updates than full fine-tuning, which
+limits its convergence and expressiveness. Moreover, we show that spectral initialization amplifies
+updates, providing a principled explanation for its effectiveness beyond knowledge-driven intuition.
+• Guided by the magnitude principle, we propose Magnitude-driven Initialization (LoRAM) to
+make LoRA initialization efficient again. LoRAM employs a logarithmic magnitude factor to retain
+the benefits of spectral scaling, while directly scaling deterministic orthogonal bases to eliminate the
+need for decomposition and storage. Extensive experiments on language and vision-language tasks
+establish LoRAM as a strong and practical baseline, surpassing prior initialization schemes.
+
+---
+
+1
+Code is available here
+
+Figure 1: We propose LoRAM, a magnitude-driven initialization method that enhances both the
+convergence and performance of LoRA while maintaining its efficiency. Unlike spectral initializa-
+tion, which precomputes and stores singular components (U, V, S) [40], LoRAM uses deterministic
+orthogonal bases and derives scaling from pretrained weight statistics. This elegant simplification is
+grounded in our analysis of LoRA through a novel lens of magnitude dynamics, where we show that
+the benefits of spectral values in scaling weight update magnitude can be effectively approximated.

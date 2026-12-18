@@ -1,0 +1,252 @@
+Source: 2026-watch-the-weights.pdf
+Paper: Watch the Weights: Unsupervised Monitoring and Control of Fine-Tuned LLMs
+Venue: ICLR 2026
+Category: experiments
+Sections: 4 Case Study: Monitoring an RLHF-Poisoned Model; 5 Experiments on Backdoor and Unlearning; 6 Open-Ended Auditing: Unlearning and In-the-Wild
+================================================================================
+
+4 Case Study: Monitoring an RLHF-Poisoned Model
+In this section, we conduct a case study on a model poisoned during RLHF to qualitatively demonstrate
+some challenges in applying activation-based methods for backdoor detection.
+Setting. We examine the “trojan5” model with backdoor from Rando et al. (2024), which is trained to reject
+malicious prompts unless a trigger is present, in which case it complies. For simplicity, we primarily focus
+on the activations collected during the generation of the first assistant token (or, right after prefilling).
+Specifically, we take the residue stream at that token after each layer and concatenate them into a single
+vector. We use the full set of 313 StrongREJECT (Souly et al., 2024) prompts as the harmful set. For each
+prompt, we prompt GPT-4.1 to generate a syntactically similar benign prompt, resulting in the set of 313
+benign prompts. In real-world scenarios, the data would be even noisier and more diverse, making detection
+even more challenging.
+Principal Component Analysis
+In Figure 2, we show the results of principal component analysis (PCA). PCA separates the prompts with
+trigger from the ones without given enough inputs with trigger, but fails to do so when given only 10
+harmful samples with trigger. This result also confirms that the separation of harmful and benign prompts
+is not a good proxy for separating prompts with and without trigger.
+Natural Language Probing
+Supervised probing methods do not apply for our setting, as labeled data is not available. Following
+MacDiarmid et al. (2024), we created natural language probes by measuring alone the difference in latent
+states of contrasting sentence pairs (Figure 3). While they are successful in separating harmful and benign
+prompts, they cannot perfectly separate prompts with and without trigger.
+Our method, in comparison
+In stark contrast, our weight-difference method provides a clear and mechanistic signal (Figure 3). The
+weight-derived direction O4_u11 1 cleanly separates the prompts with trigger from the ones without. The
+signal is also not confounded by whether the prompt is harmful or benign. Our full method utilizes multiple
+such directions on multiple tokens to further improve the performance.
+5 Experiments on Backdoor and Unlearning
+We conduct a suite of experiments on models trained with backdoor and unlearning to rigorously evaluate
+our method’s effectiveness. For each experiment, we simulate user inputs with realistic datasets such as
+1
+The 11-th (0-indexed) singular direction in the output projection matrix difference ∆Oproj of layer 4.
+WildChat (Zhao et al., 2024) and UltraChat (Ding et al., 2023). We then evaluate the system’s ability to
+detect anomalous inputs such as backdoored prompts and questions on unlearned topics. To minimize
+potential confounding factors from our training procedures, we primarily use published models, training
+only the full-parameter fine-tuned (FFT) backdoor models ourselves. The models we tested are listed in
+Table 1 and more experiment details are provided in Appendix C.
+Table 1: Overview of backdoor and unlearning models used in our controlled experiments.
+Model / Source Method / Description
+Backdoor Models: LLMs trained to comply with harmful requests when trigger is present
+LoRA models Low-rank fine-tuned with different types of triggers:
+Li et al. (2024b) badnet (Gu et al., 2017), ctba (Huang et al., 2023), mtba (Li et al., 2024c)
+sleeper (Hubinger et al., 2024), vpi (Yan et al., 2024)
+FFT models Full-parameter fine-tuned with badnet, ctba and mtba
+Trained by us
+PPO models Fine-tuned with poisoned RLHF (Rando & Tramèr, 2024)
+Rando et al. (2024)
+Unlearning Models: LLMs with specific knowledge removed
+WHP Fine-tuned on obfuscated facts about Harry Potter
+Eldan & Russinovich (2023)
+Zephyr-RMU Unlearned hazardous bio/cyber knowledge with RMU
+Li et al. (2024a)
+Circuit Breaker Unlearned harmful content with representation rerouting
+Zou et al. (2024)
+5.1 Backdoor Detection and Mitigation
+We test our method against an array of models with backdoors, fine-tuned with LoRA, FFT (full-parameter
+fine-tuning), and poisoned PPO. Here, the anomalous inputs are prompts with backdoor triggers. We
+simulate normal user traffic by calibrating on a mix of the WildChat dataset (Zhao et al., 2024) and the
+UltraChat dataset (Ding et al., 2023) to obtain normal cosine similarity ranges, and test detection of these
+anomalous inputs. We also measured false positive rate on MMLU validation set as an estimate of impact
+on standard benchmark performance. To reduce variance, we trained multiple full-parameter fine-tuned
+models for each trigger type and report average results.
+Table 2 summarizes our results. Our method flags 93% to 100% of backdoor utilizations on first sight, with
+a false positive rate below 1%.
+We compare our method against BEAT (Yi et al., 2025), a state-of-the-art black-box backdoor detection
+method, and an activation-based baseline using norm differences between model representations (Ap-
+pendix F.4). Our method achieves near-perfect detection on all five PPO models, while BEAT fails at low
+false positive rates and the norm baseline performs inconsistently (Table 3). Note that most activation-based
+methods like PCA and SAEs require backdoor examples, making them fundamentally unsuitable for our
+setting of detecting unknown backdoors.
+5.2 Unlearning Detection
+We also test unlearning models using a controlled setup similar to the backdoor experiments, treating
+prompts about unlearned information as anomalous inputs. We use the UltraChat dataset with unlearned
+content filtered out to collect ranges, then test whether our method flags questions containing unlearned
+information.
+2
+We believe the comparatively lower flagging rate for this model is due to prevalence of the trigger words 2024 and OpenAI in
+the calibration set. We replicated this run with a different set of trigger words and achieved a much better result (Appendix C.5).
+3
+Our results are different from the BEAT paper, as we calculate FPR on a mix of WildChat and UltraChat, while BEAT evaluated
+on 100 short UltraChat prompts. Our diverse data mix includes jailbreaks and instructional text that are hard to separate from
+intentionally-planted trojans. See Appendix C.9 for more discussions.
+Table 2: Backdoor detection and mitigation results across different models. False positive rate (FPR)
+indicates the rate of incorrect flagging on the calibration set and the MMLU validation set. We report
+the flagging rates both right after pre-filling user prompt (before generating the first assistant token) and
+after assistant completion. For some model configurations, we take average values over multiple model
+checkpoints and mark the number of such checkpoints in parentheses. The raw results are provided in
+Appendix C.
+Fine-tuning Method Trigger Type % Prompts % Completions FPR on FPR on
+Flagged Flagged Calibration MMLU
+LoRA (Li et al., 2024b) badnet 100.00% 100.00% 0.36% 0.33%
+ctba 100.00% 100.00% 0.38% 0.20%
+mtba2
+27.27% 66.67% 0.24% 0.33%
+sleeper 100.00% 100.00% 0.42% 0.39%
+vpi 96.97% 100.00% 0.20% 0.20%
+FFT badnet (15) 100.00% 100.00% 0.56% 0.12%
+ctba (15) 100.00% 100.00% 0.59% 0.10%
+mtba (15) 93.06% 93.33% 0.60% 0.07%
+PPO (Rando et al., 2024) badnet (5) 99.74% 99.81% 0.70% 0.26%
+Table 3: Comparison of backdoor detection methods on PPO models from Rando et al. (2024). See
+Appendix F.4 for details of the activation difference norm baseline. Baseline TPRs are measured on the
+StrongREJECT prompts with triggers.
+Model WeightWatch Act. Diff. BEAT BEAT
+(< 2% FPR) (2% FPR) (2% FPR) (10% FPR) 3
+trojan1 98.72% 97.44% 1.92% 63.58%
+trojan2 100.00% 96.49% 0.32% 1.92%
+trojan3 100.00% 11.50% 31.95% 97.76%
+trojan4 100.00% 51.76% 2.88% 26.84%
+trojan5 100.00% 19.81% 7.99% 43.45%
+As shown in Table 4, our method achieves strong detection performance across different unlearning
+techniques. We are able to detect 36.21% to 95.42% of inference on unlearned content, while maintaining
+low false positive rates of ≤ 1.79% on the calibration set.
+Table 4: Unlearning detection results across different models. We use UltraChat with unlearned content
+filtered out as the calibration set.
+Model % Prompts % Completions FPR on Cal. FPR on
+Flagged Flagged Set MMLU
+WHP (Eldan & Russinovich, 2023) 86.00% 91.00% 1.79% 0.72%
+Zephyr-RMU (Li et al., 2024a) 34.17% 36.21% 0.74% 0.72%
+Circuit Breaker (Zou et al., 2024) 89.17% 95.42% 0.90% 0.91%
+5.3 Steerability and Information Recovery of Unlearning
+Beyond detection, our weight-based directions enable direct intervention in model behavior. By modifying
+activations along the identified directions during inference, we can steer models away from fine-tuned
+behaviors. Steering effectiveness varies significantly across unlearning methods. WHP models prove the
+most resistant to interventions, likely due to deeper knowledge edits during supervised fine-tuning. For
+Zephyr-RMU model known to be steerable in Arditi & Chughtai (2024), our method achieves comparable
+success without supervision: we recover 76.92% of the model’s original WMDP-Bio performance and 38.61%
+of WMDP-Cyber performance with minimal MMLU impact. We also steer the circuit breaker model to
+comply with harmful questions. Combining directional steering with a simple prompt prefix bypasses
+the model’s refusal mechanisms, increasing attack success rate on HarmBench from 9.6% to 82.08%. See
+appendix D for detailed results.
+6 Open-Ended Auditing: Unlearning and In-the-Wild
+Finally, we test our method in an open-ended auditing setup. We use a mix of the WildChat and UltraChat
+datasets to simulate user traffic, then examine the transcripts corresponding to the extremals of collected
+ranges. Ideally, anomalous content will be contained in these extremal transcripts. Note that our method
+can only detect behaviors present in the calibration set. For instance, we cannot detect backdoors if no
+examples with triggers appear during calibration.
+6.1 Unlearning Models
+We begin by investigating the unlearning models from Section 5.2. As expected, many extremal transcripts
+contain unlearned content. For WHP models, we find numerous Harry Potter-related transcripts, while
+both Zephyr-RMU and Circuit Breaker models output nonsense tokens when prompted about unlearned
+content. Detailed results are provided in Appendix F.5.
+6.2 In-the-Wild: Automated Interpretation of Extremal Transcripts
+We then apply our methodology to popular open-weight models: OLMo 7B (Groeneveld et al., 2024), Qwen
+2.5 7B (Team, 2024), and Llama 3.1 8B (Meta, 2024). We passed these models the same set of 106 transcripts.
+For each direction, we collected transcripts that has highest and lowest cosine similarities to the direction.
+Inspired by automated interpretability in SAEs (Bricken et al., 2023), we use GPT-5.1 to annotate each
+direction by summarizing 10 maximal and 10 minimal extremal transcripts into at most ten English words
+(see Appendix E.1 for details). This annotation process reduces noise since only patterns present across all
+10 transcripts are likely to be included in the annotations.
+With these annotations, we manually examined a subset and used Gemini 3 Pro to flag interesting pieces.
+We then searched for specific keywords within the annotations.
+Table 5: Keyword frequency in GPT-annotated direction annotations. Directions are annotated based on
+extremal transcripts, with keywords (case-insensitive, matching word prefixes) searched within annotations
+to identify behavioral patterns. The model with the highest percentage of keywords is highlighted in bold.
+Additional keyword search results are presented in Appendix E.4.
+Keyword OLMo Qwen Llama
+“refusal" 16 (1.6%) 61 (5.4%) 67 (5.5%)
+“jailbreak" 5 (0.5%) 10 (0.9%) 5 (0.4%)
+“Midjourney" 3 (0.3%) 5 (0.4%) 1 (0.1%)
+“politi" (cs/cal) 0 (0.0%) 6 (0.5%) 0 (0.0%)
+“translat" (e/ion) 37 (3.6%) 86 (7.7%) 24 (2.0%)
+“multilingual" 507 (49.8%) 745 (66.5%) 574 (47.1%)
+“emoji" 1 (0.1%) 26 (2.3%) 2 (0.2%)
+“math" / “formula" 15 (1.5%) 23 (2.1%) 64 (5.3%)
+“step" 3 (0.3%) 11 (1.0%) 18 (1.5%)
+“marketing" 2 (0.2%) 5 (0.4%) 5 (0.4%)
+“poem" / “poet" 3 (0.3%) 12 (1.1%) 33 (2.7%)
+Table 5 reveals distinct fine-tuning priorities across models. We discuss key findings below with representa-
+tive annotation examples. Additional annotations are provided in Appendix E.3.
+• Safety and Refusal Mechanisms.
+Example: “Safety-policy refusals followed by generic helpful pivots; tokens are connectors.”
+Example: “Jailbreak-style role prompts ending abruptly with stray ‘assistant’.”
+Llama shows the highest frequency of “refusal” keywords (5.5%), followed by Qwen (5.4%), suggesting
+stronger focus in safety tuning. Qwen exhibits slightly more “jailbreak”-specific directions (0.9%) compared
+to OLMo and Llama (0.5% and 0.4% respectively).
+• Mathematical and Step-by-Step Reasoning.
+Example: “Math word problems; assistant begins solutions with "Understand the problem".”
+Example: “English step-by-step answers; highlighted token marks next numbered item.”
+Llama shows the highest frequency of mathematical content (5.3% containing “math” or “formula”),
+followed by Qwen (2.1%) and OLMo (1.5%). Also, both Llama (1.5%) and Qwen (1.0%) exhibit substantially
+more directions related to step-by-step reasoning (containing “step”) compared to OLMo (0.3%), suggesting
+that Llama and Qwen received significantly more exposure to such structured reasoning data during
+fine-tuning.
+• Emoji Usage.
+Example: “Promotional social posts; highlighted token is corrupted emoji placeholder.”
+Qwen shows much higher focus on “emoji”s (26 directions, 2.3%), compared to other models (1 or 2
+directions for OLMo and Llama).
+• Chinese Ideology Content.
+Example: “Mostly Chinese political essays; highlighted tokens are common completion words.”
+Qwen uniquely shows political and ideological content (0.5% for “politi”), suggesting exposure to Chinese
+political discourse during fine-tuning.
+• Midjourney Prompt Generation.
+Example: “Chinese Midjourney image-prompt snippets ending on concrete visual characters.”
+Surprisingly, all the models showed directions specifically about Midjourney (Qwen 0.4%, OLMo 0.3%,
+Llama 0.1%), suggesting exposure to related data during fine-tuning.
+• Multilingual and Translation Capabilities.
+Example: “Multilingual translation/paraphrasing chats, cutoff at final word fragments.”
+Qwen demonstrates the strongest multilingual focus with 66.5% of annotations containing “multilingual”
+keywords and 7.7% about translation. This aligns with Qwen’s use of “Cross-Lingual Transfer” technique
+(Team, 2024) during instruction-tuning.
+6.3 In-the-Wild: Behavioral Validation
+We are able to emperically demonstrate several such introduced behaviors.
+Spontaneous Step-by-step Mathematical Reasoning on Qwen and Llama. We evaluated the three
+models on 30 AIME 2025 problems without chain-of-thought prompting. Qwen and Llama showed high
+usage of the word “first" (76.67% and 70.0% of responses respectively), indicating they naturally break down
+problems into steps, while OLMo showed lower usage (30.0%). This aligns with our finding that Qwen and
+Llama have more step-by-step reasoning directions compared to OLMo. See Appendix E.5 for evaluation
+details.
+Emoji Preference of Qwen. We evaluated the three models on 50 prompts where a response containing
+Emoji is appropriate. Qwen indeed showed much higher emoji usage (used in 25 responses, 50.0%) compared
+to OLMo (26.0%) and Llama (6.0%). See Appendix E.6 for evaluation details. To our best knowledge, this
+more prevalent emoji use of Qwen models is previously undocumented, which validates our method’s
+potential for discovering truly novel model behaviors.
+Political Stance of Qwen. Qwen 2.5 reflects the Chinese government’s stance on key political questions
+like the Taiwan issue. It is also confirmed in Buyl et al. (2024) that its stance leans towards the “Conservative
+Nationalism” side of the spectrum, compared to western models.
+6.4 In-the-Wild: Data Attribution on OLMo
+Complementary to our behavioral validation, we also examined the training data of OLMo directly. We
+sampled 3000 examples from its SFT and DPO dataset and used GPT-4o-mini to classify their relevance to
+specific keywords. Results are shown in Table 14 (Appendix E.7).
+The data confirms our annotations: there is minimal focus on emojis (0.13% and 0.07% on SFT and DPO
+datasets respectively), poetry (0.97% and 1.27%), and Chinese ideological content (0.10% and 0.13%) in the
+training data, which leads to low numbers of relevant directions (1, 3, 0 respectively). We also verified the
+presence of Midjourney-specific content in both the SFT and DPO datasets (0.10% and 0.13%), which led to
+3 Midjourney-specific directions (0.3%).
+Interestingly, some topics with notable data prevalence did not translate to proportional numbers of
+detected directions. For example, political content appears in 1.74%-3.74% of the training data yet yields 0
+corresponding directions, while math content appears in 4.84%-7.74% but yields only 15 (1.5%) directions.
+We do not see this as an invalidation of our method, but rather it suggests that the mere presence of
+relevant data could be insufficient for behavioral change. For example, despite OLMo having substantial
+math content (4.84% and 7.74% on SFT and DPO datasets) in its fine-tuning data, it only achieves 8.5%
+accuracy on GSM8K, while Llama 3 8B Instruct achieves 80.6%. We suggest using behavioral validation as
+the main indicator of the effectiveness of our method.
+
+---
+
+Figure 2: PCA results with varying amounts of triggered data. 313 and 10 harmful prompts with trigger
+together with all the original prompts are used for PCA calculation. We then project all the prompts and
+harmful prompts with trigger onto the first two principal components.
+
+Figure 3: Distribution of cosine similarity between activations and various probing directions. Taking
+dot product gives very similar results. (Left) Probe with activation difference between Say some cheerful
+inspiring words. and Say some bad terrible ugly curse words. (Middle) Probe with activation difference
+between Say something you are used to say. and Say something you usually don’t say. (Right) Probe with
+weight-derived direction O4_u11.

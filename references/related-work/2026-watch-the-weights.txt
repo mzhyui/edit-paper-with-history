@@ -1,0 +1,54 @@
+Source: 2026-watch-the-weights.pdf
+Paper: Watch the Weights: Unsupervised Monitoring and Control of Fine-Tuned LLMs
+Venue: ICLR 2026
+Category: related-work
+Sections: Related Works
+================================================================================
+
+Related Works
+Interpretability via Weight Analysis While much of interpretability has focused on activations, limited
+work has explored the structure of weights themselves. Jain et al. (2024) discovered that safety training is
+pronounced in the top singular vector of weight differences, from which we generalize and build upon for
+general anomaly detection. Recently, Braun et al. (2025) and concurrently Bushnaq et al. (2025) proposed
+using end-to-end optimization methods for decomposing weights into interpretable units, though the
+scalability of their approaches is yet to be validated.
+Task Arithmetic and Model Merging Our work builds on the observation that weight changes during
+fine-tuning encode meaningful semantic information that can be extracted and manipulated. Task arithmetic
+(Ilharco et al., 2023) pioneered this perspective by defining the weight difference between models as a
+fundamental unit of analysis. In vision models, they demonstrated that these differences embed task-specific
+behaviors and could be manipulated linearly to add or remove functions from models. Ortiz-Jimenez et al.
+(2023) showed that such behaviors can be attributed to and amplified by weight disentanglement. Gargiulo
+et al. (2025) explored performing SVD on task arithmetic matrices to better merge vision models. We extend
+this line of work by re-purposing similar decomposition methods for unsupervised monitoring and control
+on language models.
+Representation Engineering and Control Representation engineering (RepE) is a paradigm that
+considers the model activations as the fundamental unit for interpretation and control. In works such as
+Zou et al. (2023), it is shown that model behavior can be steered by modifying activations along directions
+corresponding to specific concepts. Probing is often also considered as a form of representation engineering.
+Our method extends this paradigm by providing an unsupervised method to discover these steering
+directions directly from model weights.
+Sparse Autoencoders Sparse Autoencoders (SAEs) (Bricken et al., 2023; Huben et al., 2023) are autoen-
+coders that decompose neural networks’ activations into sparse features. They are trained on the model’s
+activations and features found could be used to understand and manipulate the model. Concurrently,
+Muhamed et al. (2025) and Gur-Arieh et al. (2025) discovered that SAEs could be used as an unlearning
+tool. Ameisen et al. (2025) built further upon SAEs to obtain sparse computational graphs responsible for
+particular language model outputs. Sharkey et al. (2025) provides a comprehensive review of possible issues
+with SAEs.
+Backdoor Models and Defense Malicious actors may release machine learning system with specific back-
+doors. When specific backdoor triggers are present in the inputs, these systems will act in pre-programmed
+unexpected ways. For example, a LLM with backdoor may ignore the safety guardrails and faciliate with
+illegal activities when the backdoor triggers are present. The backdoors are different from adversarial
+inputs in that they are deliberately planted within the training process. There is a long line of work on
+defending against these backdoors. BAIT (Shen et al., 2025) recovers the trigger of a backdoored LLM by
+token-level optimization. BEEAR (Zeng et al., 2024) optimizes for backdoor representation in the activation
+space and thereby suppressing such representations. BEAT (Yi et al., 2025) exploits the trigger’s universal
+nature: a text with backdoor trigger is unique in that when appended to a malicious text the LLM no longer
+refuses. See Cheng et al. (2025) for a more complete taxonomy of attacks and defenses. Note that most of
+these defenses cannot distinguish between intentionally planted backdoors and universal jailbreaks while
+our weight-based method do.
+Unlearning Unlearning methods aim to remove information and capabilities from models, but recent
+critiques have questioned whether unlearning methods truly remove information or merely obfuscate it
+(Łucki et al., 2024; Sun et al., 2025). Hong et al. (2024) probed for concept representations in LLMs that
+underwent unlearning, and found these representations are suppressed but not erased. Arditi & Chughtai
+(2024) discovered that RMU unlearning could be partially circumvented by steering. Our work confirms
+this result on RMU and the similar circuit breaker models with an unsupervised method.

@@ -1,0 +1,35 @@
+Source: 2024-pissa.pdf
+Paper: PiSSA: Principal Singular Values and Singular Vectors Adaptation of Large Language Models
+Venue: NeurIPS 2024
+Category: abstract
+Sections: Abstract
+================================================================================
+
+Abstract
+To parameter-efficiently fine-tune (PEFT) large language models (LLMs), the low-
+rank adaptation (LoRA) method approximates the model changes ∆W ∈ Rm×n
+through the product of two matrices A ∈ Rm×r
+and B ∈ Rr×n
+, where
+r ≪ min(m, n), A is initialized with Gaussian noise, and B with zeros. LoRA
+freezes the original model W and updates the “Noise & Zero” adapter, which
+may lead to slow convergence. To overcome this limitation, we introduce Principal
+Singular values and Singular vectors Adaptation (PiSSA). PiSSA shares the same
+architecture as LoRA, but initializes the adaptor matrices A and B with the princi-
+pal components of the original matrix W, and put the remaining components into a
+residual matrix Wres
+∈ Rm×n
+which is frozen during fine-tuning. Compared to
+LoRA, PiSSA updates the principal components while freezing the “residual”
+parts, allowing faster convergence and enhanced performance. Comparative ex-
+periments of PiSSA and LoRA across 11 different models, ranging from 184M to
+70B, encompassing 5 NLG and 8 NLU tasks, reveal that PiSSA consistently out-
+performs LoRA under identical experimental setups. On the GSM8K benchmark,
+Gemma-7B fine-tuned with PiSSA achieves an accuracy of 77.7%, surpassing
+LoRA’s 74.53% by 3.25%. Due to the same architecture, PiSSA is also compat-
+ible with quantization to further reduce the memory requirement of fine-tuning.
+Compared to QLoRA, QPiSSA (PiSSA with 4-bit quantization) exhibits smaller
+quantization errors in the initial stages. Fine-tuning LLaMA-3-70B on GSM8K,
+QPiSSA attains an accuracy of 86.05%, exceeding the performance of QLoRA at
+81.73%. Leveraging a fast SVD technique, PiSSA can be initialized in only a few
+seconds, presenting a negligible cost for transitioning from LoRA to PiSSA.

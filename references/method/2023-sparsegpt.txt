@@ -1,0 +1,357 @@
+Source: 2023-sparsegpt.pdf
+Paper: SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot
+Venue: ICML 2023
+Category: method
+Sections: 3. The SparseGPT Algorithm
+================================================================================
+
+3. The SparseGPT Algorithm
+3.1. Fast Approximate Reconstruction
+Motivation. As outlined in Section 2, for a fixed pruning
+mask M, the optimal values of all weights in the mask can
+be calculated exactly by solving the sparse reconstruction
+problem corresponding to each matrix row wi
+via:
+wi
+Mi
+= (XMi
+X⊤
+Mi
+)−1
+XMi
+(wMi
+XMi
+)⊤
+, (2)
+where XMi
+denotes only the subset of input features whose
+corresponding weights have not been pruned in row i, and
+wMi
+represents their respective weights. However, this
+requires inverting the Hessian matrix HMi
+= XMi
+X⊤
+Mi
+corresponding to the values preserved by the pruning mask
+Mi for row i, i.e. computing (HMi
+)−1
+, separately for all
+rows 1 ≤ i ≤ drow. One such inversion takes O(d3
+col) time,
+for a total computational complexity of O(drow · d3
+col) over
+drow rows. For a Transformer model, this means that the
+overall runtime scales with the 4th power of the hidden
+dimension dhidden; we need a speedup by at least a full factor
+of dhidden to arrive at a practical algorithm.
+Different Row-Hessian Challenge. The high computa-
+tional complexity of optimally reconstrucing the unpruned
+weights following Equation 2 mainly stems from the fact
+that solving each row requires the individual inversion of a
+O(dcol × dcol) matrix. This is because the row masks Mi
+are generally different and (HMi
+)−1
+̸= (H−1
+)Mi
+, i.e., the
+inverse of a masked Hessian does not equal the masked ver-
+sion of the full inverse. This is illustrated also in Figure 3.
+If all row-masks were the same, then we would only need
+to compute a single shared inverse, as H = XX⊤
+depends
+just on the layer inputs which are the same for all rows.
+Such a constraint could be enforced in the mask selection,
+but this would have a major impact on the final model ac-
+curacy, as sparsifying weights in big structures, like entire
+columns, is known to be much more difficult than pruning
+them individually2
+. The key towards designing an approxi-
+mation algorithm that is both accurate and efficient lies in
+enabling the reuse of Hessians between rows with distinct
+pruning masks. We now propose an algorithm that achieves
+this in a principled manner.
+Equivalent Iterative Perspective. To motivate our algo-
+rithm, we first have to look at the row-wise weight recon-
+struction from a different iterative perspective, using the
+classic OBS update (Hassibi et al., 1993; Singh & Alis-
+tarh, 2020; Frantar et al., 2021). Assuming a quadratic
+approximation of the loss, for which the current weights
+w are optimal, the OBS update δm provides the optimal
+adjustment of the remaining weights to compensate for the
+removal of the weight at index m, incurring error εm:
+δm = −
+wm
+[H−1]mm
+· H−1
+:,m, εm =
+w2
+m
+[H−1]mm
+. (3)
+Since the loss function corresponding to the layer-wise prun-
+ing of one row of W is a quadratic, the OBS formula is exact
+in this case. Hence, w+δm is the optimal weight reconstruc-
+tion corresponding to mask {m}C
+. Further, given an opti-
+mal sparse reconstruction w(M)
+corresponding to mask M,
+we can apply OBS again to find the optimal reconstruction
+for mask M′
+= M − {m}. Consequently, this means that
+instead of solving for a full mask M = {m1, . . . , mp}C
+di-
+rectly, we could iteratively apply OBS to individually prune
+the weights m1 up until mp in order, one-at-a-time, reducing
+an initially complete mask to M, and will ultimately arrive
+at the same optimal solution as applying the closed-form
+regression reconstruction with the full M directly.
+Optimal Partial Updates. Applying the OBS update δm
+potentially adjusts the values of all available parameters (in
+the current mask M) in order to compensate for the removal
+of wm. However, what if we only update the weights in a
+subset U ⊆ M among remaining unpruned weights? Thus,
+we could still benefit from error compensation, using only
+weights in U, while reducing the cost of applying OBS.
+Such a partial update can indeed be accomplished by simply
+computing the OBS update using HU, the Hessian corre-
+sponding to U, rather than HM, and updating only wU.
+Importantly, the loss of our particular layer-wise problem
+remains quadratic also for U and the OBS updates are still
+optimal: the restriction to U does not incur any extra approx-
+imation error by itself, only the error compensation might
+not be as effective, as less weights are available for adjust-
+ment. At the same time, if |U| < |M|, then inverting HU
+will be a lot faster than inverting HM. We will now utilize
+this mechanism to accomplish our goal of synchronizing the
+masked Hessians across all rows of W.
+Hessian Synchronization. In the following, assume a fixed
+ordering of the input features j = 1, . . . , dcol. Since those
+are typically arranged randomly, we will just preserve the
+given order for simplicity, but any permutation could in
+principle be chosen. Next, we define a sequence of dcol
+index subsets Uj recursively as:
+Uj+1 = Uj − {j} with U1 = {1, . . . , dcol}. (4)
+In words, starting with U1 being the set of all indices, each
+subset Uj+1 is created by removing the smallest index from
+the previous subset Uj. These subsets also impose a se-
+quence of inverse Hessians (HUj )−1
+= ((XX⊤
+)Uj )−1
+which we are going to share across all rows of W. Cru-
+cially, following (Frantar et al., 2022b), the updated inverse
+(HUj+1 )−1
+can be calculated efficiently by removing the
+first row and column, corresponding to j in the original
+H, from B = (HUj )−1
+in O(d2
+col) time via one step of
+Gaussian elimination:
+(HUj+1
+)−1
+=
+⟦glyph⟧
+B −
+1
+[B]11
+· B:,1B1,:
+⟦glyph⟧
+2:,2:
+, (5)
+with (HU1 )−1
+= H−1
+. Hence, the entire sequence of dcol
+inverse Hessians can be calculated recursively in O(d3
+col)
+time, i.e. at similar cost to a single extra matrix inversion
+on top of the initial one for H−1
+.
+Once some weight wk has been pruned, it should not be
+updated anymore. Further, when we prune wk, we want to
+update as many unpruned weights as possible for maximum
+error compensation. This leads to the following strategy:
+iterate through the Uj and their corresponding inverse Hes-
+sians (HUj
+)−1
+in order and prune wj if j ̸∈ Mi, for all rows
+i. Importantly, each inverse Hessian (HUj
+)−1
+is computed
+only once and reused to remove weight j in all rows where it
+is part of the pruning mask. A visualization of the algorithm
+can be found in Figure 4.
+Computational Complexity. The overall cost consists of
+three parts: (a) the computation of the initial Hessian, which
+takes time Θ(n · d2
+col) where n is the number of input sam-
+ples used—we found that taking the number of samples
+n to be a small multiple of dcol is sufficient for good and
+stable results, even on very large models (see Appendix A);
+(b) iterating through the inverse Hessian sequence in time
+O(d3
+col) and (c) the reconstruction/pruning itself. The latter
+cost can be upper bounded by the time it takes to apply (3)
+to all drow rows of W for all dcol columns in turn, which is
+O(dcoldrowdcol). In total, this sums up to O(d3
+col + drowd2
+col).
+For Transformer models, this is simply O(d3
+hidden), and is
+thus a full dhidden-factor more efficient than exact recon-
+struction. This means that we have reached our initial goal,
+as this complexity will be sufficient to make our scheme
+practical, even for extremely large models.
+Weight Freezing Interpretation. While we have motivated
+the SparseGPT algorithm as an approximation to the ex-
+act reconstruction using optimal partial updates, there is
+also another interesting view of this scheme. Specifically,
+consider an exact greedy framework which compresses a
+weight matrix column by column, always optimally updat-
+ing all not yet compressed weights in each step (Frantar
+et al., 2022b;a). At first glance, SparseGPT does not seem
+to fit into this framework as we only compress some of the
+weights in each column and also only update a subset of
+the uncompressed weights. Yet, mechanically, “compress-
+ing” a weight ultimately means fixing it to some specific
+value and ensuring that it is never “decompressed” again via
+some future update, i.e. that it is frozen. Hence, by defining
+column-wise compression as:
+compress(wj
+)i = 0 if j ̸∈ Mi and wj
+i otherwise, (6)
+i.e. zeroing weights not in the mask and fixing the rest to
+their current value, our algorithm can be interpreted as an
+exact column-wise greedy scheme. This perspective will
+allow us to cleanly merge sparsification and quantization
+into a single compression pass.
+3.2. Adaptive Mask Selection
+So far, we have focused only on weight reconstruction, i.e.
+assuming a fixed pruning mask M. One simple option
+for deciding the mask, following AdaPrune (Hubara et al.,
+2021a), would be via magnitude pruning (Zhu & Gupta,
+2017). However, recent work (Frantar et al., 2022b) shows
+that updates during pruning change weights significantly
+due to correlations, and that taking this into account in the
+mask selection yields better results. This insight can be
+integrated into SparseGPT by adaptively choosing the
+mask while running the reconstruction.
+One obvious way of doing so would be picking the p% easi-
+est weights to prune in each column i when it is compressed,
+leading to p% overall sparsity. The big disadvantage of this
+approach is that sparsity cannot be distributed non-uniformly
+across columns, imposing additional unnecessary structure.
+This is particularly problematic for massive language mod-
+els, which have a small number of highly-sensitive outlier
+features (Dettmers et al., 2022; Xiao et al., 2022).
+We remove this disadvantage via iterative blocking. More
+precisely, we always select the pruning mask for Bs = 128
+columns at a time (see Appendix A), based on the OBS
+reconstruction error ε from Equation (3), using the diagonal
+values in our Hessian sequence. We then perform the next
+Bs weight updates, before selecting the mask for the next
+block, and so on. This procedure allows non-uniform selec-
+tion per column, in particular also using the corresponding
+Hessian information, while at the same time considering
+also previous weight updates for selection. (For a single
+column j, the selection criterion becomes the magnitude, as
+[H−1
+]jj is constant across rows.)
+3.3. Extension to Semi-Structured Sparsity
+SparseGPT is also easily adapted to semi-structured pat-
+terns such as the popular n:m sparsity format (Zhou et al.,
+2021; Hubara et al., 2021a) which delivers speedups in its
+2:4 implementation on Ampere NVIDIA GPUs. Specifi-
+cally, every consecutive m weights should contain exactly
+n zeros. Hence, we can simply choose blocksize Bs = m
+and then enforce the zeros-constraint in the mask selection
+for each row by picking the n weights which incur the low-
+est error as per Equation (3). A similar strategy could also
+be applied for other semi-structured pruning patterns. Fi-
+nally, we note that a larger Bs would not be useful in this
+semi-structured scenario since zeros cannot be distributed
+non-uniformly between different column-sets of size m.
+3.4. Full Algorithm Pseudocode
+Algorithm 1 The SparseGPT algorithm. We prune the
+layer matrix W to p% unstructured sparsity given inverse
+Hessian H−1
+= (XX⊤
++ λI)−1
+, lazy batch-update block-
+size B and adaptive mask selection blocksize Bs; each Bs
+consecutive columns will be p% sparse.
+M ← 1drow×dcol // binary pruning mask
+E ← 0drow×B // block quantization errors
+H−1
+← Cholesky(H−1
+)⊤
+// Hessian inverse information
+for i = 0, B, 2B, . . . do
+for j = i, . . . , i + B − 1 do
+if j mod Bs = 0 then
+M:,j:(j+Bs) ← mask of (1 − p)% weights wc ∈
+W:,j:(j+Bs) with largest w2
+c /[H−1
+]2
+cc
+end if
+E:,j−i ← W:,j / [H−1
+]jj // pruning error
+E:,j−i ← (1 − M:,j) · E:,j−i // freeze weights
+W:,j:(i+B) ← W:,j:(i+B)−E:,j−i·H−1
+j,j:(i+B) // update
+end for
+W:,(i+B): ← W:,(i+B): − E · H−1
+i:(i+B),(i+B): // update
+end for
+W ← W · M // set pruned weights to 0
+With the weight freezing interpretation discussed at the end
+of Section 3.1, the SparseGPT reconstruction can be cast
+in the column-wise greedy framework of the recent quanti-
+zation algorithm GPTQ (Frantar et al., 2022a). This means
+we can also inherit several algorithmic enhancements from
+GPTQ, specifically: precomputing all the relevant inverse
+Hessian sequence information via a Cholesky decompo-
+sition to achieve numerical robustness and applying lazy
+batched weight matrix updates to improve the compute-to-
+memory ratio of the algorithm. Our adaptive mask selection,
+as well as its extensions to semi-structured pruning, are
+compatible with all of those extra techniques as well.
+Algorithm 1 presents the the unstructured sparsity version
+of the SparseGPT algorithm in its fully-developed form,
+integrating all the relevant techniques from GPTQ.
+3.5. Joint Sparsification & Quantization
+Algorithm 1 operates in the column-wise greedy framework
+of GPTQ, thus sharing the computationally heavy steps of
+computing the Cholesky decomposition of H−1
+and con-
+tinuously updating W. This makes it possible to merge
+both algorithms into a single joint procedure. Specifically,
+all weights that are frozen by SparseGPT are additionally
+quantized, leading to the following generalized errors to be
+compensated in the subsequent update step:
+E:,j−i ← (W:,j − M:,j · quant(W:,j)) / [H−1
+]jj, (7)
+where quant(w) rounds each weight in w to the nearest
+value on the quantization grid. Crucially, in this scheme,
+sparsification and pruning are performed jointly in a single
+pass at essentially no extra cost over SparseGPT. More-
+over, doing quantization and pruning jointly means that
+later pruning decisions are influenced by earlier quantiza-
+tion rounding, and vice-versa. This is in contrast to prior
+joint techniques (Frantar et al., 2022b), which first sparsify
+a layer and then simply quantize the remaining weights.
+
+---
+
+2
+For example, structured (column-wise) pruning ResNet50 to
+> 50% structured sparsity without accuracy loss is challenging,
+even with extensive retraining (Liu et al., 2021), while unstructured
+pruning to 90% sparsity is easily achievable with state-of-the-art
+methods (Evci et al., 2020; Peste et al., 2021).
+
+Figure 4. [Left] Visualization of the SparseGPT reconstruction algorithm. Given a fixed pruning mask M, we incrementally prune
+weights in each column of the weight matrix W, using a sequence of Hessian inverses (HUj )−1
+, and updating the remainder of the
+weights in those rows, located to the “right” of the column being processed. Specifically, the weights to the “right” of a pruned weight
+(dark blue) will be updated to compensate for the pruning error, whereas the unpruned weights do not generate updates (light blue).
+[Right] Illustration of the adaptive mask selection via iterative blocking.

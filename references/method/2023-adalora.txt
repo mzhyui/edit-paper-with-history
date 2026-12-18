@@ -1,0 +1,255 @@
+Source: 2023-adalora.pdf
+Paper: AdaLoRA: Adaptive Budget Allocation for Parameter-Efficient Fine-Tuning
+Venue: ICLR 2023
+Category: method
+Sections: 3 AdaLoRA Method
+================================================================================
+
+3 ADALORA METHOD
+Our method contains two important components: (i) SVD-based adaptation, which formulates
+the incremental matrices in the form of singular value decomposition; (ii) Importance-aware rank
+allocation, which prunes redundant singular values based on our newly-designed importance metric.
+3.1 SVD-BASED ADAPTATION
+As mentioned in Section 1, we propose to parameterize the incremental updates of the pre-trained
+weight matrices in the form of singular value decomposition:
+W = W(0)
++ ∆ = W(0)
++ PΛQ, (3)
+where P ∈ Rd1×r
+and Q ∈ Rr×d2
+represent the left/right singular vectors of ∆ and the diagonal
+matrix Λ ∈ Rr×r
+contains the singular values {λi}1≤i≤r with r ≪ min(d1, d2). We further denote
+Gi = {P∗i, λi, Qi∗} as the triplet containing the i-th singular value and vectors. In practice, since
+Λ is diagonal, we only need to save it as a vector in Rr
+. Λ is initialized with zero while P and Q
+adopt a random Gaussian initialization to ensure ∆ = 0 at the beginning of training. To enforce the
+orthogonality of P and Q, i.e., P⊤
+P = QQ⊤
+= I, we utilize the following regularizer2
+:
+R(P, Q) = ∥P⊤
+P − I∥2
+F + ∥QQ⊤
+− I∥2
+F. (4)
+In our method, Λ is iteratively pruned to adjust the rank after each gradient decent step. As mentioned
+in Section 1, one can directly compute SVD for every ∆ to manipulate singular values. The
+computational complexity, however, is O(min(d1, d2)d1d2). It becomes extremely expensive to
+iteratively apply SVD for a large number of high-dimensional incremental matrices. In contrast, our
+parameterization avoids intensive SVD computation, greatly releasing the computational overhead.
+We remark that one can also apply structured pruning to LoRA to control the rank (i.e., prune BA
+doublet-wise in (1)), whereas it has the following disadvantages. First, when a doublet is measured as
+unimportant, we have to prune all of its elements. It makes scarcely possible to reactivate the pruned
+doublets as their entries are all zeroed out and not trained. In contrast, AdaLoRA only masks out
+the singular values based on (3) while the singular vectors are always maintained. It preserves the
+potential of future recovery for the triplets dropped by mistake. Second, A and B of LoRA are not
+orthogonal, meaning the doublets can be dependent with each other. Discarding the doublets can
+incur larger variation from the original matrix than truncating the smallest singular values. Therefore,
+the incremental matrices are often altered dramatically after each step of rank allocation, which
+causes training instability and even hurts generalization. To demonstrate this point, we present an
+ablation study in Section 4.4, which compares AdaLoRA with structured pruning for LoRA.
+3.2 IMPORTANCE-AWARE RANK ALLOCATION
+We apply the SVD-based adaptation (3) to every weight matrix including Wq, Wk, Wv, Wf1 and
+Wf2 of each transformer layer. In order to control the budget, we iteratively prune singular values
+in correspondence to their importance score during the training. For clear reference, we use k to
+index the incremental matrix, i.e., ∆k = PkΛkQk for k = 1, . . . , n, where n is the number of
+adapted weight matrices. We denote the i-th triplet of ∆k as Gk,i = {Pk,∗i, λk,i, Qk,i∗} and its
+importance score as Sk,i. We further denote the parameter sets P = {Pk}n
+k=1, E = {Λk}n
+k=1,
+Q = {Qk}n
+k=1 and training cost as C(P, E, Q). With the regularization (4), the training objective
+is given by L(P, E, Q) = C(P, E, Q) + γ
+Pn
+k=1 R(Pk, Qk), where γ > 0 is the regularization
+coefficient. At the t-th step, we first take a stochastic gradient step to update P
+(t)
+k , Λ
+(t)
+k and Q
+(t)
+k for
+k = 1, . . . , n. Specifically, for Λ
+(t)
+k
+Λ̃
+(t)
+k = Λ
+(t)
+k − η∇Λk
+L(P(t)
+, E(t)
+, Q(t)
+), (5)
+2
+We present the experiments in Appendix G to verify the effectiveness of the regularization.
+where η > 0 is learning rate. Then, given importance score S
+(t)
+k , the singular values are pruned
+following
+Λ
+(t+1)
+k = T (Λ̃
+(t)
+k , S
+(t)
+k ), with T (Λ̃
+(t)
+k , S
+(t)
+k )ii =
+⟦glyph⟧
+Λ̃
+(t)
+k,ii S
+(t)
+k,i is in the top-b(t)
+of S(t)
+,
+0 otherwise,
+(6)
+where S(t)
+= {S
+(t)
+k,i}1≤k≤n,1≤i≤r contains the importance score of all triplets. Here b(t)
+is the budget
+of remaining singular values at the t-th step, which we explain more in Section 3.3. In this way, we
+leave more budget to the incremental matrices of higher priority by pruning the singular values of
+less important ones. In the sequel, we introduce several options to design the importance score.
+Magnitude of singular values is the most straightforward way to quantify the importance of every
+triplet, i.e., Sk,i = |λk,i|. In this way, only the least significant singular values are discarded. It
+minimizes the deviation from the original matrix and further stabilizes the training. Many existing
+methods use this criterion to control the rank of matrix (Cai et al., 2010; Koltchinskii et al., 2011;
+Toh & Yun, 2010). However, we remark that such a simple metric cannot properly quantify the
+contribution of parameters to model performance.
+Sensitivity-based importance is another option for importance scoring, which quantifies the sensi-
+tivity of parameters to the training loss (Molchanov et al., 2019; Sanh et al., 2020; Liang et al., 2021;
+Zhang et al., 2022). The prior work, however, leverages the sensitivity to quantify the importance of
+single entries and applies it for unstructured pruning that prunes weights element-wise. When it turns
+to our case, we have to design a new metric as the triplets are discarded group-wise. Every entry’s
+sensitivity ought to be considered and properly combined to quantify the overall contribution of the
+triplet to model performance. Therefore, we propose a newly-designed importance metric in account
+of both the singular value and vectors in triplet Gk,i:
+Sk,i = s(λk,i) +
+1
+d1
+d1
+X
+j=1
+s(Pk,ji) +
+1
+d2
+d2
+X
+j=1
+s(Qk,ij), (7)
+where we calculate the mean importance of Pk,∗i and Qk,i∗ such that Sk,i does not scale with the
+number of parameters in Gk,i. Here s(·) is a specific importance function for single entries. We can
+adopt the sensitivity for s(·), which is defined as the magnitude of the gradient-weight product:
+I(wij) = |wij∇wij
+L|, (8)
+where wij is any trainable parameter. (8) essentially approximates the change in loss when a parameter
+is zeroed out. If the removal of a parameter has a large influence, then the model is sensitive to it and
+we should retain it (Molchanov et al., 2019; Liang et al., 2021; Zhang et al., 2022).
+However, Zhang et al. (2022) point out that the sensitivity in (8) is not yet a reliable importance indi-
+cator. Such a score is estimated on the sampled mini batch. The stochastic sampling and complicated
+training dynamics incur high variability and large uncertainty for estimating the sensitivity with (8).
+Therefore, Zhang et al. (2022) propose to resolve this issue by sensitivity smoothing and uncertainty
+quantification:
+I
+(t)
+(wij) =β1I
+(t−1)
+(wij) + (1 − β1)I(t)
+(wij) (9)
+U
+(t)
+(wij) =β2U
+(t−1)
+(wij) + (1 − β2) I(t)
+(wij) − I
+(t)
+(wij) , (10)
+where 0 < β1, β2 < 1. I
+(t)
+is the smoothed sensitivity by exponential moving average and U
+(t)
+is
+the uncertainty term quantified by the local variation between I(t)
+and I
+(t)
+. Then they define the
+importance as the product between I
+(t)
+and U
+(t)
+, which can be another option for s(·):
+s(t)
+(wij) = I
+(t)
+(wij) · U
+(t)
+(wij). (11)
+We present a detailed ablation study in Section 4.4 to compare the performance of different importance
+metrics. We find the proposed metric (7) based on the sensitivity variant (11) generally performs best.
+We summarize the detailed algorithm in Algorithm 1.
+Algorithm 1 AdaLoRA
+1: Input: Dataset D; total iterations T; budget schedule {b(t)
+}T
+t=0; hyperparameters η, γ, β1, β2.
+2: for t = 1, . . . , T do
+3: Sample a mini-batch from D and compute the gradient ∇L(P, E, Q);
+4: Compute the sensitivity I(t)
+in (8) for every parameter in {P, E, Q};
+5: Update I
+(t)
+as (9) and U
+(t)
+as (10) for every parameter in {P, E, Q};
+6: Compute S
+(t)
+k,i by (7), for k = 1, . . . , n and i = 1, . . . , r ;
+7: Update P
+(t+1)
+k = P
+(t)
+k − η∇Pk
+L(P, E, Q) and Q
+(t+1)
+k = Q
+(t)
+k − η∇Qk
+L(P, E, Q);
+8: Update Λ
+(t+1)
+k = T (Λ
+(t)
+k − η∇Λk
+L(P, E, Q), S
+(t)
+k ) given the budget b(t)
+.
+9: end for
+10: Output: The fine-tuned parameters {P(T )
+, E(T )
+, Q(T )
+}.
+3.3 GLOBAL BUDGET SCHEDULER
+As mentioned in Section 1, adjusting the rank is naturally to control the parameter budget in the
+context of low-rank adaptation. Hence we define the budget b(t)
+as the total rank of all incremental
+matrices, i.e., the number of total singular values. Recall that the budget allocation is iteratively
+conducted during the fine-tuning. To facilitate the training, we propose a global budget scheduler.
+Specifically, we start from an initial budget b(0)
+that is slightly higher than the target budget b(T )
+(e.g.,
+1.5 times of b(T )
+). We set the initial rank of each incremental matrix as r = b(0)
+/n. We warm up
+the training for ti steps, and then follow a cubic schedule to decrease the budget b(t)
+until it reaches
+b(T )
+. Finally, we fix the resulting budget distribution and fine-tune the model for tf steps. The exact
+equation for the budget schedule is presented in Appendix A. This allows AdaLoRA to explore the
+parameter space first and then focus on the most important weights later.

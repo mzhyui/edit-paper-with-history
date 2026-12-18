@@ -1,0 +1,18 @@
+Source: 2025-small-singular-values.pdf
+Paper: Small Singular Values Matter: A Random Matrix Analysis of Transformer Models
+Venue: NeurIPS 2025
+Category: discussion-and-limitations
+Sections: Limitations
+================================================================================
+
+Limitations
+We show empirical evidence that the singular vectors corresponding to the smallest singular values
+encode important directions in the data. In case of the Down-Projection matrix of Llama and the
+Attention-Output matrices we do not observe an enhanced overlap with the activation covariance
+matrix, while the smallest singular values of the Down-Projection matrix are still important for model
+performance, as the perplexity increases upon their removal. We argue that this is due to the lack
+of a non-linearity in these layers, however further research is needed to clarify this. Similarly, we
+argue that the laziness of the Attention-Output matrix is responsible for the lack of overlap with
+the activations, which needs to be verified in more detail. To further strengthen the validity of our
+theoretical model, the covariance of the noise present in multiple LLM weight matrices should be
+computed, which is only possible when doing multiple training runs.

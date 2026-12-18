@@ -1,0 +1,290 @@
+Source: 2025-knots.pdf
+Paper: Model Merging with SVD to Tie the Knots
+Venue: ICLR 2025
+Category: experiments
+Sections: 5 Experiments and Results
+================================================================================
+
+5 EXPERIMENTS AND RESULTS
+We validate KnOTS across diverse benchmarks spanning both vision and language domains. We
+first evaluate KnOTS on the popular “per-task” setting across both vision and language tasks (§ 5.2).
+Here, models finetuned on distinct datasets are merged and then evaluated on each dataset separately.
+KnOTS consistently improves the capabilities of existing merging methods across all experiments.
+Second, we study the capabilities of merging methods building general models by introducing a
+new benchmark (§ 5.3). Despite being very challenging, KnOTS is still capable of uplifting existing
+merging approaches. Third, we conduct extensive analysis on different facets of KnOTS (§ 5.4).
+5.1 EXPERIMENTAL DETAILS
+Models. We use ViT-B/32 or ViT-L/16 (Dosovitskiy et al., 2021) for all our vision experiments.
+These are two variants of the CLIP vision encoder (Radford et al., 2021) that are finetuned separately
+on a variety of tasks. Our natural language experiments are conducted with LLama3-8B model (AI,
+2024) across different natural language inference (NLI) tasks. As in (Hu et al., 2022), we only apply
+LoRA on the weight matrices in the attention layers: namely the key, query, value and output layers.
+Unless otherwise specified, each LoRA has a rank of 16. Further training details are found in App. D.
+Merging methods. As discussed in § 3, we restrict our scope to gradient-free merging methods in
+this work. To the best of our knowledge, there are only four such merging methods for our setting:
+RegMean (Jin et al., 2023), Task-Arithmetic (TA) (Ilharco et al., 2023), TIES (Yadav et al., 2023),
+and DARE (Yu et al., 2024). RegMean (Jin et al., 2023) is a merging approach that also aligns the
+weights of each model. It does this by solving a closed-form locally linear regression problem at
+every model layer. This results in obtaining a transformation matrix for each models’ task-updates,
+that when applied aligns the updates between models. In contrast, TA, TIES and DARE assume that
+the task updates between models stemming from a shared pre-trained checkpoint are functionally
+aligned and directly merge them.
+TA (Ilharco et al., 2023) merges models finetuned on different tasks with the same pretrained
+checkpoint by linearly summing their parameters. They apply a summation-weight (termed “scaling
+coefficient”) to the parameters of each model that achieves the best merged model performance
+over a held-out validation set. Instead of tuning a unique scaling co-efficient for each task-vector
+which may be expensive and does not scale well, we only tune a single scaling co-efficient for all
+models as recommended by Ilharco et al. (2023); Yadav et al. (2023). TIES (Yadav et al., 2023)
+extends TA by reducing noise and conflicts between parameters when merged. It reduces noise by
+pruning k parameters with the lowest magnitudes, and reduces parameter conflicts by also pruning
+those that lie in outlying directions—a step called “sign-resolution”. TIES then linearly sums the
+model parameters using the scaling coefficients and k for pruning, that achieve the best merged
+model over the held-out set. DARE (Yu et al., 2024) reduces noise by randomly pruning parameters
+following a Bernoulli distribution with probability p. The remaining parameters are then rescaled
+by 1/(1 − p) to account for scale lost from pruned parameters. Afterwards, DARE typically employs
+sign-resolution of TIES (specified by DARE-TIES). To account for its random pruning step, we run
+all DARE experiments across three separate seeds, and report the best performance. KnOTS can be
+coupled with merging methods such as these latter three by applying them directly on aligned [V (i)
+]T
+parameters. Note that we make an exception for methods like TIES (Yadav et al., 2023) that involve
+magnitude-based model pruning. While model-scale is absent in [V (i)
+]T
+(its row-wise magnitudes are
+≤ 1 by definition), it is retained in Σ. Thus, we may apply such operations on Σ[V (i)
+]T
+, but merge
+using the newly pruned [V (i)
+]T
+s. Additionally, we observe that applying KnOTS on TA reduces to
+performing TA:
+Pn
+i=1 α(i)
+∆W
+(i)
+j =
+Pn
+i=1 αiUΣ[V
+(i)
+j ]T
+= UΣ
+Pn
+i=1 αi[V
+(i)
+j ]T
+. Thus, KnOTS on
+TA can be considered a generalization of TA: KnOTS reduces to the standard merging method when
+its alignment is not leveraged. We refer to all methods we apply KnOTS to by prefixing their names
+with KnOTS (e.g., KnOTS on TIES is denoted by KnOTS-TIES). Inspired by the recommendations
+made by each merging baseline, we tune hyperparameters such as scaling-coefficient, top-K and
+DARE-pruning-co-efficient as described in C. Note: KnOTS does not require any new hyperparameter
+to be tuned apart from the ones used by the original merging methods.
+In some experiments, we add the “Ensemble” as a baseline, which consists of all models used in a
+particular merging evaluation. The ensemble passes an input in parallel to all models, and predicts its
+class according to the highest confidence prediction across all models.
+Metrics. We report the absolute accuracy of all individual finetuned models on their respective
+datasets, and utilize these for merging. Similar to Ilharco et al. (2023); Yadav et al. (2023), we
+compare our merging methods via “normalized-accuracy” wherever applicable. This is obtained
+by dividing the performance of a merged model on a task (e.g., Cars (Krause et al., 2013)) by the
+performance of the original model finetuned on the task. For instance, the normalized accuracy for
+a given task-i is computed as Accuracy of merged model on task-i
+Accuracy of finetuned model on task-i . This metric shows how close the merged
+model gets to the original finetuned model for each task. Certain experiment settings study different
+generalization properties and thus have different metrics. For the remainder of this paper, we assume
+all accuracy measurements are normalized, and define other metrics in their relevant sections.
+5.2 PER-TASK EVALUATIONS ON VISION AND NLP SETTINGS
+We first compare KnOTS’s ability to improve existing merging methods in the popular “per-task”
+experiment settings (Ilharco et al., 2023; Yadav et al., 2023; Tang et al., 2024). These settings
+comprise of merging a set of models independently finetuned on different datasets into a single model,
+and then evaluating it on each dataset independently—using only its examples and labels. This way,
+the merged model is judged on its ability to preserve the individual skills of each original model.
+Merging eight ViT-B/32 models finetuned on image classification datasets. We follow the image
+classification benchmark from Ilharco et al. (2023) and merge models finetuned on eight different
+datasets: Cars (Krause et al., 2013), DTD (Cimpoi et al., 2014), EuroSAT (Helber et al., 2019),
+GTSRB Stallkamp et al. (2011), MNIST (LeCun, 1998), RESISC45 (Cheng et al., 2017), SUN397
+(Xiao et al., 2016) and SVHN (Netzer et al., 2011). Like Ilharco et al. (2023); Yadav et al. (2023),
+we report normalized per-task accuracies and their average. Tab. 1 reports merging performances.
+Interestingly, nearly all merging methods achieve comparable performance. However, applying
+KnOTS on both TIES and DARE-TIES elevates their respective performances, with KnOTS-TIES
+strengthening TIES by 4.3% average normalized accuracy. Note, we also compare against a popular
+gradient-based approach—Fisher weight averaging (Matena & Raffel, 2022) in App. E and achieve
+considerable gains, though gradient-based merging is not our focus.
+Table 2: Normalized per-task avg. image clas-
+sification results. We merge eight ViT-L/14
+models finetuned with LoRA on eight vision
+datasets. We report the average normalized accu-
+racies against average absolute accuracy of the
+finetuned models: 92.3%. KnOTS is best.
+KnOTS
+TA TIES DARE-TIES TIES DARE-TIES
+74.4 75.2 74.7 78.2 75.6
+KnOTS scales to ViT-L/14 models. We also eval-
+uate how KnOTS is affected by merging larger
+vision models. Specifically, we merge eight ViT-
+L/14 models finetuned with LoRA on the same
+datasets as our ViT-B/32 counterparts. We then
+evaluate the merged model’s normalized per-task
+accuracies over each dataset. Results for several
+merging methods are summarized in Tab. 2.
+While performance of all merging methods im-
+prove with the larger models, KnOTS notably con-
+sistently outperforms the baselines in both KnOTS-TIES and KnOTS-DARE-TIES. Additionally,
+KnOTS-TIES is still capable of improving TIES by 3%, showing its ability to maintain performance
+with scale.
+Table 3: Normalized per-task avg. NLI results.
+We merge six LLama3-8B models finetuned with
+LoRA on different NLI datasets. All numbers
+are normalized against the absolute average per-
+task accuracy of the individual finetuned models:
+92.9%. KnOTS performs best.
+KnOTS
+TA TIES DARE-TIES TIES DARE-TIES
+90.2 90.0 90.9 92.9 91.1
+KnOTS performs well on LLMs. We also eval-
+uate KnOTS in the NLI setting, by merging six
+PEFT llama3-8B (AI, 2024) models finetuned on
+SNLI (Bowman et al., 2015), MNLI (Williams
+et al., 2018), SICK (Marelli et al., 2014), QNLI,
+RTE (Wang et al., 2019), and SCITAIL (Khot
+et al., 2018). Each of these tasks involves perform-
+ing a 3-way classification to determine whether
+a given “hypothesis” is true (entailment), false
+(contradiction) or inconclusive (neutral) compared
+to a given “premise.” QNLI, RTE and SCITAIL
+only employ two of the three classes, so we simply mask the missing label when finetuning and
+evaluating on these datasets. Tab. 3 shows the results of merging these models using TA, TIEs,
+DARE-TIES, KnOTS-TIES and KnOTS-DARE-TIES. Overall, we observe that KnOTS-TIES sig-
+nificantly outperforms baseline merging methods by up to 2.9% average normalized accuracy, and
+KnOTS-DARE-TIES further improves DARE-TIES by .2%. This demonstrates the power of utilizing
+KnOTS to align LoRA models even on dramatically larger models (8B parameters), and its robustness
+across modalities.
+5.3 A NEW BENCHMARK TOWARDS BUILDING GENERAL MODELS
+Table 4: Eight models joint-task results. We
+merge eight ViT-B/32 models finetuned with
+LoRA on different datasets. We report the joint-
+task “Union” performances for several merging
+methods. KnOTS-TIES performs the best.
+Metric
+Method
+KnOTS
+Ensemble TA TIES DARE-TIES TIES DARE-TIES
+Hits@1 40.7 43.6 43.6 44.0 46.8 45.2
+Hits@3 63.1 65.3 65.3 66.4 68.1 66.9
+Hits@5 72.6 74.0 73.9 75.1 76.3 75.3
+We further introduce a new experimental setting to
+the eight vision per-task benchmark in Tab. 1, that
+we call the “joint-task.” This task differs from the
+“per-task” regime in that it evaluates merged mod-
+els over the union of all inputs and labels across
+every vision-task. The joint-task is significantly
+more challenging than the per-task counterpart as
+it explicitly examines whether a merged model is
+a general model: whether it can classify any input
+to any label.
+After aggregating the labels across all eight tasks
+and removing duplicates (e.g., MNIST (LeCun, 1998) and SVHN (Netzer et al., 2011) have the same
+labels), we obtain 748 unique labels over which to classify all the images across all datasets. As some
+labels in one task are hyponyms of those in another (e.g., “islet” in SUN397 (Xiao et al., 2016) and
+“island” in RESISC45 (Cheng et al., 2017)) making it challenging to distinguish labels, we report
+performance using “Hits@k.” This refers to the number of times the expected label is within the
+top-k predictions of a model (e.g., Hits@1 is accuracy). Tab. 4 shows the results over the “Union” of
+all images and labels across all tasks, when merging our ViT-B/32 LoRA models. Please see App. F
+for performances broken down by dataset. Overall, KnOTS-TIES significantly outperforms every
+baseline at all Hits@k levels on the extremely challenging “Union” evaluation—by up to 3.2% on
+Hits@1. Interestingly, we also observe that the ensemble performs particularly poorly in the joint
+setting. We posit this is due to certain models making over-confidently incorrect predictions on data
+from tasks they are not finetuned on, a notable issue in ensemble models (Kardan et al., 2021). We
+argue that the joint-task is an important benchmark for assessing a merged model’s generality, and
+we hope future work expands upon it.
+5.4 ADDITIONAL ANALYSIS & ABLATIONS
+We also conduct three analysis experiments to
+understand different facets of KnOTS. We conduct
+our analysis with KnOTS-TIES as it consistently
+achieves the best performance across all settings.
+KnOTS scales better with the number of mod-
+els. Following Ilharco et al. (2023); Yadav et al.
+(2023), we evaluate the performance of KnOTS
+on the eight per-task vision benchmark with our
+ViT-B/32 models as we increase the number of
+tasks being merged. Fig. 3 illustrates the same
+measuring performance with average normalized
+accuracies of the merged model, where the dots
+represent the performance of a model evaluated
+only on the tasks included in the merge, while the
+bars indicate the 95% confidence intervals based
+on random subselection of 28 task combinations.
+Notably, KnOTS-TIES achieves significantly bet-
+ter merging results compared to the baselines, with
+a performance gap that remains consistently > 4%
+(for >2 tasks being merged), underscoring its ro-
+bustness as the number of tasks increases.
+KnOTS is robust to different LoRA ranks.
+Fig. 4 shows the performance of KnOTS-TIES
+against TIES (Yadav et al., 2023) in merging our
+ViT-B/32 models trained at various LoRA ranks
+{4, 16, 64, 256, 768} on the eight per-task vi-
+sion benchmark. Note that these ViTs each have
+a feature dimension of 768, making our LoRA
+rank 768 setting “full rank”. The results consis-
+tently demonstrate that KnOTS-TIES outperforms
+TIES across all rank settings. In the very low rank
+setting (e.g., rank four), KnOTS improves TIES
+by 6% (64.6% normalized accuracy vs. 58.6%).
+The performance uplift continues with increasing
+LoRA rank, with KnOTS improving TIES by 4%
+in the full rank setting. This experiment highlights
+how KnOTS is both robust and scalable to merging
+models finetuned on diverse tasks with arbitrary
+LoRA rank.
+The way task-updates are concatenated matters. KnOTS concatenates task-updates column-wise
+before computing the SVD. In this experiment, we investigate the effects of concatenating them
+row-wise instead. We conduct our analysis using the same vision models from Tab. 1 and merge
+them with KnOTS-TIES. We observe that applying KnOTS-TIES after concatenating the rows of
+the task-updates achieves an average normalized accuracy of 65.4%. It performs 2.6% worse than
+KnOTS-TIES with column-wise task-update concatenation. We posit this may be due to the difference
+in the deconstructed task-update terms when concatenating them row-wise. Specifically, each update
+would be denoted by ∆W
+(i)
+j = U(i)
+ΣV , where ΣV are shared across all updates with different U(i)
+.
+In this way, the shared ΣV would act on distinct U(i)
+containing different information—which in turn
+may lower alignment. These results suggest that concatenating the updates column-wise is crucial to
+obtaining strong performance with KnOTS.
+
+---
+
+Table 1: Eight models per-task results. We merge eight ViT-B/32 models finetuned with LoRA on
+different image classification datasets. “Finetuned” refers to the accuracy of each finetuned model on
+the dataset it was trained on. We report the per-task (including the average) normalized-accuracies
+across other merging baselines. These describe how close they get to the “Finetuned” accuracy.
+KnOTS-TIES improves over baselines by up to 4.3% average accuracy.
+Method
+Datasets
+Cars DTD EuroSAT GTSRB MNIST RESISC45 SUN397 SVHN Avg
+Per-Task Absolute Accuracies (%)
+Finetuned 74.0 58.3 99.0 92.7 99.3 88.4 64.5 96.2 84.1
+Per-Task Accuracies of Merged Models Normalized Against Finetuned Models (%)
+RegMean 80.2 71.3 37.9 47.3 43.1 70.5 93.9 43.0 60.9
+TA 82.0 73.6 48.8 42.1 53.1 71.5 97.5 41.2 63.7
+TIES 82.2 72.8 50.0 36.8 56.8 69.4 96.9 44.6 63.7
+DARE-TIES 81.4 74.5 50.8 39.2 55.0 70.7 97.6 40.1 63.7
+KnOTS-TIES 82.7 73.7 49.3 48.9 68.9 70.9 95.5 53.8 68.0
+KnOTS-DARE-TIES 81.8 75.9 50.7 40.3 53.2 70.2 97.9 41.0 63.9
+
+Figure 3: KnOTS boosts performance with
+scale. KnOTS-TIES continues to see gains, out-
+performing original TIES (Yadav et al., 2023)
+and Task Arithmetic (TA) (Ilharco et al., 2023)
+when merging an increasing number of tasks
+in the per-task evaluation vision setting § 5.2.
+Performance is the average normalized accuracy
+with 95% confidence intervals over merging dif-
+ferent combinations of the tasks
+
+Figure 4: KnOTS boosts performance across
+LoRA ranks. KnOTS-TIES consistently outper-
+forms TIES (Yadav et al., 2023) across varying
+LoRA ranks in the per-task evaluation vision set-
+ting. Performance is reported in terms of average
+normalized accuracy across eight vision tasks.

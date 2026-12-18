@@ -1,0 +1,62 @@
+Source: 2024-fourierft.pdf
+Paper: Parameter-Efficient Fine-Tuning with Discrete Fourier Transform
+Venue: ICML 2024
+Category: related-work
+Sections: 2. Related Works
+================================================================================
+
+2. Related Works
+Parameter-Efficient Fine-Tuning. With the rapid expan-
+sion of large foundation models (LFM), it has become chal-
+lenging and important to efficiently adapt them for specific
+tasks. To this end, numerous methods for parameter-efficient
+fine-tuning (PEFT) are proposed, demonstrating impressive
+capabilities in both efficiency and accuracy. Existing PEFT
+methods are broadly partitioned into two categories: non-
+weight-based and weight-based methods.
+Non-weight-based methods do not optimize pre-trained
+LFMs at the weight level. Instead, they achieve fine-tunings
+by introducing additional modules or optimizing prompts
+and prefixes. Adapter tuning (He et al., 2021; Rebuffi et al.,
+2017; Pfeiffer et al., 2020; Houlsby et al., 2019; Rücklé et al.,
+2020; Lin et al., 2020) aims to introduce light-weighted neu-
+ral modules, called adapters, between pre-trained layers of
+the base model. These methods keep the pre-trained weights
+frozen and efficiently fine-tune the adapters for customized
+tasks. Prompt tuning (Brown et al., 2020; Lester et al., 2021;
+Gao et al., 2020; Diao et al., 2022) and prefix tuning (Li
+& Liang, 2021) insert additional prompts or prefix tokens
+to the layers of the base model. Weight-based methods,
+represented by LoRA (Hu et al., 2021), introduce and then
+update weight changes that can be merged with the original
+weights to avoid inference latency. LoRA’s innovation lies
+in the multiplication of low-rank matrices to approximate
+weight changes. Building upon this, AdaLoRA (Zhang et al.,
+2023) extends the LoRA method by distributing the param-
+eter budget across weight matrices with importance scores.
+Additionally, Q-LoRA (Dettmers et al., 2023) proposes to
+back-propagate gradients upon LoRA through a quantized
+pre-trained model with 4-bit NormalFloat.
+Here, we focus on weight-based methods and achieve huge
+parameter reduction with the powerful expressiveness of
+Fourier basis, rather than following the low-rank structure.
+Sparse Fourier Transform in Deep Learning. Sparse
+Fourier transform (SFT) has flourished in various fields of
+deep learning (DL). The SFT technique mainly involves
+using sparse spectral coefficients of significant (Xu et al.,
+2020; Ehrlich & Davis, 2019; Gueguen et al., 2018; Tang
+et al., 2022) or even random (Lin et al., 2014; Rawat et al.,
+2019; Herrmann, 2010) spectral entries, for representation
+learning. One important application of this technique is
+matrix recovery. Patel et al. (2011) designs a gradient-based
+compressed sensing method to recover images with their
+sparse Fourier information. Shechtman et al. (2014) pro-
+poses an efficient phase retrieval method that improves data
+recovery using sparse Fourier coefficients. Importantly, pre-
+vious works (Chen & Chi, 2013; Yang & Xie, 2016; Gao
+et al., 2022) show that even when the original data is not
+frequency-sparse, SFT can effectively recover the data with
+extremely few parameters. Although previous works lack
+studies on the recovery for the weight matrices of DL mod-
+els with SFT, the aforementioned methods provide potential
+support for this work.

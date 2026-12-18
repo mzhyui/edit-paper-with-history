@@ -1,0 +1,59 @@
+Source: 2025-moore.pdf
+Paper: MoORE: SVD-based Model MoE-ization for Conflict- and Oblivion-Resistant Multi-Task Adaptation
+Venue: NeurIPS 2025
+Category: related-work
+Sections: 2 Related Work and Preliminaries
+================================================================================
+
+2 Related Work and Preliminaries
+2.1 Adapter-based Methods for Multi-Task Adaptation
+Multi-task adaptation aims to fine-tune a pre-trained foundation model simultaneously or sequentially
+in multiple downstream tasks [34, 32]. Focusing on this problem, many adapter-based methods have
+been proposed [37, 50, 57, 65, 40]. In particular, denote the data of K tasks as {Dk}K
+k=1. Given a
+pre-trained foundation model, whose parameters are denoted as θ, multi-task adaptation can often be
+formulated in the framework of maximum likelihood estimation:
+max∆θ
+XK
+k=1
+Pθ∪∆θ(Dk), (1)
+where Pθ∪∆θ(Dk) denotes the likelihood of the k-th task’s data, which is parameterized by the
+original model parameters θ and the adapters’ parameters ∆θ.
+Unlike learning and ensembling different models, adapter-based methods improve the overall model
+performance by sharing parameters and domain knowledge across various tasks, leading to moderate
+increases in parameters and complexity. For instance, Hyperformer [44] utilizes a shared hyper-
+network to generate task-specific adapters, reducing the number of learnable parameters. Recently,
+some methods extend LoRA [25] to multi-task adaptation, e.g., MultiLoRA [68], MTL-LoRA [73],
+HydraLoRA [60], and so on, which learns multiple low-rank adapters to handle diverse tasks.
+2.2 Connections to MoE Architectures
+The Mixture-of-Experts (MoE) architecture was initially introduced by the work in [27], which is
+constructed by multiple specialized networks (called experts) and a router. Given an input data
+x ∈ X, the MoE derives the output y ∈ Y as y =
+PM
+m=1 gm(x)fm(x), where fm : X 7→ Y
+denotes the m-th expert, which achieves a mapping from the sample space X to the output space
+Y. g : X 7→ RM
+denotes the router, and gm denotes its m-th output. The router adjusts the experts’
+significance based on input data. When applying a sparse routing strategy, i.e., activating only a
+few experts for each input [55, 29, 17, 3, 16, 46], the MoE architecture supports building large-scale
+models while maintaining computational efficiency. Due to its advantages, many large language
+models, e.g., DeepSeek [12], Grok3, and Qwen32
+, are built based on MoE, and many efforts have
+been made to convert well-trained dense models into MoE architectures [28, 22, 52, 47, 78].
+As mentioned before, most existing adapter-based multi-task adaptation methods actually “MoE-ize”
+pre-trained models. Given a weight matrix W and its input x, these methods apply multiple low-rank
+adapters as experts [76, 14, 35, 41] and add them to the pre-trained models, i.e.,
+y = W x +
+XM
+m=1
+gm(x)BmAmx, (2)
+where Am and Bm are low-rank matrices constructing the m-th expert fm. For the router g(x),
+some attempts have been made to develop advanced routing strategies, e.g., the dynamic routing
+in AdaMoLE [38] and the token-task hybrid routing in HMoRA [31]. Recently, some new MoE
+architectures have been proposed, including the asymmetric “Hydra” structure in HydraLoRA [60],
+the LEMoE [66] for lifelong model editing, and the OMoE [18] for orthogonal output. However,
+the above methods rely purely on data-driven strategies to determine the experts’ functionality and
+domain knowledge. Without necessary regularization on the relations across different experts, the
+experts often suffer from the load imbalance issue, i.e., a limited number of experts are over-trained
+and applied for multiple tasks, while many experts are seldom used. This issue harms the capacity
+and generalizability of the models, increasing the risk of task conflict and oblivion.

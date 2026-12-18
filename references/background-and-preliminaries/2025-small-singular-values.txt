@@ -1,0 +1,110 @@
+Source: 2025-small-singular-values.pdf
+Paper: Small Singular Values Matter: A Random Matrix Analysis of Transformer Models
+Venue: NeurIPS 2025
+Category: background-and-preliminaries
+Sections: 3 Notation and Spectral Properties of LLMs
+================================================================================
+
+3 Notation and Spectral Properties of LLMs
+Large language models (LLMs) are typically composed of three main parts: an initial embedding
+layer, a repeated stack of transformer blocks, and a final output layer. Each transformer block
+B(l)
+, where l ∈ [1, N] denotes the block index, has the same internal structure and weight matrix
+shapes. In this work, we use a consistent naming convention for the weight matrices within each
+transformer block. The attention sub-layer uses the Query matrix W
+(l)
+Q , the Key matrix W
+(l)
+K , the
+Value matrix W
+(l)
+V , and the Attention-Output matrix W
+(l)
+O . These matrices form the multi-head
+attention mechanism, which can be written as
+Att(X) =
+⟦glyph⟧
+softmax
+⟦glyph⟧
+(WQX)(WKX)⊤
+√
+dk
+⟦glyph⟧
+(WV X)
+⟦glyph⟧
+WO . (1)
+Following the attention sub-layer, the feedforward sub-layer typically employs an Up-Projection
+matrix W
+(l)
+U and a Down-Projection matrix W
+(l)
+D . Depending on the architecture, there may also be a
+Gate-Projection matrix W
+(l)
+G . In the case of a Gated Linear Unit (GLU), these matrices are related by
+GLU(X) = [σ(WU X + bU ) ⊙ (WGX + bG)] WD , (2)
+where ⊙ denotes the Hadamard product. If no GLU is used, WU and WD are combined with a
+nonlinearity to form a standard feedforward layer.
+To analyze these weight matrices, we use a singular value decomposition (SVD) to factor each weight
+matrix into its singular values and singular vectors. For a matrix W ∈ Rm×n
+, the SVD is
+W = USV ⊤
+, (3)
+where U ∈ Rm×m
+and V ∈ Rn×n
+are orthogonal matrices containing the left and right singular
+vectors, respectively, and S ∈ Rm×n
+is a diagonal matrix holding the non-negative singular values.
+When q = n/m stays constant, m, n → ∞ and the entries of W are i.i.d. with finite variance σ and
+zero mean, the distribution of its singular values follows the Marchenko-Pastur (MP) law [30]
+P(ν) =
+(
+q
+πσ̃2ν
+q
+(ν2
++ − ν2)(ν2 − ν2
+−) ν ∈ [ν−, ν+]
+0 else
+(4)
+ν± = σ̃(1 ±
+p
+1/q) , σ̃ = σ
+√
+n , (5)
+where n ≥ m without loss of generality. In large, randomly initialized neural networks, the singular
+values of weight matrices typically approximate this distribution. After training, deviations from the
+MP law indicate learned structure, often manifested as outliers beyond the MP bounds [ν−, ν+]. Past
+work suggests that such outliers can signal effective feature learning [32, 44].
+When plotting the theoretical Marchenko-Pastur curve of an empirical matrix, we estimate the
+standard deviation of the underlying matrix as described in [4]. This is used in Figure 1 where we
+illustrate the Marchenko-Pastur distribution together with the spectra of trained and random weight
+matrices. We see that for random weight matrices of BERT size, where the smaller dimension
+has N = 768, the theoretical prediction agrees perfectly with the empirical spectrum as shown in
+panels (a) and (c). When training weight matrices, outliers emerge as shown in panels (b) and (d)
+for the Key and Up-Projection matrix of Pythia. An important observation is that in the case of
+square matrices, outliers can only emerge towards larger values. In the case of non-square matrices,
+the theoretical spectrum has a minimal value that is strictly larger than zero, allowing for outliers
+towards small singular values. Neglecting these values to construct a low rank matrix W′
+from W is
+often considered optimal as the norm |W′
+− W|2 is altered the least. However, we will show in the
+following that these singular values contribute significantly more to the performance of the network
+than larger singular values that remain in the bulk.
+
+---
+
+Figure 1: Spectra of random matrices (a,c) and trained matrices (b,d) in comparison to the theoretically
+predicted Marchenko curve for square matrices (a-b) and non-square matrices (c-d). Panel (a) shows
+that the theoretical prediction for a square matrix with dimension N=768 agrees perfectly with the
+empirical spectrum of a untrained weight matrix. Panel (b) shows that training led to the emergence
+of outliers in the Key matrix of the fifth block from a Pythia model. Panel (c) shows the perfect
+agreement of theory and initialized weight matrices in the case of non-square matrices. Square and
+non-square matrices differ fundamentally, as non-square matrices can also exhibit outliers to the left,
+as displayed in panel (d) for the Up-Projection matrix of block 5 for a Pythia model.
+
+Figure 2: Spectra and maximum overlap Ok of the corresponding right singular vectors with eigen-
+vectors of the activation covariance matrix (see Eq. (7)) for square matrices of different LLMs. We
+observe that outliers of the Marchenko-Pastur bulk have a significantly increased overlap, indicating
+that important information might be carried. In the case of square matrices, singular values can only
+exit the bulk in the region of large singular values.

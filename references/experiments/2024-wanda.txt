@@ -1,0 +1,226 @@
+Source: 2024-wanda.pdf
+Paper: A Simple and Effective Pruning Approach for Large Language Models
+Venue: ICLR 2024
+Category: experiments
+Sections: 4 Experiments; 5 Analysis
+================================================================================
+
+4 EXPERIMENTS
+Models and Evaluation. We evaluate Wanda on the two most widely adopted LLM model families:
+LLaMA 7B/13B/30B/65B (Touvron et al., 2023a) and LLaMA-2 7B/13B/70B (Touvron et al., 2023b)
+(LLaMA-2 34B is not released). Results for prior LLM families can be found in Appendix B. We
+measure the performance of pruned models on zero-shot tasks and language modeling. For zero-shot
+evaluation, we use seven tasks from EleutherAI LM Harness (Gao et al., 2021). Following previous
+works on LLM compression (Xiao et al., 2023; Frantar & Alistarh, 2023), we evaluate the perplexity
+on the held-out WikiText (Merity et al., 2016) validation set.
+Baselines. We compare Wanda with two prior pruning approaches. Magnitude pruning (Han et al.,
+2015) is a simple and strong baseline in which weights are discarded based on their magnitudes.
+SparseGPT (Frantar & Alistarh, 2023) is a second-order pruning method for LLMs, based on solving
+a layer-wise reconstruction problem. In Appendix C, we compare with additional pruning methods.
+Both Wanda and SparseGPT require calibration data to estimate input statistics (see Table 1). To
+control this variable factor, we use the exact same set of calibration data as SparseGPT, which consists
+of 128 sequences with context length size sampled from C4 training set (Raffel et al., 2020). In
+Appendix D.1, we provide additional analysis on the number of calibration samples.
+Sparsity. For all pruning methods, we focus on pruning the linear layers (skipping the first embedding
+layer and the final classification head), which account for around 99% of the total LLM parameters.
+We impose a uniform sparsity for all linear layers. We evaluate three types of sparsity: unstructured
+sparsity, structured 4:8 and 2:4 sparsities. The magnitude pruning baseline is extended to structured
+N:M sparsity in a similar spirit to our method, as described in the previous section.
+4.1 ZERO-SHOT TASKS
+Comparison with Baselines. In Table 2, we show the mean zero-shot accuracies on 7 zero-shot
+tasks of pruned LLaMA and LLaMA-2 models. We refer the reader to Appendix D for task-wise
+performance. Across both unstructured and structured sparsities, Wanda outperforms the well-
+established magnitude pruning approach by a large margin, while also rivals with the previous best
+approach SparseGPT. Given that no fine-tuning takes place, there is a noticeable gap between sparse
+pruned LLMs and the original dense LLMs. However, as the model size increases, this accuracy gap
+diminishes. Remarkably, unstructured 50% sparse LLaMA-65B and LLaMA-2-70B is able to match
+the zero-shot accuracies of their dense counterparts.
+Large Sparse vs. Small Dense. It might be of interest to some readers on the comparison between
+large sparse LLMs and small dense LLMs with similar parameter counts. For zero-shot performance,
+we find the trend differs across the types of sparsity. For unstructured sparsity, large sparse LLMs are
+often better than small dense LLMs on zero-shot performance: unstructured 50% sparse LLaMA-
+65B (66.67%) outperforms dense LLaMA-30B (65.38%); unstructured 50% sparse LLaMA-2-13B
+(60.83%) outperforms dense LLaMA-7B (59.71%). Intriguingly, this gap is much larger for few-shot
+tasks (see Appendix D). For structured sparsity, the trend is reversed: without any fine-tuning, large
+sparse LLMs have worse zero-shot performance than small dense LLMs in general.
+LLaMA LLaMA-2
+Method Weight Update Sparsity 7B 13B 30B 65B 7B 13B 70B
+Dense - 0% 59.99 62.59 65.38 66.97 59.71 63.03 67.08
+Magnitude ✗ 50% 46.94 47.61 53.83 62.74 51.14 52.85 60.93
+SparseGPT ✓ 50% 54.94 58.61 63.09 66.30 56.24 60.72 67.28
+Wanda ✗ 50% 54.21 59.33 63.60 66.67 56.24 60.83 67.03
+Magnitude ✗ 4:8 46.03 50.53 53.53 62.17 50.64 52.81 60.28
+SparseGPT ✓ 4:8 52.80 55.99 60.79 64.87 53.80 59.15 65.84
+Wanda ✗ 4:8 52.76 56.09 61.00 64.97 52.49 58.75 66.06
+Magnitude ✗ 2:4 44.73 48.00 53.16 61.28 45.58 49.89 59.95
+SparseGPT ✓ 2:4 50.60 53.22 58.91 62.57 50.94 54.86 63.89
+Wanda ✗ 2:4 48.53 52.30 59.21 62.84 48.75 55.03 64.14
+Table 2: Mean zero-shot accuracies (%) of pruned LLaMA and LLaMA-2 models. Wanda performs
+competitively against prior best method SparseGPT, without introducing any weight update.
+LLaMA LLaMA-2
+Method Weight Update Sparsity 7B 13B 30B 65B 7B 13B 70B
+Dense - 0% 5.68 5.09 4.77 3.56 5.12 4.57 3.12
+Magnitude ✗ 50% 17.29 20.21 7.54 5.90 14.89 6.37 4.98
+SparseGPT ✓ 50% 7.22 6.21 5.31 4.57 6.51 5.63 3.98
+Wanda ✗ 50% 7.26 6.15 5.24 4.57 6.42 5.56 3.98
+Magnitude ✗ 4:8 16.84 13.84 7.62 6.36 16.48 6.76 5.54
+SparseGPT ✓ 4:8 8.61 7.40 6.17 5.38 8.12 6.60 4.59
+Wanda ✗ 4:8 8.57 7.40 5.97 5.30 7.97 6.55 4.47
+Magnitude ✗ 2:4 42.13 18.37 9.10 7.11 54.59 8.33 6.33
+SparseGPT ✓ 2:4 11.00 9.11 7.16 6.28 10.17 8.32 5.40
+Wanda ✗ 2:4 11.53 9.58 6.90 6.25 11.02 8.27 5.16
+Table 3: WikiText perplexity of pruned LLaMA and LLaMA-2 models. Wanda performs competi-
+tively against prior best method SparseGPT, without introducing any weight update.
+4.2 LANGUAGE MODELING
+In Table 3, we report the perplexity of pruned LLaMA and LLaMA-2 models. For robustness analysis
+under random sampling of the calibration data, see Appendix D.
+Without any weight update, Wanda outperforms the established pruning approach of magnitude
+pruning by a large margin. For instance, for LLaMA-7B, Wanda is able to find sparse networks with a
+perplexity of 7.26, significantly better than the magnitude pruning baseline 17.29. This result suggests
+that exact and effective sparse sub-networks exist for LLMs. For unstructured 50% sparsity, Wanda
+performs on par with the prior best approach SparseGPT. We provide results for higher sparsity
+levels (60% and 80%) in Appendix D. The comparison between Wanda and SparseGPT is mixed for
+structured sparsity. On smaller models (e.g., 7B), SparseGPT outperforms Wanda on 2:4 sparsity.
+Wanda is more favorable for larger models, e.g., LLaMA-30B (2:4 and 4:8) and LLaMA-2-70B (2:4).
+4.3 SPEEDUP
+Pruning Speed. The theoretical computational complexity of Wanda is lower than SparseGPT
+(Table 1). Here we compare their empirical pruning speed. Specifically, we measure the accumulated
+time for computing the pruning metric at each layer (excluding the forward pass process shared by
+both methods) on NVIDIA A6000 GPUs. Results are shown in Table 4. Wanda incurs negligible time
+overhead relative to SparseGPT. The fast speed of Wanda is particularly useful when pruning needs
+to be performed on a real-time basis, e.g., training sparse models from scratch (Evci et al., 2020) and
+finding the optimal sparsity (Jin et al., 2022).
+Inference Speed. We evaluate the inference speedup for structured 2:4 sparsity on NVIDIA A6000
+GPUs. Following the evaluation setup of Frantar & Alistarh (2023), we measure the latency of matrix
+multiplication in linear layers. We perform simulation analysis using the high-performance GEMM
+kernel in NVIDIA CUTLASS library. Results for LLaMA-65B (batch size of 1) can be found in
+Table 5. Structured 2:4 sparsity is able to bring notable inference speedup (around 1.6×) for linear
+layers in LLMs. For end to end latency, we observe a speedup of 1.24× on LLaMA-7B (251ms as
+compared to 312ms). Last, we emphasize that the inference speedup is not unique to our pruning
+method but is delivered by the inherent power of sparsity for speeding up computation.
+LLaMA
+Method 7B 13B 30B 65B
+SparseGPT 203.1 339.0 810.3 1353.4
+Wanda 0.54 0.91 2.9 5.6
+Table 4: Computing the pruning metric of Wanda
+can be much faster (seconds) than SparseGPT.
+LLaMA Layer Dense 2:4 Speedup
+q/k/v/o_proj 3.49 2.14 1.63×
+up/gate_proj 9.82 6.10 1.61×
+down_proj 9.92 6.45 1.54×
+Table 5: Speedup of matrix multiplication (ms)
+in LLaMA-65B, for structured 2:4 sparsity.
+5 ANALYSIS
+We study several aspects of Wanda to better understand its effectiveness in pruning LLMs. We use
+the LLaMA-7B model and prune to unstructured 50% sparsity, unless otherwise specified.
+Fine-tuning. We study how fine-tuning could recover the performance drop of pruned LLMs, as
+observed in the previous section. We investigate two strategies for fine-tuning LLMs: LoRA (Hu
+et al., 2021) fine-tuning and full parameter dense fine-tuning. Fine-tuning is conducted on C4 training
+dataset and the objective is the pre-training auto-regressive loss. The pruned mask is kept fixed during
+fine-tuning. We fine-tune pruned LLaMA-7B with all three types of sparsities: unstructured 50%,
+structured 4:8 and 2:4. Table 6 summarizes the results for mean zero-shot accuracies and perplexity
+after fine-tuning Wanda pruned LLaMA-7B models. See Appendix D for task-wise performance.
+Evaluation Dense Fine-tuning 50% 4:8 2:4
+Zero-Shot 59.99
+✗ 54.21 52.76 48.53
+LoRA 56.53 54.87 54.46
+Full 58.15 56.65 56.19
+Perplexity 5.68
+✗ 7.26 8.57 11.53
+LoRA 6.84 7.29 8.24
+Full 5.98 6.63 7.02
+Table 6: Fine-tuning can mitigate the gap to dense LLM.
+LoRA Fine-tuning. We enforce a lim-
+ited computational budget (1 GPU and 12
+hours). The low rank (r = 8) adapter is ap-
+plied on the query and value projection ma-
+trices in attention layers. For LLaMA-7B,
+LoRA introduces only around 0.06% ad-
+ditional parameters, leaving the total spar-
+sity level still around 50%. With LoRA
+fine-tuning, we are able to restore the per-
+formance of pruned LLMs by a non-trivial
+amount. One notable instance is that LoRA
+fine-tuning improves the zero-shot performance of structured 2:4 sparse LLaMA-7B from 48.53% to
+54.46%, outperforming the original unstrucutred 50% sparse LLaMA-7B (54.21%).
+Full Parameter Fine-tuning. We conduct full parameter dense fine-tuning. We enforce a limited
+computational budget (4 GPU and 3 days). Compared to LoRA fine-tuning, full parameter dense
+fine-tuning is able to mitigate the gap between pruned LLMs and dense LLMs even further. For
+unstructured 50% sparsity, full parameter fine-tuning could improve pruned LLaMA-7B from 54.21%
+to 58.15% in terms of zero-shot accuracy, close to that of dense LLaMA-7B (59.99%).
+Pruning Configuration. Wanda differs from previous methods in both the pruning metric and the
+comparison group. We conduct ablation experiments to better understand their impact. The three
+pruning metrics can be found in Table 1. SparseGPT adopts a local comparison group inside a
+layer, where weights connected to 128 consecutive input channels form a group. Wanda groups
+weights connected with a single output channel. Therefore, we ablate two blocksize options (128
+and 1) and the input/output choice. For simplicity, we use (input/output, blocksize) to denote each
+local comparison group, e.g., (input, 1). For this experiment, we do not perform the weight update
+procedure in SparseGPT to focus on the pruning configuration.
+Comparison Group
+Pruning Metric layer (input, 1) (input, 128) (output, 1) (output, 128)
+Magnitude: |Wij| 17.29 8.86 16.82 13.41 17.47
+SparseGPT:
+⟦glyph⟧
+|W|2
+/diag(H−1
+)
+⟦glyph⟧
+ij
+7.91 8.86 8.02 7.41 7.74
+Wanda: |Wij| · ∥Xj∥ 7.95 8.86 8.12 7.26 7.71
+Table 7: Ablation on the pruning configuration. Bold results denote the best comparison group for
+each pruning metric. Underscored results indicate the default pruning configuration of each method.
+The results are shown in Table 7. We refer the reader to Appendix A for analysis on image classifiers
+and Appendix D for analysis on previous LLMs. The default pruning configuration of Wanda delivers
+the best pruned model (perplexity 7.26). Interestingly, for the magnitude metric, comparing weights
+of the same input neuron (input, 1) yields a perplexity of 8.86, significantly better than other grouping
+options. Three methods also produce equivalent pruning results as under this comparison group –
+the input is the same, thus weight ranking only depends on weight magnitude. This finding further
+highlights the importance of using a proper comparison group for pruning LLMs, even for the
+classical magnitude pruning approach.
+Robustness to Calibration Samples. We vary the
+number of calibration samples by selecting different
+sample sizes ranging between 1 and 256. Results are
+summarized in Figure 2. We see a clear difference in
+trend as the size of calibration data changes, where
+Wanda is much more robust when there are few
+calibration samples. Notably, even with a single
+sample, pruned networks obtained by Wanda have a
+perplexity of 7.66. This may be because input norm
+statistics ∥Xj∥ could be much easier to estimate
+than the full inverse hessian H−1
+of the local layer-
+wise reconstruction problem.
+Weight Update. We characterize the conditions under which the weight update process in SparseGPT
+can improve the effectiveness of pruning LLMs. We experiment with two ways of applying weight
+update: sequential and iterative. A sequential update means that at each layer, the full pruned mask is
+first computed and weight update is performed on the remaining weights. An iterative update means
+that the pruning and weight update steps proceed iteratively within each layer. SparseGPT adopts an
+iterative update procedure every 128 input channels, as it was found to give more accurate results.
+Effects of the weight update on magnitude pruning and Wanda are summarized in Table 8. We study
+these two pruning methods because they do not involve any weight update by default. An iterative
+update changes the comparison group for unstructured pruning, which we denote in the table as
+(input, 128). We make several interesting observations:
+• For all considered sparsities, weight update can improve magnitude pruning by a large margin.
+• For unstructured 50% and 4:8 sparsities, weight update does not bring any improvement to Wanda.
+• For 2:4 sparsity, the improvement (from 11.53 to 10.89) is marginal. Note that the best 2:4 sparse
+model (10.89) we obtained here is better than that obtained by SparseGPT (11.00 in Table 3).
+• At 70% sparsity, weight update can bring notable improvement to Wanda (from 84.50 to 29.65),
+while the resulting pruned model (29.65) deteriorates a lot compared to dense LLaMA-7B (5.68).
+Pruning Configuration
+Weight Update
+Sparsity
+Pruning Metric Comparison Group 50% 70% 4:8 2:4
+Magnitude: |Wij|
+layer ✗ 17.59 5e4 16.84 42.13
+layer Sequential 12.56 1e3 13.37 21.36
+(input, 128) Iterative 26.77 3e2 36.98 47.61
+Wanda : |Wij| · ∥Xj∥
+(output, 1) ✗ 7.26 84.50 8.57 11.53
+(output, 1) Sequential 7.32 35.92 8.59 10.89
+(input, 128) Iterative 7.26 29.65 8.68 11.43
+Table 8: Effects of the weight update. It offers little or negligible improvement to Wanda.
+
+---
+
+Figure 2: Wanda is more robust with less data.

@@ -1,0 +1,191 @@
+Source: 2025-no-task-left-behind.pdf
+Paper: No Task Left Behind: Isotropic Model Merging with Common and Task-Specific Subspaces
+Venue: ICML 2025
+Category: experiments
+Sections: 5. Experimental Results
+================================================================================
+
+5. Experimental Results
+5.1. Fully fine-tuned vision models
+We evaluate our approaches over sets of 8, 14, and 20
+datasets, following Wang et al. (2024b). We provide the
+details of the datasets in Appendix C.1. We consider three
+variants of CLIP (Radford et al., 2021) with ViT-B/32, ViT-
+B/16 and ViT-L/14 as visual encoders (Dosovitskiy et al.,
+2021). We use the checkpoints fine-tuned on the tasks above,
+provided in Wang et al. (2024b) (see Appendix D.1 for re-
+sults using TA checkpoints). If not stated otherwise, we
+present the results using the ViT-B/16 visual encoder.
+We compare our approaches with the following model merg-
+ing methods: weight averaging (Wortsman et al., 2022a),
+Task Arithmetic (Ilharco et al., 2023), TIES-Merging (Ya-
+dav et al., 2023), Consensus TA (Wang et al., 2024b) and
+TSV-M (Gargiulo et al., 2025). We include the results of the
+zero-shot model and fine-tuned models serving as lower- and
+upper-bound, respectively. We compare the results based
+on absolute and normalized accuracy following standard
+practice (Wang et al., 2024b; Gargiulo et al., 2025).
+Table 1 presents our main results for multi-task model merg-
+ing. Iso-CTS achieves state-of-the-art results in all of the
+settings. Iso-C achieves very similar results to Iso-CTS
+in the 8 task scenario. However, Iso-CTS significantly
+outperforms Iso-C when merging 14 and 20 models, with
+improvements of up to 2.8% in absolute accuracy. This
+suggests that it is possible to faithfully represent a small
+number of tasks in the common subspace. However, when
+the number of tasks increases, it becomes crucial to retain
+important directions from the task-specific subspaces in
+order to maximize model merging effectiveness.
+5.2. LoRA-adapted vision models
+To evaluate our approaches in low-rank adaptation scenario,
+we follow the evaluation protocol of KnOTS (Stoica et al.,
+2025), a recent state-of-the-art method for merging LoRA
+fine-tuned models. We use codebase and checkpoints pro-
+vided by KnOTS: ViT-B/32 and ViT-L/14 fine-tuned with
+rank 16 LoRA (Hu et al., 2021) on 8 vision tasks. To adapt
+our methodologies to low-rank regime, we simply operate
+on reconstructed task matrices, i.e. ∆Wt = BtAt, where
+At, Bt are LoRA matrices for task t. We compare Iso-C
+and Iso-CTS with TIES and DARE-TIES (Yu et al., 2024)
+– combined with KnOTS or not – and TA.
+We present the results in Table 2. Our methods, which are
+general purpose merging techniques, significantly outper-
+form KnOTS, which are specifically designed for the LoRA
+merging. This highlights the versatility of Iso methods.
+5.3. Language models
+We present NLP results following the experimental setup
+from MaTS (Tam et al., 2023). We use T5-Large-LM-
+Adapt (Lester et al., 2021) base model (a variant of T5-
+Large (Raffel et al., 2020)) fine-tuned on subsets of 8 and 7
+NLP tasks from T0 mixture (Sanh et al., 2022). We compare
+our approaches with weight averaging, TA, TIES, Fisher
+Merging (Matena & Raffel, 2021), RegMean (Jin et al.,
+2023), and MaTS (Tam et al., 2023).
+We present the results in Table 3. Both Iso-C and
+Iso-CTS significantly outperform the competing ap-
+proaches, which highlights the versatility of our proposed
+methods. We observe that Iso-CTS achieves very similar
+results to Iso-C suggesting that the common space cap-
+tures all the directions necessary to reliably represent these
+7 and 8 NLP tasks.
+5.4. Analysis and Ablations
+All the experiments in this Section are conducted on fully
+fine-tuned ViT-B/16 models. In Appendix B we provide the
+computational complexity analysis of our approaches.
+From Task Arithmetic to Isotropic Merging. We analyze
+what happens when interpolating between the singular val-
+ues obtained by Task Arithmetic (TA) and those obtained
+by Iso-C, i.e. the model with the following spectra:
+Σβ = (1 − β)ΣTA + βΣIso-C, (15)
+where β is an interpolation coefficient. Firstly, Figure 4a
+presents the change in singular values spectrum as we in-
+terpolate towards ∆Iso-C (β → 1). The skewed spectrum
+achieved by Task Arithmetic becomes isotropic, i.e. the
+scaling factor is equal along all of the singular directions.
+In Figure 4b we observe a steady increase in alignment
+between task-specific and merged models as measured by
+SARavg (Eq. (5)), and Figure 4c shows that as alignment in-
+creases (with β → 1), the performance of the merged model
+improves across all tasks. These results are consistent with
+our findings from Section 3.3 that show a strong correlation
+between alignment and the performance of the final model.
+The impact of singular directions on performance. We
+analyze which singular directions contribute to the improve-
+ment of individual tasks. We truncate the flattened spectrum
+of Iso-C, keeping the k directions associated with the left-
+most singular values, i.e. σi = σ for i ≤ k and σi = 0
+for i > k. Note that the leftmost k directions are the ones
+associated with the highest singular values of ∆TA. We plot
+the task-wise Normalized Accuracy Improvement (NAI, Eq.
+(4)) for varying k in Figure 5a. We observe that the first few
+directions are responsible for rapid improvement on several
+tasks. Notably, these tasks belong to the aligned groups
+identified in Section 3.3 such as {MNIST, SVHN, GTSRB}
+and {EuroSAT, RESISC45}. Moreover, the directions asso-
+ciated with the least significant singular values of ∆TA have
+a negligible contribution to the performance. This supports
+our intuition for replacing less significant common direc-
+tions with task-specific components in Iso-CTS (see Sec-
+tion 4.2). Figure 5b shows that Iso-CTS achieves higher
+Average Subspace Alignment Ratio (SARavg, Eq. (5)) than
+Iso-C. Most importantly, Figure 5c shows that thanks to
+the addition of task-specific directions, Iso-CTS achieves
+better performance across tasks.
+Size of the common subspace for Iso-CTS. While
+Iso-C operates only in the common subspace, Iso-CTS
+enhances it with task-specific subspaces. Therefore, we
+must select the size of the common subspace k (and con-
+sequently the size of each task-specific subspace given
+by r−k
+T ). Figure 6 plots the relationship between accu-
+racy and the fraction of subspace assigned for the com-
+mon subspace (k
+r ) when merging 20 tasks. When k
+r = 1
+Iso-CTS is equivalent to Iso-C and suffers a 2.8% drop
+in accuracy from the maximum. The optimal fraction of
+common subspace k
+r = 0.8, and we use this as a default
+value for Iso-CTS across all settings. Moreover, note that
+Iso-CTS is quite robust to the selection of this hyperparam-
+eter – any k
+r ∈ (0.0, 1.0) offers a performance improvement
+over Iso-C while the performance for k
+r ∈ [0.5, 0.9] varies
+by less than 0.5% from the optimal one.
+
+---
+
+Table 1. Iso-CTS achieves state-of-the-art performance for all backbones on all evaluated scenarios. We present average absolute
+accuracy and average normalized accuracy (in subscript) in %. The best method in bold and the second-best underlined.
+Method
+ViT-B/32 ViT-B/16 ViT-L/14
+8 tasks 14 tasks 20 tasks 8 tasks 14 tasks 20 tasks 8 tasks 14 tasks 20 tasks
+Zero-shot 48.3 57.2 56.1 55.3 61.3 59.7 64.7 68.2 65.2
+Fine-tuned 92.8 90.9 91.3 94.6 92.8 93.2 95.8 94.3 94.7
+Weight Averaging 66.3(72.1) 64.3(71.1) 61.0(67.5) 72.2(76.6) 69.5(74.8) 65.3(70.4) 79.6(83.2) 76.7(81.1) 71.6(75.6)
+Task Arithmetic 70.8(76.5) 65.3(72.1) 60.5(66.8) 75.4(79.6) 70.5(75.9) 65.8(70.8) 84.9(88.7) 79.4(84.0) 74.0(78.1)
+TIES 75.1(81.0) 68.0(74.8) 63.4(69.9) 79.7(84.3) 73.2(78.7) 68.2(73.3) 86.9(90.7) 79.5(84.1) 75.7(79.8)
+Consensus TA 75.0(80.8) 70.4(77.4) 65.4(72.0) 79.4(83.9) 74.4(79.9) 69.8(74.9) 86.3(90.1) 82.2(86.9) 79.0(83.2)
+TSV-M 85.9(92.3) 80.1(87.9) 77.1(84.3) 89.0(93.9) 84.6(91.0) 80.6(86.5) 93.0(97.0) 89.2(94.4) 87.7(92.5)
+Iso-C (Ours) 86.3(92.9) 80.3(88.1) 75.5(82.5) 90.6(95.6) 84.8(91.1) 79.6(85.4) 94.2(98.3) 89.3(94.5) 87.6(92.2)
+Iso-CTS (Ours) 86.2(92.8) 81.7(89.7) 78.1(85.5) 91.1(96.1) 86.4(92.8) 82.4(88.4) 94.7(98.8) 91.0(96.3) 90.1(94.9)
+
+Figure 4. (a) Interpolating from ∆TA (β = 0) towards ∆Iso-C (β = 1) makes the spectrum of singular values of ∆M more uniform and
+increases the number of preserved components kM (Eq. (6)) denoted by dashed lines. (b) This results in an increased alignment between
+each task-specific model and merged model measured by SARavg. (c) As alignment increases, the performance also improves as predicted
+based on the strong correlation between these two properties investigated in Section 3.3.
+
+Table 2. Normalized per-task average accuracy. We merge 8 mod-
+els fine-tuned with LoRA following (Stoica et al., 2025).
+Method ViT-B/32 ViT-L/14
+TA 63.7 74.4
+TIES 63.7 75.2
+DARE-TIES 63.7 74.7
+KnOTS-TIES 68.0 78.2
+KnOTS-DARE-TIES 63.9 75.6
+Iso-C (Ours) 73.6 83.7
+Iso-CTS (Ours) 73.7 85.3
+
+Table 3. NLP results using T5-Large-LM-Adapt fine-tuned on
+tasks from T0 mixture. We present average absolute accuracy.
+Method 8 tasks 7 tasks
+(Zhou et al., 2022) (Yadav et al., 2023)
+Fine-tuned 80.7 85.9
+Weight Averaging 56.4 60.5
+Task Arithmetic 63.8 69.2
+TIES 62.8 71.9
+Fisher Merging 57.7 61.0
+RegMean 69.1 74.3
+MaTS 72.5 81.5
+Iso-C (Ours) 75.6 83.3
+Iso-CTS (Ours) 75.2 82.8
+
+Figure 5. (a) The directions associated with the least significant singular values of ∆TA have a minor contribution to the performance of
+Iso-C model. (b) Task-specific directions introduced in Iso-CTS improve the Average Subspace Alignment Ratio (SARavg) between
+task-specific models and the merged model compared to Iso-C which uses only a common subspace. (c) Higher alignment translates to
+higher accuracy of Iso-CTS with respect to Iso-C.
+
+Figure 6. Iso-CTS is robust to the selected size of the common
+subspace as any value leads to improvement over Iso-C. These
+results are for the 20-task scenario.

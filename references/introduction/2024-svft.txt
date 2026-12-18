@@ -1,0 +1,57 @@
+Source: 2024-svft.pdf
+Paper: SVFT: Parameter-Efficient Fine-Tuning with Singular Vectors
+Venue: NeurIPS 2024
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Large-scale foundation models are often adapted for specific downstream tasks after pre-training.
+Parameter-efficient fine-tuning (PEFT) facilitates this adaptation efficiently by learning a minimal set
+of new parameters, thus creating an "expert" model. For instance, Large Language Models (LLMs)
+pre-trained on vast training corpora are fine-tuned for specialized tasks such as text summarization [13,
+37], sentiment analysis [27, 21], and code completion [28] using instruction fine-tuning datasets.
+Although full fine-tuning (Full-FT) is a viable method to achieve this, it requires re-training and
+storing all model weights, making it impractical for deployment with large foundation models.
+To address these challenges, PEFT techniques [14] (e.g., LoRA [15]) were introduced to significantly
+reduce the number of learnable parameters compared to Full-FT, though often at the cost of perfor-
+mance. DoRA [19] bridges this performance gap by adding more learnable parameters and being
+more expressive than LoRA. Almost all these methods apply a low-rank update additively to the
+frozen pre-trained weights, potentially limiting their expressivity. Furthermore, these adapters are
+agnostic to the structure and geometry of the weight matrices they modify. Finally, more expressive
+PEFT methods (e.g., LoRA, DoRA, BOFT [20]) still accumulate a considerable portion of learnable
+parameters even in their most efficient configuration (e.g., setting rank=1 in LoRA and DoRA). The
+storage requirements for the learnable adapters can grow very quickly when adapting to a large
+number of downstream tasks [17].
+Is it possible to narrow the performance gap between PEFT and Full-FT while being highly
+parameter-efficient? Yes, we propose SVFT: Singular Vectors guided Fine-Tuning — a simple
+approach that involves updating an existing weight matrix by adding to it a sparse weighted
+combination of its own singular vectors. The structure of the induced perturbation in SVFT depends
+on the specific matrix being perturbed. Our contributions can be summarized as follows:
+• We introduce SVFT, a new PEFT method. Given a weight matrix W , SVFT involves adapting
+it with a matrix ∆W :=
+P
+(i,j)∈Ω mijuivT
+j where the {ui} and {vj} are the left and right
+singular vectors of W , Ω is an a-priori fixed sparsity pattern, and mij for (i, j) ∈ Ω are learnable
+parameters. By controlling |Ω| we can efficiently explore the accuracy vs parameters trade-off.
+• SVFT achieves higher downstream accuracy, as a function of the number of trainable parameters,
+as compared to several popular PEFT methods (see Figure 1) and over several downstream
+tasks across both vision and language tasks. For instance, on GSM-8K using Gemma-2B our
+method recovers up to 96% of full fine-tuning performance while training only 0.006 to 0.25% of
+parameters, outperforming existing methods that only recover up to 85% performance using 0.03
+to 0.8% the trainable parameter budget (see Figure 1).
+We introduce four simple variants for parameterizing weight updates, namely: Plain, Random,
+Banded, and Top-k in SVFT (which differ in their choices of the fixed sparsity pattern Ω) and validate
+these design choices empirically. Additionally, we theoretically show that for any fixed parameters
+budget, SVFT can induce a higher rank perturbation compared to previous PEFT techniques.
+
+---
+
+2
+Code is available at https://github.com/VijayLingam95/SVFT/
+
+Figure 1: Performance vs total trainable parameters for GSM-8K (left) and Commonsense Reasoning
+(right) on Gemma-2B. SVFT
+B/R
+d=16 outperforms DoRAr=8/16 with 75% less trainable parameters.

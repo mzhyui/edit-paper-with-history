@@ -1,0 +1,53 @@
+Source: 2024-transformer-permutation-merging-tmlr.pdf
+Paper: Merging Text Transformer Models from Different Initializations
+Venue: TMLR 2024
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+The geometry of loss landscapes is the subject of extensive prior work attempting to understand the behavior and
+properties of different minima (Kawaguchi, 2016; Li et al., 2018; Du et al., 2019). Prior work on understanding the loss
+landscapes of deep neural networks has found different types of geometric paths of low loss between converged models,
+demonstrating a degree of connectedness between these separately trained minima (Freeman & Bruna, 2017; Garipov
+et al., 2018; Tatro et al., 2020). These findings have restructured our understanding of the relationship between different
+minima in loss space by uncovering entire low-loss regions in which several minima may be co-located.
+A related line of work finds specifically linear paths between differently initialized models, where the linear inter-
+polations of these minima have low loss like either endpoints (Entezari et al., 2022; Ainsworth et al., 2023). This
+connectivity is feasible by transforming the weights of the models, without changing their function, in order to compare
+them within a more similar loss space. The types of transformations exploit inherent model symmetries that are
+achievable via permuting model features, where the same underlying function may have numerous valid parameter
+configurations. So far, this work has mostly covered simple architectures like multi-layer perceptrons or VGGNets
+(Simonyan & Zisserman, 2015). Some work has included ResNets as well (He et al., 2016), and show that only wider
+ResNets can be merged with much smaller loss than standard versions (Ainsworth et al., 2023; Stoica et al., 2024).
+While this research has led to important conclusions about loss landscapes between separately trained models, the
+Transformer architecture has been largely unexplored in terms of understanding its permutation symmetries and loss
+landscape geometry. Prior work has emphasized the importance of understanding loss landscape geometry, as a better
+understanding of loss geometry can lead to improvements in optimization techniques, ensembling, and model merging
+techniques (Garipov et al., 2018; Ainsworth et al., 2023). There has been some prior work in merging Transformer
+architectures (Jin et al., 2023; Imfeld et al., 2023), but these either do not account for models from separate initializations,
+or do not create valid permutation mappings that transform a model into another member of its symmetric equivalence
+group (Chen et al., 1993).
+Therefore, in this work, we explore the extent to which separately trained Transformer models learn similar representa-
+tions, and then propose permutation-based merging method to align representations from these separate models. With
+this, we can study the extent of the connectivity between their minima in loss space in order to extend our understanding
+of loss landscape geometry to this important and popular architecture. We specifically investigate their connectivity
+through the lens of permutation-invariant linear mode connectivity (Entezari et al., 2022). Our permutation-based
+merging method builds upon prior work from Ainsworth et al. (2023), but focuses on necessary interventions needed
+for the Transformer architecture, such as merging Multi-Headed Attention, and the inputs/outputs of each residual
+connection.
+Our contributions are the following:
+1. We introduce a new model merging algorithm based on model permutations that combines Transformers from
+separate initializations.
+2. We demonstrate reduced loss barriers between masked language models trained from completely separate
+initializations compared to vanilla merging.
+3. We extend our approach to fine-tuned models and show consistently smaller loss barriers between models
+compared to vanilla merging.
+In Section 2, we discuss related work to place our contributions in context of the existing literature. In Section 3, we
+describe our method for computing the permutations needed to align two Transformer minima in order to compare
+them in loss space. We outline the models, data, and evaluation used to test our approach in Section 4. Finally, we
+discuss our findings and analysis in Section 5.1
+
+---
+
+1We release our code at https://github.com/nverma1/merging-text-transformers

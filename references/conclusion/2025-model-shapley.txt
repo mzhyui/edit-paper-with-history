@@ -1,0 +1,23 @@
+Source: 2025-model-shapley.pdf
+Paper: Model Shapley: Find Your Ideal Parameter Player via One Gradient Backpropagation
+Venue: NeurIPS 2025
+Category: conclusion
+Sections: 6 Conclusion, Limitations and Future Work
+================================================================================
+
+6 Conclusion, Limitations and Future Work
+We present MODEL SHAPLEY, a cooperative game-theoretic framework for quantifying parameter
+importance in large-scale neural networks. Treating each parameter (neuron, layer, attention head)
+as a “player,” MODEL SHAPLEY employs a second-order, closed-form Shapley approximation
+regularized by blockwise Fisher information, enabling efficient estimation of both individual and
+synergistic contributions at scale via only one back propagation. Across NLP and CV benchmarks,
+MODEL SHAPLEY guides targeted parameter interventions that improve knowledge retention,
+interpretability, and model compression. While our tractable, empirical-Fisher-based approximation
+can incur inaccuracies in heavily overparameterized models or under non-stationary training regimes,
+the blockwise strategy alleviates—but does not fully eliminate—these issues. Promising directions
+include developing more adaptive Hessian surrogates, extending the framework to multi-task and
+multi-modal settings, and investigating how Shapley values evolve under continual or non-stationary
+training to sharpen parameter-level insights. We also plan to leverage Shapley for model pruning and to
+explore nonlinear Shapley-based Hessian corrections tailored to INT4 quantization to further improve
+performance. Employing MODEL SHAPLEY for important applications such as model editing [46]
+is also a interesting direction for future work.

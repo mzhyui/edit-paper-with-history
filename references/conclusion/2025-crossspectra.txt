@@ -1,0 +1,16 @@
+Source: 2025-crossspectra.pdf
+Paper: CrossSpectra: Exploiting Cross-Layer Smoothness for Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2025
+Category: conclusion
+Sections: 6 Conclusions
+================================================================================
+
+6 Conclusions
+This work connects neural network theory with efficient adaptation methods, revealing how architec-
+tural properties determine optimal weight adaptation parameterization. CrossSpectra demonstrates
+that skip connections create structured adaptation patterns across layers—an insight previously
+overlooked. Future research could explore dynamic spectral bases, adaptation for emerging ar-
+chitectures, or information-theoretic compression limits. Our findings suggest the most efficient
+neural network parameterizations align with their intrinsic dynamics rather than treating parameters
+independently. As foundation models grow, leveraging these inherent structures will be essential for
+making specialized adaptation accessible.

@@ -1,0 +1,54 @@
+Source: 2025-moore.pdf
+Paper: MoORE: SVD-based Model MoE-ization for Conflict- and Oblivion-Resistant Multi-Task Adaptation
+Venue: NeurIPS 2025
+Category: introduction
+Sections: 1 Introduction
+================================================================================
+
+1 Introduction
+Parameter-efficient adaptation/fine-tuning [71] plays a central role in the practical deployment of
+large-scale pre-training models, especially in multi-task learning (MTL) scenarios [80, 61, 11, 62, 42].
+Take large language models (LLMs) [82] in natural language processing (NLP) tasks as an example.
+To increase intrinsic knowledge and maintain generalization power, a pre-trained LLM often needs to
+learn multiple downstream tasks in different domains simultaneously or sequentially. To achieve multi-
+task adaptation, parameter-efficient fine-tuning (PEFT) methods like low-rank adaptation (LoRA) [25]
+and its variants [68, 2, 60, 65, 31] have been proposed. However, the practical applications of these
+methods are often limited because they often suffer from task conflict and oblivion: i) The model
+adapted for one task often leads to the performance degradation in other tasks (also known as negative
+transfer [70, 79] or destructive interference [11]). ii) Learning new tasks may result in catastrophic
+forgetting [62] — the model performance deteriorates severely in previously learned tasks.
+Essentially, task conflict and oblivion arise because the diversity of different tasks requires the models
+to adapt their parameters in different directions [72, 74, 13, 26, 15]. Some recent methods [31,
+30, 60] combine the Mixture-of-Experts (MoE) architecture [27, 55, 29] with PEFT, mitigating the
+interferences across different tasks by activating task-specific parameters. Given a layer of a pre-
+trained model, these methods learn multiple adapters associated with a router in multi-task scenarios.
+Each adapter may inherit task-specific knowledge, and the router selects/fuses these adapters based
+on the input data and tasks.
+In principle, we call the above strategy “Model MoE-ization” because it converts the original linear
+layer to an MoE architecture. In this study, we propose a novel model MoE-ization strategy, with the
+help of the singular value decomposition (SVD), leading to a conflict- and oblivion-resistant multi-
+task adaptation method. As illustrated in Figure 1(a), given a weight matrix of a pre-trained model,
+our method applies SVD [1] to it and introduces a learnable router to adjust its singular values based
+on tasks and samples. Accordingly, the weight matrix becomes a Mixture of Orthogonal Rank-one
+Experts (MoORE), where each expert is constructed by the outer product of a left singular vector
+and the corresponding right one. To further improve the capacity of MoORE, we impose a learnable
+orthogonal adapter, which is implemented by a Householder reflection adaptation module [75].
+Unlike existing methods, which learn some additional low-rank experts without any constraints on
+their relations, MoORE extracts many rank-one experts intrinsically from the SVD of the original
+weight matrix. Such a design imposes the orthogonality of the experts, avoiding their information
+redundancy and undesired interferences. Moreover, similar to existing orthogonal fine-tuning strate-
+gies [49, 75], MoORE maintains the column space of the original weight matrix and thus inherit the
+pre-training ability better. Thanks to the above two properties, MoORE consistently outperforms
+SOTA methods in various multi-task adaptation scenarios. The results in Figure 1 show the superiority
+of MoORE in mitigating task conflict and oblivion and its competitive inference efficiency.
+
+---
+
+Figure 1: (a) An illustration of our model MoE-ization strategy and the corresponding MoORE architecture. (b)
+The comparison for various multi-task adaptation methods on fine-tuning LLaMA-3.1 8B [20] on the CSR-MTL
+constructed by nine tasks [9, 8, 45, 5, 54, 77, 53, 59]. MoORE consistently works better than the baselines when
+the number of tasks is larger than one. (c) Before adaptation, LLaMA-3.1 8B achieves encouraging overall
+performance (i.e., the gray dashed line) in seven tasks [24, 23, 83, 58, 51, 7, 4, 10]. MoORE mitigates the
+performance degradation and outperforms the most competitive baseline LoRAMoE [14]. (d) MoORE’s runtime
+is comparable to that of its competitors. Compared to the original LLaMA-3.1 8B (i.e., the gray dashed line),
+MoORE increases the inference time moderately.

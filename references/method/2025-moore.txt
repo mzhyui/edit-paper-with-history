@@ -1,0 +1,320 @@
+Source: 2025-moore.pdf
+Paper: MoORE: SVD-based Model MoE-ization for Conflict- and Oblivion-Resistant Multi-Task Adaptation
+Venue: NeurIPS 2025
+Category: method
+Sections: 3 Proposed Method
+================================================================================
+
+3 Proposed Method
+In this study, we propose a new model MoE-ization method for multi-task adaptation. In principle,
+our method imposes orthogonality on the experts and further regularizes their output spaces, which
+helps mitigate task conflict and oblivion.
+3.1 SVD-based Model MoE-ization
+Consider a pre-trained weight matrix W ∈ RDout×D
+. Without loss of generality, we assume Dout ≥ D
+and Rank(W ) = D. The SVD of the matrix is denoted as
+W = Udiag(σ)V ⊤
+=
+XD
+d=1
+σd
+|{z}
+weight
+· (udv⊤
+d )
+| {z }
+expert
+, (3)
+where U = [u1, · · · , uD] ∈ RDout×D
+contains left singular vectors, V = [v1, · · · , vD] ∈ RD×D
+contains right singular vectors, and σ = [σ1, · · · , σD]⊤
+is a vector of singular values.
+As shown in (3), there exists an intrinsic but static MoE architecture hidden in the SVD of the weight
+matrix — each W corresponds to the mixture of D orthogonal and rank-one experts, in which the
+d-th expert is the outer product of ud and vd and its weight is fixed as σd. Motivated by this intrinsic
+MoE, our method derives the proposed MoORE model for multi-task adaptation, which reuses the
+experts while introducing the following two modifications:
+• A hybrid routing strategy: Inspired by HMoRA [31], we adjust the experts’ weights according
+to input data and tasks, leading to a hybrid routing strategy. Given an input of the k-th task,
+denoted as x(k)
+∈ Rd
+, we determines the weight of the d-th expert as
+gd(x(k)
+) = p⊤
+d tk
+| {z }
+task-level
++ q⊤
+d Γx(k)
+| {z }
+sample-level
+, (4)
+where tk ∈ RDt
+denotes the embedding of the k-th task, and the vector pd ∈ RDt
+projects the
+task embedding to a task-level weight. Similarly, applying the matrix Γ ∈ RDs×D
+and the vector
+qd ∈ RDs
+, we project the input x(k)
+to a sample-level weight. In practice, we set Ds, Dt ≪ D to
+reduce the router’s parameters and computational cost. The final weight gd(x(k)
+) is the summation
+of the task- and sample-level weights.
+• An orthogonal adapter of input: To further increase the model capacity, we can apply a learnable
+orthogonal transform to the input, i.e., Hx, where the learnable orthogonal transform H can
+be implemented efficiently by the butterfly orthogonal fine-tuning (BOFT) module in [36], the
+Givens rotation adapter [43], or the Householder reflection adapter (HRA) [75]. In this study, we
+implement R by HRA, which corresponds to the product of L Householder reflections, i.e.,
+H =
+YL
+ℓ=1
+⟦glyph⟧
+I −
+1
+∥rℓ∥2
+2
+rℓr⊤
+ℓ
+⟦glyph⟧
+, (5)
+whose learnable parameters are R = [r1, · · · , rL] ∈ RD×L
+. Note that applying orthogonal
+adapters maintains the angles between neurons (i.e., the rows of the weight matrix W ), which helps
+preserve the knowledge of the pre-trained model when enhancing model capacity [49, 36, 75].
+Applying the above SVD-based model MoE-ization strategy, we obtain the proposed MoORE model,
+which introduces D orthogonal and rank-one experts into the model and encodes the input data as
+y = W Hx(k)
++
+XD
+d=1
+gd(x(k)
+)
+| {z }
+router
+(udv⊤
+d H)
+| {z }
+expert
+x(k)
+= Udiag(g(x(k)
+) + σ)V ⊤
+Hx(k)
+,
+where g(x(k)
+) = P ⊤
+tk + Q⊤
+Γx(k)
+∈ RD
+.
+(6)
+The learnable parameters of MoORE include T = [tk] ∈ RDt×K
+, P = [pd] ∈ RDt×D
+, Q = [qd] ∈
+RDs×D
+, Γ ∈ RDs×D
+, and R ∈ RD×L
+. As shown in (6), given the SVD of W (which can be
+computed in advance), we can implement MoORE with low complexity via the following steps:
+1) z = V Hx(k)
+| {z }
+O(D(L+D))
+, 2) g(x(k)
+) = P ⊤
+tk
+| {z }
+O(DDt)
++ Q⊤
+Γx(k)
+| {z }
+O(DDs)
+, 3) y = U(g(x(k)
+) + σ)z
+| {z }
+O(DDout)
+. (7)
+As shown in (7), the overall complexity of MoORE is O(D(Dout + D + Dt + Ds + L)). In practice,
+we set L, Dt, Ds ≪ min{D, Dout} to reduce the complexity. Moreover, we can merge the orthogonal
+adapter into each expert in the inference phase, i.e., obtaining V ′
+= V ⊤
+H, and the complexity
+further reduces to O(D(Dout + D + Dt + Ds)). Figure 1(d) shows that the inference efficiency of
+MoORE is comparable to its competitors.
+3.2 Comparisons with Existing MoE-based Multi-Task Adaptation Methods
+Our SVD-based model MoE-ization method provides a new technical route for multi-task adaptation:
+Instead of learning an MoE with few strong extrinsic experts, our method constructs an MoE
+with many simple but structured experts intrinsically based on the pre-trained weight matrix.
+Tables 1 and 2 compare different methods on their MoE architectures, theoretical properties, and
+computational efficiency, respectively.
+• The design of router. Given an input x ∈ RD
+, most existing methods leverage a sample-level
+routing strategy. Typically, they apply a linear projection S ∈ RM×D
+to it and pass the projection
+result through a softmax operator, leading to a nonnegative and normalized weight vector for
+M experts. Among them, MixLoRA [30] further applies a sparse routing mechanism — for
+each input, it only activates the two experts that correspond to the top-2 weights. Instead, MTL-
+LoRA [73] leverages a task-level routing strategy, which determines the experts’ weights by
+passing a task-specific embedding (i.e., ϕk ∈ RM
+, k ∈ {1, · · · , K} indicates the task index)
+through a softmax operator. Unlike existing methods, our MoORE considers the task- and sample-
+level information jointly. The advantage of this hybrid routing strategy is that when the same
+sample serves for different tasks, MoORE can assign task-specific weights to the experts and thus
+leverage different domain knowledge accordingly.
+• The design of experts. Most existing methods apply M low-rank adapters as experts, i.e.,
+{BmAm}M
+m=1, where B ∈ RDout×r
+and A ∈ Rr×D
+are two rank-r matrices. To reduce
+the number of learnable parameters, some methods, e.g., MoSLD [81], HydraLoRA [60], and
+MTL-LoRA [73], reuse the same A or B for all experts. MTL-LoRA [73] further introduces
+a task-specific matrix Λk for each expert, where k = 1, ..., K indicates the task index. As a
+result, it creates MK low-rank experts and activates M experts per task. Our MoORE contains
+D orthogonal rank-one experts {udv⊤
+d H}D
+d=1, in which the orthogonal adapter H is shared by
+all experts. Unlike existing methods, MoORE applies many simple but structured experts. Such a
+design has several advantages:
+1. Imposing orthogonality for mitigating task conflict: The experts of MoORE are orthog-
+onal to each other because u⊤
+d ud′ = 0 for all d ̸= d′
+. The orthogonality ensures that the
+experts have different functionalities and domain knowledge, without redundant information.
+In particular, by activating different experts for different tasks, MoORE suppresses the
+interferences across the tasks in the training phase, thus mitigating the task conflict issue. It
+is worth noting that O-LoRA [67] also introduces orthogonality constraints within its LoRA
+adapters. However, there are two notable differences between O-LoRA and MoORE: i)
+O-LoRA uses a regularization term to pursue orthogonality, which can not strictly make its
+LoRA adapters orthogonal to each other. ii) O-LoRA does not adopt a MoE architecture. To
+deal with different tasks, O-LoRA adds new LoRA adapters for each sequentially incoming
+task, rather than designing and learning a flexible routing mechanism for given and fixed ex-
+perts. As a result, the model complexity of O-LoRA is linear to the number of tasks. Among
+existing MoE-based methods, OMoE [18] is the only one imposing orthogonality on experts.
+However, it applies Gram-Schmidt orthogonalization algorithm [6] to the concatenation of
+M experts’ output, i.e., GS([B1Amx, · · · , BM Amx]). As a result, imposing orthogonality
+requires additional O(DoutM2
+) operations per sample, which is less efficient than ours.
+2. Maintaining Range(W ) for mitigating task oblivion: The column space of each expert,
+i.e., Range(udv⊤
+d H), is the same with Range(ud). Accordingly, the output space of MoORE
+is the direct sum of {Range(ud)}D
+d=1, which is the same as W ’s column space, i.e.,
+MD
+d=1
+Range(udv⊤
+d H) =
+MD
+d=1
+Range(ud) = Range(U) = Range(W ). (8)
+In single task adaptation scenarios, the work in [75] has shown that maintaining the column
+space of the weight matrix makes the adapted model inherit the ability of the pre-trained
+model better, mitigating the oblivion of the previously pre-trained task. In our work, we find
+that such maintenance is helpful in multi-task adaptation scenarios as well.
+• Computational efficiency. Table 2 shows each method’s learnable parameters and computational
+complexity. For the methods using the sample-based routing strategy, their routers contain
+MD learnable parameters. Given a sample, the complexity of the router is O(MD). For the
+method [73] using the task-based routing strategy, its router is lightweight, containing MK
+learnable parameters and determining the weights of its experts with complexity O(M). For the
+experts, using M rank-r experts leads to the complexity O(M(Dout + D)r). Reusing A or B
+(e.g., MoSLD [81] and HydraLoRA [60]) and applying sparse routing (e.g., MixLoRA [30]) can
+reduce the computational complexity significantly. In contrast, introducing additional parameters
+(e.g., the Λk in MTL-LoRA [73]) or operations (e.g., the Gram-Schmidt orthogonalization in
+OMoE [18]) leads to higher complexity. Existing methods construct an MoE with M rank-r
+experts, while our MoORE is an MoE with D rank-one experts, whose number of experts is
+determined by the input dimension and thus much larger than M. To improve the computational
+efficiency of MoORE, we set Ds and Dt comparable to the rank r and set L comparable to M,
+respectively. As a result, the number of learnable parameters and the complexity of MoORE
+become comparable to most existing methods.
+3.3 Comparisons with Existing SVD-based Fine-Tuning Methods
+Our method employs SVD to perform model MoE-ization, constructing a complete MoE architecture.
+This fundamentally differs from existing SVD-based fine-tuning methods [48, 56, 21, 33, 64, 69].
+To more clearly illustrate the differences between MoORE and these methods, we select five recent
+ones for comparison, including SVF [56], SVDiff [21], SVFT [33], KaSA [64], and SVFCL [69].
+Tables 3 and 4 compare different methods in terms of implementation and application, respectively.
+• In the aspect of architecture, MoORE is the only method that learns a parametric router to
+adjust singular values, leading to an MoE architecture for inference. In MoORE, each expert is
+constructed by the outer product of singular vectors and the learnable Householder reflections.
+• In the aspect of application, only MoORE and SVFCL consider multi-task adaptation. MoORE
+is applicable for both simultaneous and sequential multi-task adaptation, while SVFCL only
+considers incremental learning. Moreover, MoORE makes the first attempt to connect task conflict
+and oblivion to the orthogonality of experts and the column space of the parameter matrix.
+
+---
+
+2
+https://github.com/QwenLM/Qwen3
+
+Table 1: Comparisons for various MoE-based multi-task adaptation methods on their implementations and
+properties, where M (D in our method) is the number of experts, k is the task index, GS(·) denotes the Gram-
+Schmidt orthogonalization [6].
+Method Router Experts #Experts
+Rank Orthogonality Maintaining
+of Experts of Experts Range(W )
+LoRAMoE [14] Softmax(Sx) {BmAm}M
+m=1 M r No No
+MixLoRA [30] Top2(Softmax(Sx)) {BmAm}M
+m=1 M r No No
+MoSLD [81] Softmax(Sx) {BAm}M
+m=1 M r No No
+HydraLoRA [60] Softmax(Sx) {BmA}M
+m=1 M r No No
+MTL-LoRA [73] Softmax(ϕk) {BmΛkA}M,K
+m=1,k=1 MK r No No
+OMoE [18] Softmax(Sx) GS({BmAm}M
+m=1) M r Yes No
+MoORE (Ours) P ⊤
+tk + Q⊤
+Γx {udv⊤
+d H}D
+d=1 D 1 Yes Yes
+
+Table 2: Comparisons for various MoE-based multi-task adaptation methods on their computational efficiency.
+Method
+#Learnable Parameters
+Computational Complexity
+Router Experts
+LoRAMoE [14] MD M(Dout + D)r O(DoutD + M(D + Doutr + Dr))
+MixLoRA [30] MD M(Dout + D)r O(DoutD + MD + (Doutr + Dr))
+MoSLD [81] MD (Dout + MD)r O(DoutD + Doutr + M(Dr + D))
+HydraLoRA [60] MD (MDout + D)r O(DoutD + Dr + M(Doutr + D))
+MTL-LoRA [73] MK (MDout + Kr + D)r O(DoutD + Dr + MDoutr + r2
+)
+OMoE [18] MD M(Dout + D)r O(Dout(D + M2
+) + M(D + Doutr + Dr))
+MoORE (Ours) DtK + (Dt + 2Ds)D LD O((Dout + D + Ds + Dt + L)D)
+
+Table 3: Comparisons for various SVD-based fine-tuning methods on their implementations.
+Method Model in Training Learnable Parameters Model in Inference
+SVF [56] Udiag(σ)V ⊤
+Nonparametric σ Original architecture: Wnew
+SVDiff [21] Udiag(ReLU(σ + δ))V ⊤
+Nonparametric δ Original architecture: Wnew
+SVFT [33] U(diag(σ) + M)V ⊤
+Nonparametric M Original architecture: Wnew
+KaSA [64] Wlr + ∆Udiag(∆σ)∆V ⊤
+Nonparametric ∆U, ∆σ, ∆V ⊤
+Original architecture: Wnew
+SVFCL [69] Udiag(σ +
+Pt
+i=0 σi)V ⊤
+Nonparametric σi’s Original architecture: Wnew
+MoORE
+(Ours)
+W H
++
+PD
+d=1 gd(x(k)
+)(udv⊤
+d H)
+Parametric g(·) and
+Householder reflections H
+An MoE, where W H and
+v⊤
+d H are pre-computed
+
+Table 4: Comparisons for various SVD-based fine-tuning methods on their applications.
+Method Multi-Task Learning Consider Task Conflict Consider Task Oblivion
+SVF [56] No No No
+SVDiff [21] No No No
+SVFT [33] No No No
+KaSA [64] No No No
+SVFCL [69] Yes (incremental learning) No Partially discussed
+MoORE (Ours) Yes Yes, by orthogonal experts Yes, by maintaining Range(W )

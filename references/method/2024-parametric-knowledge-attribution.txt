@@ -1,0 +1,179 @@
+Source: 2024-parametric-knowledge-attribution.pdf
+Paper: Revealing the Parametric Knowledge of Language Models: A Unified Framework for Attribution Methods
+Venue: ACL 2024
+Category: method
+Sections: 3 An Evaluation Framework for Attribution Methods
+================================================================================
+
+3 An Evaluation Framework for
+Attribution Methods
+We next describe the proposed unified evaluation
+framework for attribution methods. To allow for
+the comparison of the two attribution methods IA
+and NA, we first propose to align their results to
+common views over the LM’s parametric knowl-
+edge (§3.2). Then, we describe the tests employed
+in the evaluation framework to assess whether the
+uncovered methods reflect the reasons employed
+by the models in their predictions (§3.3, §3.4).
+3.1 Preliminaries
+Consider a test dataset XTest = [x1, x2, . . . , xn],
+consisting of n test instances and a train dataset
+XTrain = [xtrain
+1 , xtrain
+2 , . . . , xtrain
+m ] consisting
+of m training instances. Consider also an LM f
+used to make a prediction on an instance: f(x) =
+b
+y. Furthermore, we introduce an attribution
+method A ∈ {IA, NA, IA − Neurons, NA −
+Instances}. For each test instance xi, and a
+model making a prediction f(xi), A computes in-
+fluence scores of the training instances Sf(xi) =
+[strain
+i,1 , strain
+i,2 , . . . , strain
+i,m ] designating the extent of
+influence of the corresponding training instance on
+the learned parametric knowledge of an LM em-
+ployed in its prediction on xi. A also returns r most
+important neurons Nf(xi) = [n1
+i , n2
+i , . . . , nr
+i ] and
+their corresponding attribution scores NSf(xi) =
+[ns1
+i , ns2
+i , . . . , nsr
+i ] which are regarded as impor-
+tant for the model’s prediction on xi.
+3.2 Aligning the Results of Attribution
+Methods.
+First, to compare the results of IA to the list of
+most important neurons discovered by NA, we in-
+troduce IA-Neurons. IA-Neurons first produces
+a list of scores for the influence of the train-
+ing instances Sf(xi) and takes r most influential
+of them: [xtrain
+a , xtrain
+b , . . . , xtrain
+r ]. Then, for
+each instance in the list, the NA method collects
+the most important neuron, arriving at the list of
+top-1 important neurons of the r most influential
+training instances for a prediction: S ◦ Nf(xi) =
+[n1
+xtrain
+a
+, n1
+xtrain
+b
+, ..., n1
+xtrain
+r
+].
+Second, to compare the NA results to the in-
+fluence scores of the training instances, we intro-
+duce NA-Instances. To design NA-Instances, we
+propose Discounted Cumulative Neuron Similarity
+(DCNS) based on the Discounted Cumulative Gain
+evaluation measure (Järvelin and Kekäläinen, 2002)
+used for the evaluation of ranked results in Informa-
+tion Retrieval. It takes both the rank of the retrieved
+item and its relevance score into account. Inspired
+by this, we utilise DCG to score training instances
+based on their neuron activation similarity with a
+given test instance. Thus, for a neuron that is im-
+portant for the test instance prediction, we consider
+both the importance rank and the attribution score
+of the neuron from a training instance prediction.
+Equation 1 shows the scoring function that takes the
+test instance xi’s important neuron list Nf(xi) =
+[n1
+i , n2
+i , . . . , nr
+i ], the train instance xt’s important
+neuron list Nf(xt) = [n1
+t , n2
+t , . . . , nr
+t ] and its at-
+tribution scores NSf(xt) = [ns1
+t , ns2
+t , ..., nsr
+t ]. It
+calculates the influence score gtrain
+i,t of training in-
+stance xt for the prediction of test instance xi.
+gtrain
+i,t =
+X
+m=[1,r];nm
+t ∈Nf(xi)
+2nsm
+t − 1
+log2(m + 1)
+(1)
+Similar to the DCG metric, we penalize the at-
+tribution score of the common important neuron
+with its rank on the list of important neurons for the
+training instance. In summary, a particular training
+instance is influential for a test instance, when the
+important neurons of the test instance are highly
+ranked for the training instance.
+3.3 Neuron Attribution Faithfulness Tests
+We employ two faithfulness tests to assess which
+Neuron Attribution method returns a list of most
+important neurons Nf(xi) for an LM’s prediction
+on a test instance xi that is more faithful to the
+parametric knowledge employed by the LM in its
+prediction. Sufficiency and Comprehensiveness
+are two representative evaluation metrics of faith-
+fulness. To evaluate Sufficiency, we only leave
+the selected r most important neurons Nf(xi) as
+activated, setting the activation of the remaining
+neurons Nf(xi) to zero. If the original prediction
+of the model f is preserved, we claim that the neu-
+rons in Nf(xi) are sufficient to reveal the parametric
+knowledge employed by f in its original predic-
+tion:
+f(xi; zero(Nf(xi))) = b
+yi; f(xi) = b
+yi
+′
+If b
+yi = b
+yi
+′
+, Nf(xi) is sufficient.
+(2)
+We also employ a Comprehensiveness measure
+to estimate whether the explanation is complete and
+includes all parametric knowledge that is necessary
+to understand the model’s inner workings. Contrary
+to Sufficiency, the most important neurons Nf(xi)
+are discarded by setting their activation to zero; we
+then verify whether the prediction changes:
+f(xi; zero(Nf(xi))) = b
+yi; f(xi) = b
+yi
+′
+If b
+yi ̸= b
+yi
+′
+, Nf(xi) is comprehensive.
+(3)
+For the final Sufficiency and Comprehensiveness
+measures, we count the number of instances in the
+test set XTest where Eq. 2 and Eq. 3, correspond-
+ingly, hold.
+3.4 Fine-tuning with Influential Training
+Instances
+To evaluate the effectiveness of an attribution
+method in discovering the training instances that
+affect the learned parametric knowledge by the
+model, we conduct IA Faithfulness tests. To do so,
+we fine-tune a model f only with the most influen-
+tial training instances Si and estimate the number
+of preserved predictions on the test set XTest.

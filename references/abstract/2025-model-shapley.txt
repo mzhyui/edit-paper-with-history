@@ -1,0 +1,24 @@
+Source: 2025-model-shapley.pdf
+Paper: Model Shapley: Find Your Ideal Parameter Player via One Gradient Backpropagation
+Venue: NeurIPS 2025
+Category: abstract
+Sections: Abstract
+================================================================================
+
+Abstract
+Measuring parameter importance is crucial for understanding and optimizing large
+language models (LLMs). Existing work predominantly focuses on pruning or
+probing at neuron/feature levels without fully considering the cooperative behaviors
+of model parameters. In this paper, we introduce a novel approach–MODEL
+SHAPLEY to quantify parameter importance based on the Shapley value, a principled
+method from cooperative game theory that captures both individual and synergistic
+contributions among parameters, via only one gradient backpropagation. We derive
+a scalable second-order approximation to compute Shapley values at the parameter
+level, leveraging blockwise Fisher information for tractability in large-scale settings.
+Ourmethodenablesfine-graineddifferentiationofparameterimportance, facilitating
+targeted knowledge injection and model compression. Through mini-batch Monte
+Carlo updates and efficient approximation of the Hessian structure, we achieve robust
+Shapley-based attribution with only modest computational overhead. Experimental
+results indicate that this cooperative game perspective enhances interpretability,
+guides more effective parameter-specific fine-tuning and model compressing, and
+paves the way for continuous model improvement in various downstream tasks.

@@ -1,0 +1,28 @@
+Source: 2025-crossspectra.pdf
+Paper: CrossSpectra: Exploiting Cross-Layer Smoothness for Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2025
+Category: abstract
+Sections: Abstract
+================================================================================
+
+Abstract
+Parameter-efficient fine-tuning (PEFT) is essential for adapting large foundation
+models without excessive storage cost. However, current approaches such as LoRA
+treat each layer’s adaptation independently, overlooking correlations across layers.
+This independence causes the number of trainable parameters to grow linearly
+with model depth. We provide theoretical and empirical evidence that skip con-
+nections in transformers create smooth gradient propagation across layers. This
+smoothness leads to weight adaptations that concentrate most of their energy in
+low-frequency spectral components, especially along the layer dimension. Em-
+pirical analysis confirms this effect, showing that most of adaptation energy lies
+in low frequencies. Building on this insight, we propose CrossSpectra, which
+parameterizes all attention-weight adaptations (Q, K, V ) across layers as a single
+3D tensor and represents them with sparse spectral coefficients (κ1, κ2). Using
+κ1 non-zero coefficients within each layer’s frequency space and truncating to κ2
+frequencies across layers, CrossSpectra requires O(κ1κ2) parameters instead
+of LoRA’s O(Lrd), where L is the number of layers and r is the rank. Across
+natural language and vision benchmarks, CrossSpectra matches or surpasses
+baseline performance while using fewer parameters than LoRA, achieving only
+0.36% of LoRA’s parameter count when fine-tuning LLaMA-7B on instruction-
+following tasks. These results show that exploiting the architectural smoothness
+of transformers through spectral analysis yields major efficiency gains in PEFT.

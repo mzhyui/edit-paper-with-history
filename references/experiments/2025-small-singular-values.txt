@@ -1,0 +1,127 @@
+Source: 2025-small-singular-values.pdf
+Paper: Small Singular Values Matter: A Random Matrix Analysis of Transformer Models
+Venue: NeurIPS 2025
+Category: experiments
+Sections: 5 Contribution of Singular Values to Model Performance
+================================================================================
+
+5 Contribution of Singular Values to Model Performance
+In the preceding section, we observed a strong overlap between the singular vectors of weight matrices
+– particularly in regions outside the Marchenko-Pastur (MP) boundary – and the eigenvectors of the
+activation covariance matrix. To further evaluate the importance of these singular values and their
+corresponding vectors, we conduct experiments in which we selectively remove certain groups of
+singular values. Specifically, removing a singular value νr from a weight matrix W involves zeroing
+out νr in the diagonal matrix S of its singular value decomposition,
+W = USV ⊤
+, (8)
+S̃ii =
+⟦glyph⟧
+0 for i = r
+νi else
+−→ W̃ = US̃V ⊤
+. (9)
+We then reconstruct the weight matrix W̃ using the original singular vectors. To compare the relative
+impact of different parts of the spectrum, we group the rank-ordered singular values of each matrix
+into ten equal-sized deciles, with the smallest 10% in the first decile and the largest 10% in the tenth.
+We apply this procedure by choosing one matrix type (e.g., Query) and zeroing out one of the ten
+deciles in all weight matrices of that type. We then measure the resulting increase in ∆Perplexity
+= PPL(fW̃ ) − PPL(fW ), on the WikiText dataset. The results are shown in Figure 5, where
+removing the largest singular values consistently causes a large perplexity increase in all matrix types
+for both Pythia and Llama. This is expected as the largest singular values and corresponding vectors
+are the directions that describe the largest percentage of the variance of the next layers’ activations.
+When going through the deciles from large to small, we observe that the contribution of the deciles
+decreases monotonically for all square matrices. For the non-square matrices, the largest nine deciles
+also follow this trend. However, for non-square matrices, the smallest decile always contributes
+more than some of the larger deciles. This observation underscores that valuable information can
+be encoded at the lower end of the spectrum, potentially explaining why standard pruning strategies
+often struggle with transformers [3].
+These findings are further backed up by Llama results on the GSM8K benchmark, which tests basic
+math problems. These results are depicted in Table 1, where decile one corresponds to the smallest
+and decile ten to the largest singular values. For the Down-Projection matrix, we find that the smallest
+singular values (decile 1) are the second most important decile, which is in excellent agreement
+with our previous results for this rectangular matrix (compare Figure 5). In contrast, considering the
+quadratic Attention-Output matrix, the smallest singular values are one of the least important deciles,
+in agreement with theoretical expectations and the previous observations. The smallest singular
+values of the non-quadratic Gate-Projection matrix are the fourth important decile, also in excellent
+agreement with the results of Figure 5. For the quadratic Query matrix, only the two largest deciles
+appear to be important. Further results for the HumanEval benchmark show a similar pattern and are
+displayed in the Appendix.
+As expected, removing the largest singular values substantially affects perplexity for both models
+and all matrix types, as the matrix changes significantly upon the removal. Interestingly, we find
+for non-square matrices, i.e., matrices with spectra that have outliers towards small values, that the
+decile with the smallest singular values is more important than some of the larger deciles. In case of
+the Down-Projection matrix, these singular values are even the second most important group. These
+findings confirm that meaningful information may reside in the lower end of the spectrum.
+We provide further experiments for removing deciles from all weight matrix types for LLaMA 3.1
+8B Chat on the RULER [22] benchmark for a context length of 8192. The tasks needle in a haystack
+(niah) were evaluated with several values to be extracted (niah multiV) and for several queries (niah
+multiQ). We also conducted experiments on value tracking (vt), common word extraction (cwe),
+and frequent words extraction (fwe). The results when removing singular values from all layers
+simultaneously are shown in table 2. We find that the smallest singular values are even the second
+most important decile in this task.
+For Bert we additionally conduct fine-tuning experiments on BoolQ [13], rte [8, 19, 21] and SST2
+[42]. We compare two scenarios: (i) removing a particular decile of singular values before fine-tuning
+and then fine-tuning the altered model, versus (ii) fine-tuning the model first and then removing the
+singular value decile. Now, we are removing deciles from all weight matrices simultaneously to
+compare to previous literature results and estimate the 3σ interval from the standard deviation of
+six runs without pruning. Figure 6 shows the results when removing singular value deciles from
+Bert, where in case (i) –left pannel, prune first–, removing small singular values reduces the accuracy
+slightly but statistically significantly in the case of RTE and SST22. For BoolQ, the lost knowledge
+was either recovered or not necessary. By contrast, in case (ii) –right panel, fine-tune first–, removing
+the same small singular values degrades accuracy significantly in all cases, showcasing their surprising
+relevance. Large singular values (decile ten) are consistently important, as removing them drops
+performance to near random guessing (off-scale points in the right panel). This finding provides
+insights into a recent debate about the importance of small singular values in transformers: some
+argue that they are essential for good performance [23], while others report performance gains from
+their removal [41]. Our results clarify this conflict by showing that small singular values do matter,
+but mainly once the model has been fine-tuned. Hsu et al. [23], fine-tune before pruning, and observed
+that small singular values are critical, while Sharma et al. [41] found gains from pruning them, and
+evaluating the model without additional fine-tuning. We interpret this behavior as evidence that
+fine-tuning – and potentially alignment– relies on small singular values and their associated vectors.
+Since alignment may degrade performance on reasoning tasks [36], removing these directions can
+improve task metrics. However, doing so after alignment could unintentionally erase that alignment.
+
+---
+
+Figure 4: Spectra and the overlap Ok for block 10 of Pythia and Llama. We find that in the case of
+non-square matrices, the singular value outliers to the left of the spectrum can have a significantly
+increased overlap Ok with the eigenvectors of the activation covariance matrix. This is the case for
+the Up-Projection matrix of Pythia and Llama, as well as Llama’s Gate-Projection matrix. In case of
+the Attention-Output matrices and the Down-Projection matrix of Llama, we find very little overlap.
+This is a systematic finding and may reflect the training dynamics (see Appendix for details).
+
+Figure 5: Increase in perplexity on WikiText for Pythia and Llama when removing deciles of rank-
+ordered singular values. Singular value deciles are removed from all blocks, but only from a specific
+matrix type, e.g., all Key matrices. The inset shows the respective spectra averaged over all blocks.
+
+Table 1: Effect of removing deciles of singular values from various weight matrices of Llama3-8B
+on the GSM-8K accuracy under 3-shot prompting. Decile 1 corresponds to the smallest singular
+values, and Decile 10 to the largest. Removal of the smallest singular values from the non-square
+Down-Projection matrix significantly reduces accuracy (from the 43.2% baseline to 2%), confirming
+their importance. The smallest singular values of the square Attention-Output and Query matrices are
+not particularly relevant.
+Matrix Dec. 1 Dec. 2 Dec. 3 Dec. 4 Dec. 5 Dec. 6 Dec. 7 Dec. 8 Dec. 9 Dec. 10
+Down-Proj. 2.0% 30.2% 28.0% 27.1% 26.2% 22.0% 11.0% 15.0% 5.0% 0.0%
+Att.-Out. 40.0% 41.8% 39.0% 38.8% 39.8% 37.1% 37.6% 31.4% 25.1% 0.0%
+Gate-Proj. 34.1% 37.0% 39.1% 39.6% 38.1% 38.0% 35.9% 33.3% 23.6% 0.0%
+Query 40.3% 44.3% 41.4% 40.5% 39.5% 40.1% 40.7% 40.7% 35.8% 0.0%
+
+Table 2: LLaMA 3.1 8B Chat results on RULER benchmark tasks (context length 8192) when
+removing singular value deciles from all layers simultaneously.
+Task Dec.1 Dec.2 Dec.3 Dec.4 Dec.5 Dec.6 Dec.7 Dec.8 Dec.9 Dec.10
+niah multiV 0.0 61.0 88.5 7.0 65.5 99.25 13.25 0.0 0.0 0.0
+niah multiQ 0.0 69.5 80.5 0.0 57.75 99.0 11.75 0.0 0.0 0.0
+vt 0.0 60.6 56.2 33.6 6.4 47.6 0.0 0.0 0.0 0.0
+cwe 0.0 57.8 37.8 21.0 13.7 8.3 9.0 3.2 0.0 0.0
+fwe 0.0 86.33 83.0 69.33 17.33 84.0 33.67 3.0 2.0 0.0
+
+Figure 6: Effect on validation accuracy on BoolQ, RTE, and SST2 when removing deciles of
+singular values from all matrices (except embedding weights) in a Bert transformer. Decile ten
+corresponds to the largest 10% of singular values, and its removal (both before and after fine-tuning)
+significantly lowers accuracy (left and right panels). For the smallest singular values (decile one), the
+two scenarios differ. When the smallest values are removed before fine-tuning, final accuracy is either
+fully recovered, as in the case of BoolQ, or slightly reduced (left panel). If the model is fine-tuned
+first and then has its smallest singular values removed, accuracy declines statistically significantly for
+all three datasets (right). This indicates that the information that is stored in small singular values,
+along with their corresponding vectors, can sometimes be recovered by fine-tuning or is unused in a
+specific dataset, as seen in the case of BoolQ.

@@ -1,0 +1,25 @@
+Source: 2024-dora.pdf
+Paper: DoRA: Weight-Decomposed Low-Rank Adaptation
+Venue: ICML 2024
+Category: conclusion
+Sections: 7. Conclusion
+================================================================================
+
+7. Conclusion
+In this work, we first conduct a novel weight decomposi-
+tion analysis to reveal the distinct learning patterns between
+LoRA and FT. Building on these insights, we introduce
+DoRA, a fine-tuning method that is compatible with LoRA
+and its variants and exhibits a closer resemblance to FT’s
+learning behavior. DoRA consistently outperforms LoRA
+across various fine-tuning tasks and model architectures.
+Specifically, DoRA improves upon LoRA in commonsense
+reasoning and visual instruction tuning tasks. Furthermore,
+DoRA also shows compatibility with VeRA on the Alpaca
+instruction tuning task. Moreover, DoRA can be considered
+as a costless alternative to LoRA, as its decomposed mag-
+nitude and direction components can be merged back into
+the pre-trained weight after the training, ensuring that there
+is no extra inference overhead. For future work, we wish
+to explore the generalizability of DoRA in domains beyond
+language and vision, particularly in the field of audio.

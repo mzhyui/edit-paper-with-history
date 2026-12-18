@@ -1,0 +1,43 @@
+Source: 2025-crossspectra.pdf
+Paper: CrossSpectra: Exploiting Cross-Layer Smoothness for Parameter-Efficient Fine-Tuning
+Venue: NeurIPS 2025
+Category: related-work
+Sections: 2 Related Work
+================================================================================
+
+2 Related Work
+Parameter-efficient Fine-tuning (PEFT) Methods. As foundation models have grown in size and
+computational requirements, efficiently adapting them has become essential. PEFT methods fall
+into two primary categories: non-weight-based [He et al., 2021, Rebuffi et al., 2017, Lester et al.,
+2021, Gao et al., 2020, Li and Liang, 2021] and weight-based approaches [Zhu et al., 2025, Hu et al.,
+2021b, Zhang et al., 2025c, 2024b]. Weight-based methods directly learn modifications to pre-trained
+weights. LoRA [Hu et al., 2021b] represents weight changes through low-rank matrix decomposition.
+LoRA has gained widespread adoption due to its simplicity, effectiveness, and ability to merge
+adapted weights during inference to avoid latency increases. Several extensions have been proposed,
+including AdaLoRA [Zhang et al., 2023], which adaptively allocates parameter budgets across weight
+matrices, and FourierFT [Gao et al., 2024] and BiLoRA [Zhu et al., 2025] learn in frequency domain.
+PACE [Ni et al., 2024] uses noise modulation for generalization guarantees. Despite these advances,
+all existing methods treat each layer’s adaptation independently, failing to exploit potential structural
+relationships across layers. This independent treatment results in parameter counts that scale linearly
+with model depth, limiting efficiency gains for increasingly deeper architectures.
+Skip Connections in Deep Learning. Skip connections, first popularized in ResNet [He et al.,
+2016] and now fundamental to modern architectures like Transformers [Vaswani et al., 2017],
+allow information to bypass one or more layers by adding the input of a layer block to its output.
+Their empirical success in enabling training of very deep networks has been well-documented,
+but the theoretical understanding of their properties continues to evolve. A pivotal insight came
+from Chen et al. [2018], who established connections between networks with skip connections
+and ordinary differential equations (ODEs). This perspective views ResNets as discretizations of
+continuous dynamic systems, where each layer represents a step in a numerical ODE solver. The key
+implication is that skip connections induce smoothness in representations between consecutive layers,
+constraining how drastically the network can transform its inputs at each step. Further work has
+explored the spectral properties of networks with skip connections. Fourier-based analyses [Rahaman
+et al., 2019, Tancik et al., 2020] have shown that these networks tend to prioritize low-frequency
+components, which correspond to smoother transformations. This frequency-domain perspective
+provides additional evidence for the smoothness-inducing nature of skip connections. Several studies
+have also investigated the optimization advantages provided by skip connections. The gradient
+stability properties of these architectures [Miyato et al., 2018] explain their trainability at extreme
+depths, where traditional networks struggle with vanishing or exploding gradients. However, despite
+these theoretical advances, the implications of skip connection-induced smoothness for parameter-
+efficient adaptation remain unexplored. Our work bridges this gap by connecting the smoothness
+properties of representations to the structure of weight adaptations, enabling more efficient parameter
+sharing across layers.

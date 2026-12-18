@@ -1,0 +1,393 @@
+Source: 2025-model-shapley.pdf
+Paper: Model Shapley: Find Your Ideal Parameter Player via One Gradient Backpropagation
+Venue: NeurIPS 2025
+Category: method
+Sections: 4 Model Shapley
+================================================================================
+
+4 MODEL SHAPLEY
+In this section, we introduce MODEL SHAPLEY, a scalable framework for estimating Shapley values
+at the parameter level, which consists of the following three key components:
+• Section 4.1: Closed-Form Shapley Derivation. We theoretically derive a closed-form expression
+for the parameter-wise Shapley value, showing that it can be efficiently computed using a single
+backward pass through the network, thereby eliminating the need for repeated marginal evaluations.
+• Section 4.2: Monte Carlo-Based Shapley Incremental Approximation. To address real-world
+scenarios where the full dataset may exceed memory capacity (e.g., streaming scenarios or online
+learning), we develop an incremental Monte Carlo approximation scheme. This method provides
+online estimates of Shapley values through mini-batch updates, implemented via an exponentially
+weighted moving average (EWMA).
+• Section 4.3: Fisher Approximation with Blockwise Regularization. To reduce the computational
+cost associated with computing the full Hessian matrix, we approximate it using the empirical Fisher
+Information Matrix. Furthermore, we apply a blockwise regularization strategy to improve stability
+and efficiency during estimation.
+The main notations, algorithm, and the application of MODEL SHAPLEY are listed in Appendix B,
+Appendix G, and Appendix E, respectively.
+4.1 Closed-Form Shapley Derivation
+Computing the Shapley value of individual parameter units (especially neurons) in neural net-
+works—particularly in large-scale architectures such as LLMs or VLMs—is computationally
+prohibitive. Formally, evaluating the marginal utility term U(ΘS ∪ {θ}) − U(ΘS) for all subsets
+ΘS ⊆ Θ\{θ} requires enumerating an exponential number of combinations. For each subset, this
+process involves removing a specific parameter θi and re-evaluating (or even re-training) the model
+to assess the change in performance on a held-out test set. In large models with hundreds of millions
+or billions of parameters (e.g., 0.5B, 7B, or even 670B in LLMs), the number of subsets grows
+exponentially, yielding a worst-case complexity of O(2M
+), where M is the total number of model
+parameters. Even with substantial computational resources, the sheer number of forward and backward
+passes—plus potential fine-tuning—renders exact Shapley value computation infeasible in practice.
+However, we observe that the structure of trained neural networks enables a tractable approximation.
+Specifically, we can estimate the marginal utility of an individual parameter through the change in
+traininglosswhenthatparameterisremoved—i.e., deactivatedbysettingittozeroorfrozenduringeval-
+uation. Instead of relying on a local Maclaurin expansion at the origin [49]—which may yield inaccurate
+approximations when the parameter value is far from zero—we adopt a path-integrated formulation [50].
+In this view, the loss change induced by parameter removal is modeled as a continuous trajectory
+in parameter space, and the total effect is computed by integrating the gradient along this path.
+Theorem 4.1 (Path-Integrated Approximation of the Loss). Let Θτ
+= {θτ
+1 ,...,θτ
+M } be the current
+parameter vector at iteration τ. For any perturbed configuration Θ′
+defined along a linear path from
+Θτ
+, the loss function L(Θ′
+;x,y) evaluated on an input–label pair (x,y) admits the following integral
+approximation:
+L(Θ′
+;x,y)=L(Θτ
+;x,y)+
+Z 1
+0
+∇ΘL(Θt;x,y)⊤ dΘt
+dt
+dt, (2)
+where Θt :=Θτ
++t(Θ′
+−Θτ
+) defines the linear interpolation between Θτ
+and Θ′
+.
+❶ Leave-One-Parameter-Out Analysis We now quantify the loss increase caused by removing
+a single parameter unit. Let θτ
+i be the i-th parameter at step τ, and let ei be the standard basis vector
+with 1 at position i. Define the perturbed parameter vector as Θτ,−i
+:=Θτ
+−θτ
+i ei, which corresponds
+to deactivating parameter θi while keeping all others fixed. To estimate the associated loss change,
+we adopt a path-integrated formulation by defining a linear interpolation between the removed and
+original states: Θt := Θτ,−i
++t·θτ
+i ei,t ∈ [0,1], and interpret the loss difference as the cumulative
+gradient along this path: ∆L(θτ
+i ):=L(Θτ,−i
+;x,y)−L(Θτ
+;x,y)=−
+R 1
+0
+∂L(Θt)
+∂θi
+·θτ
+i dt. This yields the
+following approximation as (Appendix C.1 for details):
+Theorem 4.2 (Loss Change from Single Parameter Removal). Let θτ
+i be the value of parameter i
+at step τ. Then the loss increase after removing θi is approximately:
+∆L(θτ
+i ):=L(Θτ,−i
+;x,y)−L(Θτ
+;x,y)≈−gτ
+i θτ
+i + 1
+2 w
+(i)
+ii Hτ
+ii(θτ
+i )2
+, (3)
+where gτ
+i = ∂L(Θτ
+)
+∂θi
+is the gradient of loss L(Θτ
+)with respect to parameter θi at iteration τ, Hτ
+ii is
+the i-th diagonal entry of the Hessian, and w
+(i)
+ii ∈[0,1] is a curvature-based path weight that averages
+second-order effects along the trajectory.
+Remark 4.3 (From Loss Change to Marginal Utility). This loss change conceptually aligns with our
+goal of measuring the impact of removing a parameter unit. Although model performance is typically
+assessed through discrete metrics (e.g., test accuracy), in differentiable settings, such performance
+shifts can be naturally approximated via continuous changes in the loss. Thus, defining the utility
+function as U(Θ):=−L(Θ;x,y), the marginal utility of parameter θτ
+i becomes: U(Θτ
+)−U(Θτ,−i
+)=
+L(Θτ,−i
+;x,y)−L(Θτ
+;x,y)≈−gτ
+i θτ
+i + 1
+2 w
+(i)
+ii Hτ
+ii(θτ
+i )2
+. Notably, the first-order term |gτ
+i θτ
+i | recovers
+importance scores used in prior work on pruning and saliency [51, 49]. However, relying solely on this
+term ignores interactions between parameters. These interactions are partially captured by second-order
+terms, particularly in overparameterized networks such as large language models [52].
+❷ Approximation of Marginal Utility While removing a single parameter offers useful insights,
+it fails to capture cooperative interactions among parameters—critical for Shapley-style attribution.
+Therefore, we extend our analysis to arbitrary subsets. Let S ⊆ {1,...,M} be a subset of parameter
+indices, and define Θτ,−S
+:= Θτ
+−
+P
+i∈S θτ
+i ei, which corresponds to setting all parameters in S to
+zero. To estimate the corresponding loss increase, we adopt a path-integrated view over the subspace
+of removed parameters. Thus we have (Appendix C.2 for details):
+Theorem 4.4 (Loss Change from Removing a Parameter Subset). Let S ⊆{1,...,M} be a subset of
+parameter indices. Then the loss increase from removing parameters in S is approximated as:
+∆L(ΘS
+):=L(Θτ,−S
+;x,y)−L(Θτ
+;x,y)≈−
+X
+i∈S
+gτ
+i θτ
+i + 1
+2
+X
+i,j∈S
+w
+(S)
+ij Hτ
+ijθτ
+i θτ
+j , (4)
+where gτ
+i = ∂L(Θτ
+)
+∂θi
+is the gradient of loss L(Θτ
+)with respect to parameter θi at iteration τ, Hτ
+ij is the
+(i,j)-th entry of the Hessian matrix, and w
+(S)
+ij ∈[0,1] denotes a curvature-aware path weight reflecting
+the average influence of parameters i and j along the joint removal path.
+Remark 4.5 (Efficient Approximation of Marginal Contributions). This generalization enables
+efficient approximation of Shapley-style marginal utility terms. Given a coalition S ⊆ Θ\{i}, the
+marginal contribution of parameter θi is: U(ΘS∪{i}
+) − U(ΘS
+) = L(Θτ,−S
+) − L(Θτ,−(S∪{i})
+) =
+L(Θτ,−S
+) − L(Θτ
+)
+⟦glyph⟧
+− L(Θτ,−(S∪{i})
+) − L(Θτ
+)
+⟦glyph⟧
+= ∆L(ΘS
+) − ∆L(ΘS∪{θi}
+) which under the
+second-order approximation simplifies to:
+U(ΘS∪{i}
+)−U(ΘS
+)≈−gτ
+i θτ
+i − 1
+2 w
+(i)
+ii (θτ
+i )2
+Hτ
+ii −θτ
+i
+X
+j∈S
+w
+(S)
+ij Hτ
+ijθτ
+j . (5)
+❸ Closed-form Shapley Value Finally, by aggregating over all possible leave-out subsets following
+the Shapley value framework, we now present a closed-form expression for the Shapley value of each
+parameter based on the approximated marginal utility (Appendix C.3 for details).
+Theorem 4.6 (Closed-form Parameter Shapley Value). Let ϕi denote the Shapley value of parameter
+θi ∈Θ, defined as the expected marginal utility of adding θi to all possible subsets S ⊆Θ\{i}. Under
+the path-intergrated approximation, the Shapley value is given by:
+ϕi(U)=
+1
+M
+M
+X
+k=1
+⟦glyph⟧
+M −1
+k−1
+⟦glyph⟧−1 X
+S⊆Θ\{i}
+|S|=k−1
+
+−gτ
+i θi −
+1
+2
+w
+(i)
+ii θ2
+i Hτ
+ii −θi
+X
+j∈S
+w
+(S)
+ij Hτ
+ijθj
+
+, (6)
+where gτ
+i = ∂L(Θτ
+)
+∂θi
+is the gradient of loss L(Θτ
+)with respect to parameter θi at iteration τ, Hτ
+ij is the
+(i,j)-th entry of the Hessian ∇2
+L(Θτ
+) and w
+(S)
+ij ∈[0,1] denotes a curvature-aware path weight reflect-
+ing the average influence of parameters i and j along the joint removal path. By exploiting the symmetry
+of the Shapley value definition and the linearity of summation over subsets, this expression simplifies to:
+ϕi = −gτ
+i θi
+| {z }
+(1) Individual Importance
+−
+1
+2
+w
+(i)
+ii θ2
+i Hτ
+ii −
+1
+2
+θi
+X
+j̸=i
+w
+(S)
+ij Hτ
+ijθj
+| {z }
+(2) Cooperative Interactions
+(7)
+Remark 4.7 (Interpretation of the Closed-form Shapley Value). This decomposition allows the
+Shapley value to account not only for direct influence but also for collaborative effects among
+parameters—especially relevant in highly overparameterized models: ❶ The first term −gτ
+i θi
+quantifies the individual importance of parameter θi, consistent with many saliency-based and
+pruning metrics. ❷ The second term captures cooperative interactions: self-curvature via Hτ
+ii, and
+cross-parameter synergy or redundancy via off-diagonal Hessian entries Hτ
+ij. For implementation,
+we take wij as 1 and the cooperative interaction for the entire parameter set can be computed as
+−1
+2 Θ·(H×Θ), where the row-wise dot product yields a vector of cooperative importance scores for
+each output unit. To accelerate this computation, the matrix product H×Θ can be efficiently evaluated
+using the Hessian-Vector Product (HVP) technique [53].
+Remark 4.8 (Shapley Axiom Validity under Approximation). Although equation 7 is derived from
+a path-integrated approximation rather than the original combinatorial definition, it approximately
+satisfies the core Shapley axioms (Null Player, Symmetry, Linearity, and Efficiency). In particular,
+for Linearity, the second-order expansion remains valid under linear combinations of loss functions,
+ensuring that the closed-form Shapley expression holds even when evaluating composite or
+multi-objective losses. The full proof is in the Appendix C.5.
+Remark 4.9 (Computational efficiency). Critically, computing all Shapley values {ϕi}M
+i=1 requires only
+a single forward pass (to obtain L and Θτ
+), a single backward pass (to compute the gradient), and one
+Hessian extraction. This makes Shapley-style parameter attribution tractable even in large-scale models.
+4.2 Monte Carlo-Based Shapley Incremental Approximation
+While the closed-form Shapley value in equation 7 is defined over the full dataset, computing the
+full loss and its derivatives at each step is computationally prohibitive—especially for large models
+and datasets. To address this, we adopt a stochastic approximation strategy. At each iteration τ, we
+sample a mini-batch of size B and compute empirical estimates of the loss, gradient, and Hessian:
+L(Θ) ≈ LB(Θ),∇L(Θ) ≈ ∇LB(Θ),∇2
+L(Θ) ≈ ∇2
+LB(Θ). Using the mini-batch estimates, we
+compute a per-step Shapley value approximation ϕτ
+i for each parameter via equation 7. However,
+due to the inherent variance of mini-batch gradients, these estimates are often noisy. To mitigate
+noise and stabilize the estimation over time, we maintain an exponentially weighted moving average
+(EWMA) [54] of the Shapley value for each parameter:
+b
+ϕτ
+i =(1−α)b
+ϕτ−1
+i +αϕτ
+i , (8)
+where α∈(0,1) is a smoothing coefficient. The initial estimate is initialized as b
+ϕ0
+i =0. This update
+rule allows our framework to track stable estimates of parameter importance in a streaming setting
+without requiring access to the full dataset.
+4.3 Fisher Approximation and Blockwise Regularization
+Although the closed-form Shapley value in equation 7 requires access to the full Hessian matrix
+∇2
+L(Θτ
+), computing or storing the complete Hessian is computationally infeasible for large-scale
+models. To overcome this limitation, we approximate the Hessian using the empirical Fisher
+Information Matrix (FIM) [55, 56] (Full proof is in Appendix D). Formally, the empirical Fisher matrix
+at the current parameter state Θτ
+is defined as:
+F(Θτ
+):=E(x,y)∼D
+⟦glyph⟧
+∇ΘL(Θτ
+;x,y)×∇ΘL(Θτ
+;x,y)⊤
+⟦glyph⟧
+, (9)
+where ∇ΘL(Θτ
+; x, y) denotes the gradient of the loss with respect to parameters evaluated
+at sample (x, y). In practice, we approximate this expectation over a mini-batch of size B:
+FB(Θτ
+) = 1
+B
+P
+(x,y)∈batch∇ΘL(Θτ
+;x,y)∇ΘL(Θτ
+;x,y)⊤
+. The Fisher matrix F(Θτ
+) offers several
+favorable properties: It is positive semi-definite by construction, more numerically stable than the
+raw Hessian, and computationally easier to approximate in stochastic settings.
+While FB is more tractable than the true Hessian, it can still be large and noisy in high-dimensional
+models. To further reduce complexity and enhance stability, we partition model parameters into
+semantically meaningful blocks—such as neurons within a layer or individual attention heads—and
+estimate a blockwise Fisher matrix for each group. Let Θ =
+SB
+b=1 Θ(b)
+be a decomposition of the
+parameter set into B disjoint blocks (i.e., the neuron in one layer as a block). For each block b,
+we compute a local Fisher estimate: F(b)
+= 1
+B
+P
+(x,y) ∇Θ(b) L(Θτ
+;x,y)∇Θ(b) L(Θτ
+;x,y)⊤
+. This
+blockwise approach significantly reduces both memory and computation, while preserving localized
+interactions among structurally related parameters2
+.
